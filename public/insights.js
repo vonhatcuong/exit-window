@@ -148,7 +148,7 @@ function largeSellsCard(sells) {
     bar.setAttribute('aria-hidden', 'true');
     li.append(amount, detail, bar);
     if (item.tx) {
-      const link = node('a', 'sell-tx', 'tx');
+      const link = node('a', 'sell-tx', 'View tx');
       link.href = `https://explorer.solana.com/tx/${item.tx}`;
       link.target = '_blank';
       link.rel = 'noopener';

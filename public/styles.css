@@ -389,7 +389,8 @@ dd { color: var(--muted); font-size: .875rem; line-height: 1.55; margin: 5px 0 0
 
 /* ---------- Inline term help ---------- */
 .term { position: relative; display: inline-flex; vertical-align: middle; }
-.term-help { width: 16px; height: 16px; padding: 0; border: 1px solid #514a6c; border-radius: 50%; background: #262139; color: var(--purple); font-size: .6875rem; font-weight: 750; line-height: 1; cursor: help; }
+.term-help { position: relative; width: 16px; height: 16px; padding: 0; border: 1px solid #514a6c; border-radius: 50%; background: #262139; color: var(--purple); font-size: .6875rem; font-weight: 750; line-height: 1; cursor: help; }
+.term-help::after { content: ''; position: absolute; inset: -12px; }
 .term-help:hover, .term[data-open="true"] .term-help { background: var(--purple); color: #191328; border-color: var(--purple); }
 .term-tip { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 20; width: 250px; transform: translateX(calc(-50% + var(--shift, 0px))); padding: 9px 11px; border: 1px solid #514763; border-radius: 8px; background: #242034; box-shadow: 0 12px 28px #08091285; color: var(--text); font-size: .75rem; font-weight: 450; line-height: 1.5; letter-spacing: 0; text-align: left; white-space: normal; text-transform: none; display: none; pointer-events: none; }
 .term:hover .term-tip, .term[data-open="true"] .term-tip, .term:focus-within .term-tip { display: block; }
@@ -517,12 +518,13 @@ th .term-help { vertical-align: -2px; }
 .sell-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'amount detail tx' 'bar bar bar'; gap: 3px 10px; align-items: baseline; font-size: .8125rem; }
 .sell-list strong { grid-area: amount; font-variant-numeric: tabular-nums; }
 .sell-list .muted { grid-area: detail; margin: 0; font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sell-list .sell-tx { grid-area: tx; color: var(--purple); font-size: .75rem; text-decoration: underline; text-underline-offset: 3px; }
+.sell-list .sell-tx { grid-area: tx; display: inline-flex; align-items: center; min-height: 26px; padding: 0 9px; border: 1px solid var(--border); border-radius: 999px; color: var(--purple); font-size: .6875rem; font-weight: 650; white-space: nowrap; }
+.sell-list .sell-tx:hover { border-color: #74638f; background: #262139; }
 .sell-list .sell-bar { grid-area: bar; display: block; height: 4px; border-radius: 2px; background: var(--orange); opacity: .8; }
 .dev-heading { margin: 26px 0 10px; color: var(--muted); font-size: .8125rem; letter-spacing: .06em; text-transform: uppercase; }
 .dev-grid { margin-bottom: 8px; }
 .dev-grid .plan-column .blockers { margin-top: 0; }
-@media (max-width: 740px) {
+@media (max-width: 980px) {
   .insights-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 540px) {
