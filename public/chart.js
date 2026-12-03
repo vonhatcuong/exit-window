@@ -7,10 +7,10 @@ function axisCeiling(value) {
   return (factor ?? 10) * scale;
 }
 
-export function drawChart(canvas, series, size, activeIndex = null) {
+export function drawChart(canvas, { baseline, outage }, size, activeIndex = null) {
   const { width, height } = canvas.getBoundingClientRect();
-  if (!width || !height || !series.length) return null;
-  const ratio = Math.min(window.devicePixelRatio || 1, 3);
+  if (!width || !height || !baseline.length) return null;
+  const ratio = Math.min(globalThis.devicePixelRatio || 1, 3);
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
   const context = canvas.getContext('2d');
@@ -19,9 +19,10 @@ export function drawChart(canvas, series, size, activeIndex = null) {
   const bottom = height - 26;
   const left = width < 410 ? 42 : 51;
   const right = width - 10;
-  const highest = Math.max(...series.map(point => point.value ?? 0), size ?? 0);
+  const lines = [[baseline, '#75dfb3'], [outage, '#f4bc88']];
+  const highest = Math.max(...lines.flatMap(([series]) => series.map(point => point.value ?? 0)), size ?? 0);
   const verticalMax = axisCeiling(highest * 1.06);
-  const x = index => left + (right - left) * index / Math.max(1, series.length - 1);
+  const x = index => left + (right - left) * index / Math.max(1, baseline.length - 1);
   const y = value => bottom - (bottom - top) * value / verticalMax;
 
   context.font = '11px system-ui';
@@ -41,41 +42,35 @@ export function drawChart(canvas, series, size, activeIndex = null) {
   context.textAlign = 'center';
   const tickCount = width < 430 ? 4 : 6;
   for (let i = 0; i < tickCount; i++) {
-    const index = Math.round(i * (series.length - 1) / (tickCount - 1));
+    const index = Math.round(i * (baseline.length - 1) / (tickCount - 1));
+    context.beginPath();
+    context.moveTo(x(index), top);
+    context.lineTo(x(index), bottom);
+    context.stroke();
     context.textAlign = i === 0 ? 'left' : i === tickCount - 1 ? 'right' : 'center';
-    context.fillText(shortDate.format(series[index].end * 1000), x(index), bottom + 16);
+    context.fillText(shortDate.format(baseline[index].end * 1000), x(index), bottom + 16);
   }
 
-  const gradient = context.createLinearGradient(0, top, 0, bottom);
-  gradient.addColorStop(0, '#a58aff68');
-  gradient.addColorStop(1, '#a58aff06');
-  const segments = [];
-  let segment = [];
-  series.forEach((point, index) => {
-    if (point.value === null) {
-      if (segment.length) segments.push(segment);
-      segment = [];
-    } else {
-      segment.push([x(index), y(point.value)]);
-    }
-  });
-  if (segment.length) segments.push(segment);
-  context.strokeStyle = '#b29bff';
   context.lineWidth = 1.45;
   context.lineJoin = 'round';
-  for (const points of segments) {
+  for (const [series, color] of lines) {
+    context.strokeStyle = color;
     context.beginPath();
-    points.forEach(([px, py], index) => index ? context.lineTo(px, py) : context.moveTo(px, py));
+    let connected = false;
+    series.forEach(({ value }, index) => {
+      if (value === null) {
+        connected = false;
+        return;
+      }
+      if (connected) context.lineTo(x(index), y(value));
+      else context.moveTo(x(index), y(value));
+      connected = true;
+    });
     context.stroke();
-    context.lineTo(points.at(-1)[0], bottom);
-    context.lineTo(points[0][0], bottom);
-    context.closePath();
-    context.fillStyle = gradient;
-    context.fill();
   }
 
   if (size !== null) {
-    context.strokeStyle = '#f4bc88';
+    context.strokeStyle = '#bfc1d1';
     context.setLineDash([5, 4]);
     context.beginPath();
     context.moveTo(left, y(size));
@@ -84,8 +79,7 @@ export function drawChart(canvas, series, size, activeIndex = null) {
     context.setLineDash([]);
   }
 
-  if (activeIndex !== null && series[activeIndex]) {
-    const point = series[activeIndex];
+  if (activeIndex !== null && baseline[activeIndex]) {
     const px = x(activeIndex);
     context.strokeStyle = '#8983a5';
     context.lineWidth = 1;
@@ -93,10 +87,12 @@ export function drawChart(canvas, series, size, activeIndex = null) {
     context.moveTo(px, top);
     context.lineTo(px, bottom);
     context.stroke();
-    if (point.value !== null) {
+    for (const [series, color] of lines) {
+      const value = series[activeIndex]?.value;
+      if (value == null) continue;
       context.beginPath();
-      context.arc(px, y(point.value), 4, 0, Math.PI * 2);
-      context.fillStyle = '#dacdff';
+      context.arc(px, y(value), 4, 0, Math.PI * 2);
+      context.fillStyle = color;
       context.fill();
     }
   }

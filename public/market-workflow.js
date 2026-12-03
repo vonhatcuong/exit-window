@@ -53,6 +53,7 @@ export function createMarketWorkflow() {
   let session;
   let legacySite;
   let canImport = false;
+  let connectedWatch;
 
   function watchHeaders() {
     return session ? { authorization: `Bearer ${session.access_token}` } : {};
@@ -86,8 +87,7 @@ export function createMarketWorkflow() {
       watchRequest?.abort();
       watchPayload = '';
       el('watch-list').replaceChildren();
-      el('watch-key').value = '';
-      el('watch-key-panel').hidden = true;
+      clearWatchConnection();
       setTimeout(() => refreshWatches(), 0);
     }
   }
@@ -130,11 +130,12 @@ export function createMarketWorkflow() {
     watchPayload = '';
     el('ladder-panel').hidden = true;
     el('watch-panel').hidden = true;
-    el('section-nav').hidden = true;
+    el('watch-nav').hidden = true;
+    el('agent-strip').hidden = true;
+    el('share-market').hidden = true;
     el('market-overview').hidden = true;
     el('watch-status').textContent = '';
-    el('watch-key').value = '';
-    el('watch-key-panel').hidden = true;
+    clearWatchConnection();
     el('watch-list').replaceChildren();
   }
 
@@ -151,7 +152,8 @@ export function createMarketWorkflow() {
     const freshness = !source ? 'History unavailable' : source.fromSavedSnapshot ? 'Saved snapshot through'
       : source.needsRefresh ? 'Stale candles through' : source.missingPools ? 'Partial data through' : 'Candles through';
     const largest = decision?.removedPool;
-    el('market-name').textContent = token.name && token.name !== token.symbol ? `${token.name} · ${token.symbol}` : token.symbol;
+    el('market-name').textContent = token.symbol;
+    el('market-name').title = token.name ?? token.symbol;
     const address = el('market-address');
     address.textContent = `${token.mint.slice(0, 7)}…${token.mint.slice(-5)}`;
     address.title = token.mint;
@@ -171,9 +173,13 @@ export function createMarketWorkflow() {
     const observed = el('market-candle-time');
     observed.textContent = timestamp(source?.latestCandleEnd);
     observed.parentElement.dataset.quality = !source || source.needsRefresh || source.missingPools ? 'limited' : 'current';
-    el('share-market').textContent = 'Copy market link';
-    el('section-nav').querySelector('[href="#sizing-panel"]').hidden = !decision;
-    el('section-nav').hidden = false;
+    if (mintChanged) {
+      el('share-market').textContent = 'Copy market link';
+      el('mint-copy-status').textContent = '';
+    }
+    el('share-market').hidden = false;
+    el('watch-nav').hidden = false;
+    el('agent-strip').hidden = false;
     el('market-overview').hidden = false;
     el('ladder-panel').hidden = false;
     el('watch-panel').hidden = false;
@@ -215,9 +221,26 @@ export function createMarketWorkflow() {
     }
   }
 
-  function showKey(key) {
-    el('watch-key').value = key;
-    el('watch-key-panel').hidden = false;
+  function clearWatchConnection() {
+    connectedWatch = undefined;
+    el('watch-key').value = '';
+    el('watch-key-value').hidden = true;
+    el('watch-key-status').textContent = '';
+    el('watch-key-panel').hidden = true;
+  }
+
+  function showWatchConnection(watch, key = '') {
+    if (watch.id !== connectedWatch?.id) clearWatchConnection();
+    connectedWatch = watch;
+    el('watch-key-title').textContent = `Connect agent · ${money(watch.plan.positionUsd)} in ${watch.plan.horizonHours}h`;
+    el('watch-mcp-url').value = new URL('/mcp', location.origin).href;
+    if (key) {
+      el('watch-key').value = key;
+      el('watch-key-value').hidden = false;
+    }
+    const panel = el('watch-key-panel');
+    panel.hidden = false;
+    panel.focus();
   }
 
   function renderWatches(watches) {
@@ -258,36 +281,75 @@ export function createMarketWorkflow() {
       }
       if (watch.active) {
         const actions = node('div', undefined, 'watch-entry-actions');
-        for (const [action, label] of [['key', 'Issue new MCP key'], ['stop', 'Stop watch']]) {
-          const button = node('button', label, 'button quiet small');
-          button.type = 'button';
-          button.addEventListener('click', async () => {
-            button.disabled = true;
-            const owner = session?.user.id;
-            try {
-              const result = await post(`/api/watches/${watch.id}/${action}`, {}, watchHeaders());
-              if (context?.mint !== watch.plan.mint || owner !== session?.user.id) return;
-              if (result.key) showKey(result.key);
-              else {
-                el('watch-key').value = '';
-                el('watch-key-panel').hidden = true;
-              }
-              el('watch-status').textContent = action === 'stop' ? 'Watch stopped.' : 'New MCP key issued.';
-              await refreshWatches();
-            } catch (error) {
-              if (context?.mint === watch.plan.mint) el('watch-status').textContent = error.message;
-            } finally {
-              button.disabled = false;
-            }
-          });
-          actions.append(button);
-        }
+        const connect = node('button', 'Connect agent', 'button quiet small');
+        connect.type = 'button';
+        connect.dataset.connectWatch = watch.id;
+        connect.addEventListener('click', () => showWatchConnection(watch));
+        const stop = node('button', 'Stop watch', 'button quiet small');
+        stop.type = 'button';
+        stop.addEventListener('click', async () => {
+          stop.disabled = true;
+          const owner = session?.user.id;
+          try {
+            await post(`/api/watches/${watch.id}/stop`, {}, watchHeaders());
+            if (context?.mint !== watch.plan.mint || owner !== session?.user.id) return;
+            if (connectedWatch?.id === watch.id) clearWatchConnection();
+            el('watch-status').textContent = 'Watch stopped.';
+            await refreshWatches();
+          } catch (error) {
+            if (context?.mint === watch.plan.mint && owner === session?.user.id) el('watch-status').textContent = error.message;
+          } finally {
+            stop.disabled = false;
+          }
+        });
+        actions.append(connect, stop);
         article.append(actions);
       }
       return article;
     });
     el('watch-list').replaceChildren(...cards);
+    if (connectedWatch && !watches.some(watch => watch.id === connectedWatch.id && watch.active)) clearWatchConnection();
   }
+
+  el('connect-agent').addEventListener('click', event => {
+    const buttons = el('watch-list').querySelectorAll('[data-connect-watch]');
+    if (!buttons.length) {
+      el('watch-horizon').value = el('plan-horizon').value;
+      el('watch-status').textContent = 'Start a watch to connect your bot through MCP.';
+    }
+    if (buttons.length !== 1) return;
+    event.preventDefault();
+    buttons[0].click();
+  });
+
+  el('rotate-watch-key').addEventListener('click', async event => {
+    const watch = connectedWatch;
+    if (!watch) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    el('watch-key-status').textContent = '';
+    try {
+      const result = await post(`/api/watches/${watch.id}/key`, {}, watchHeaders());
+      if (connectedWatch?.id !== watch.id) return;
+      showWatchConnection(watch, result.key);
+      el('watch-key-status').textContent = 'New MCP key issued.';
+    } catch (error) {
+      if (connectedWatch?.id === watch.id) el('watch-key-status').textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  el('copy-mint').addEventListener('click', async () => {
+    if (!context) return;
+    const { mint } = context;
+    try {
+      await navigator.clipboard.writeText(mint);
+      if (context?.mint === mint) el('mint-copy-status').textContent = 'Mint address copied.';
+    } catch {
+      if (context?.mint === mint) el('mint-copy-status').textContent = 'Open the mint address link to copy the address.';
+    }
+  });
 
   el('share-market').addEventListener('click', async () => {
     if (!context) return;
@@ -372,7 +434,7 @@ export function createMarketWorkflow() {
       el('watch-status').textContent = 'Saving watch…';
       const result = await post('/api/watches', plan, watchHeaders());
       if (context?.mint !== mint || owner !== session?.user.id) return;
-      showKey(result.key);
+      showWatchConnection(result.watch, result.key);
       el('watch-status').textContent = 'Watch started. The first check runs in the background.';
       await refreshWatches();
     } catch (error) {
@@ -454,15 +516,21 @@ export function createMarketWorkflow() {
     }
   });
 
-  el('copy-watch-key').addEventListener('click', async () => {
-    const key = el('watch-key');
-    try {
-      await navigator.clipboard.writeText(key.value);
-      el('watch-status').textContent = 'MCP key copied.';
-    } catch {
-      key.select();
-    }
-  });
+  for (const [button, input, label] of [
+    ['copy-watch-url', 'watch-mcp-url', 'MCP URL'],
+    ['copy-watch-key', 'watch-key', 'MCP key'],
+  ]) {
+    el(button).addEventListener('click', async () => {
+      const field = el(input);
+      const watch = connectedWatch;
+      try {
+        await navigator.clipboard.writeText(field.value);
+        if (connectedWatch === watch) el('watch-key-status').textContent = `${label} copied.`;
+      } catch {
+        if (connectedWatch === watch) field.select();
+      }
+    });
+  }
   el('market-image').addEventListener('error', event => { event.target.hidden = true; });
   prepareWatchAuth().catch(error => {
     el('account-control').hidden = false;

@@ -1,5 +1,4 @@
 import { HORIZONS, MARKETS, SOLANA_MINT_PATTERN, USDC, marketMint, marketPath } from './markets.js';
-import { analyze } from './model.js';
 import { drawChart } from './chart.js';
 import { assessExit, compareExitScenarios } from './decision.js';
 import { sizeExit } from './sizing.js';
@@ -9,6 +8,7 @@ const el = id => document.getElementById(id);
 const select = el('market');
 const sizeInput = el('size');
 const shareInput = el('share');
+const planHorizon = el('plan-horizon');
 const outageInput = el('outage');
 const chart = el('chart');
 const tooltip = el('chart-tooltip');
@@ -34,8 +34,8 @@ let data = null;
 let marketRequest;
 let requestedMint;
 let quoteRequest;
-let selectedHours = 24;
-let currentHorizon = null;
+let selectedHours = Number(planHorizon.value);
+let chartScenarios = null;
 let chartBounds = null;
 let sizingResult = null;
 
@@ -53,14 +53,17 @@ function node(tag, className, text) {
 for (const market of MARKETS) select.add(new Option(`${market.symbol} · ${market.name}`, market.mint));
 select.add(new Option('Custom token mint', 'custom'));
 
+function selectHorizon(hours) {
+  selectedHours = hours;
+  planHorizon.value = String(hours);
+  render();
+}
+
 const cards = new Map(HORIZONS.map(hours => {
   const button = node('button', 'horizon');
   button.type = 'button';
   button.append(node('span'), node('strong'), node('span'));
-  button.addEventListener('click', () => {
-    selectedHours = hours;
-    render();
-  });
+  button.addEventListener('click', () => selectHorizon(hours));
   el('horizons').append(button);
   return [hours, button];
 }));
@@ -110,11 +113,15 @@ async function loadMarket(mint, navigate = false) {
   data = null;
   workflow.clear();
   sizingResult = null;
-  currentHorizon = null;
+  chartScenarios = null;
+  chartBounds = null;
   tooltip.hidden = true;
   el('analysis').setAttribute('aria-busy', 'true');
   el('results').hidden = true;
+  el('decision-panel').hidden = true;
   el('sizing-panel').hidden = true;
+  el('replay-unavailable').hidden = false;
+  el('check-exit').disabled = true;
   el('retry-market').hidden = true;
   el('export').disabled = true;
   el('quote-button').disabled = true;
@@ -132,8 +139,6 @@ async function loadMarket(mint, navigate = false) {
     const payload = await json(`/api/market?${new URLSearchParams({ mint })}`, controller.signal);
     if (controller.signal.aborted) return;
     data = payload;
-    const config = settings();
-    selectedHours = analyze(data, { ...config, size: config.size ?? Infinity }).firstFit?.hours ?? 24;
     const usingCoinGecko = data.provider.startsWith('CoinGecko');
     el('source-name').textContent = usingCoinGecko ? 'CoinGecko API' : 'GeckoTerminal';
     el('source-link').href = usingCoinGecko ? 'https://www.coingecko.com/en/api' : 'https://www.geckoterminal.com/';
@@ -205,11 +210,13 @@ function renderDecision(config, scenarios) {
   if (panel.hidden) return;
   panel.dataset.status = decision.status;
   el('decision-horizon').textContent = `· ${selectedHours}h`;
-  el('decision-label').textContent = decision.label;
+  const pool = decision.removedPool?.dex;
+  el('decision-label').textContent = decision.status === 'pool_dependent' && pool
+    ? `Depends on ${pool}` : decision.label;
+  el('decision-baseline').textContent = money(decision.targetWindow.baselineP10Usd);
+  el('decision-outage').textContent = money(decision.targetWindow.outageP10Usd);
+  el('decision-outage-name').textContent = pool ? `Without ${pool}` : 'Without largest pool';
   const lines = [decision.reason];
-  if (decision.stressedBudgetUsd !== null) {
-    lines.push(`Outage-adjusted P10 budget ${money(decision.stressedBudgetUsd)}.`);
-  }
   if (decision.earliestStressFitHours !== null && decision.earliestStressFitHours > selectedHours) {
     lines.push(`First tested window that fits both scenarios: ${decision.earliestStressFitHours}h.`);
   }
@@ -220,6 +227,7 @@ function renderSizing(config, history) {
   const status = el('sizing-status');
   const output = el('sizing-results');
   el('sizing-panel').hidden = false;
+  el('replay-unavailable').hidden = true;
   output.hidden = true;
   sizingResult = null;
   if (!sizingBudget.value || !sizingBudget.checkValidity() || !sizingCost.value || !sizingCost.checkValidity()) {
@@ -276,6 +284,7 @@ function render() {
   sizeInput.setAttribute('aria-invalid', String(config.size === null));
   el('size-error').hidden = config.size !== null;
   el('export').disabled = !data || config.size === null;
+  el('check-exit').disabled = !data;
   el('quote-button').disabled = !data || config.size === null || Boolean(quoteRequest);
   if (!data) {
     updateUnavailableWorkflow();
@@ -298,13 +307,16 @@ function render() {
   const hasUnknown = result.horizons.some(item => item.p10 === null);
   const first = config.size === null ? null : result.firstFit;
   el('verdict').classList.toggle('none', !first);
+  el('verdict-scenario').textContent = config.removeTop
+    ? `Earliest fit without ${result.top?.dex ?? 'the largest pool'} at P10`
+    : 'Earliest baseline fit at P10';
   el('verdict-main').textContent = config.size === null ? 'Enter a position value'
     : !hasCapacity ? 'Insufficient history'
     : first ? `${first.hours} hours`
     : hasUnknown ? 'No supported fit' : 'No fit within 72h';
   el('verdict-sub').textContent = first
-    ? `${money(first.p10)} stress capacity · ${percent.format(first.fit)} of sampled windows fit`
-    : config.size === null || !hasCapacity ? '' : `Stress capacity falls short of ${money(config.size)}`;
+    ? `${money(first.p10)} at P10 · ${percent.format(first.fit)} of sampled windows fit`
+    : config.size === null || !hasCapacity ? '' : `P10 capacity falls short of ${money(config.size)}`;
   el('outage-caption').textContent = result.top
     ? `Remove ${result.top.dex}${result.topShare === null ? '' : ` · ${percent.format(result.topShare)} of sampled volume`}.`
     : 'Recalculate with the busiest pool removed.';
@@ -325,12 +337,17 @@ function render() {
     card.setAttribute('aria-pressed', String(active));
   }
 
-  currentHorizon = result.horizons.find(horizon => horizon.hours === selectedHours);
-  el('chart-legend').textContent = `${selectedHours}h rolling capacity`;
-  const baseline = config.removeTop ? scenarios.baseline.horizons.find(horizon => horizon.hours === selectedHours) : null;
-  el('chart-badge').textContent = baseline ? `Baseline P10 ${shortMoney(baseline.p10)}` : 'Baseline';
-  el('series-meta').textContent = `${currentHorizon.samples} windows · ${percent.format(currentHorizon.coverage)} coverage`;
-  chart.setAttribute('aria-label', `${selectedHours}-hour rolling capacity, stress ${money(currentHorizon.p10)}, median ${money(currentHorizon.median)}, position ${money(config.size)}.`);
+  const index = HORIZONS.indexOf(selectedHours);
+  const baseline = scenarios.baseline.horizons[index];
+  const outage = scenarios.outage.horizons[index];
+  chartScenarios = { baseline: baseline.series, outage: outage.series };
+  const outageLabel = result.top ? `Without ${result.top.dex}` : 'Without largest pool';
+  el('chart-legend').textContent = `${selectedHours}h baseline`;
+  el('outage-legend').textContent = outageLabel;
+  el('position-legend').textContent = config.size === null ? 'Position size' : `${money(config.size)} position`;
+  el('position-legend').parentElement.hidden = config.size === null;
+  el('series-meta').textContent = `Coverage · Baseline ${percent.format(baseline.coverage)} · Outage ${percent.format(outage.coverage)}`;
+  chart.setAttribute('aria-label', `${selectedHours}-hour capacity. Baseline P10 ${money(baseline.p10)}. ${outageLabel} P10 ${money(outage.p10)}. Position ${money(config.size)}.`);
   tooltip.hidden = true;
   repaint();
   renderDecision(config, scenarios);
@@ -339,18 +356,19 @@ function render() {
 }
 
 function repaint(activeIndex = null) {
-  if (currentHorizon) chartBounds = drawChart(chart, currentHorizon.series, settings().size, activeIndex);
+  if (chartScenarios) chartBounds = drawChart(chart, chartScenarios, settings().size, activeIndex);
 }
 
 new ResizeObserver(() => repaint()).observe(el('chart-wrap'));
 chart.addEventListener('pointermove', event => {
-  if (!chartBounds || !currentHorizon) return;
+  if (!chartBounds || !chartScenarios) return;
+  const { baseline, outage } = chartScenarios;
   const pos = event.clientX - chart.getBoundingClientRect().left;
   const relative = (pos - chartBounds.left) / (chartBounds.right - chartBounds.left);
-  const index = Math.round(Math.max(0, Math.min(1, relative)) * (currentHorizon.series.length - 1));
-  const point = currentHorizon.series[index];
+  const index = Math.round(Math.max(0, Math.min(1, relative)) * (baseline.length - 1));
+  const point = baseline[index];
   repaint(index);
-  tooltip.textContent = `${formatTime(point.end)} · ${point.value === null ? 'Missing hours' : money(point.value)}`;
+  tooltip.textContent = `${formatTime(point.end)} · Baseline ${money(point.value)} · ${el('outage-legend').textContent} ${money(outage[index].value)}`;
   tooltip.hidden = false;
   tooltip.style.left = `${Math.max(0, Math.min(chartBounds.width - tooltip.offsetWidth, pos + 10))}px`;
 });
@@ -370,6 +388,16 @@ el('custom-form').addEventListener('submit', event => {
   if (el('mint').value.trim()) loadMarket(el('mint').value.trim(), true);
 });
 el('retry-market').addEventListener('click', () => loadMarket(requestedMint));
+planHorizon.addEventListener('change', () => selectHorizon(Number(planHorizon.value)));
+el('exit-plan').addEventListener('submit', event => {
+  event.preventDefault();
+  render();
+  if (settings().size === null) sizeInput.focus();
+  else if (!el('decision-panel').hidden) el('decision-panel').focus();
+});
+el('watch-plan-link').addEventListener('click', () => {
+  el('watch-horizon').value = String(selectedHours);
+});
 sizeInput.addEventListener('input', () => {
   resetQuote();
   render();
@@ -461,5 +489,42 @@ function openCurrentMarket() {
   loadMarket(mint);
 }
 
-window.addEventListener('popstate', openCurrentMarket);
+const evidenceTabs = [...document.querySelectorAll('.evidence-tabs [role="tab"]')];
+
+function activateEvidenceTab(active) {
+  for (const tab of evidenceTabs) {
+    const selected = tab === active;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    el(tab.getAttribute('aria-controls')).hidden = !selected;
+  }
+}
+
+for (const [index, tab] of evidenceTabs.entries()) {
+  tab.addEventListener('click', () => activateEvidenceTab(tab));
+  tab.addEventListener('keydown', event => {
+    const targets = {
+      ArrowLeft: (index + evidenceTabs.length - 1) % evidenceTabs.length,
+      ArrowRight: (index + 1) % evidenceTabs.length,
+      Home: 0,
+      End: evidenceTabs.length - 1,
+    };
+    if (!Object.hasOwn(targets, event.key)) return;
+    event.preventDefault();
+    const next = evidenceTabs[targets[event.key]];
+    activateEvidenceTab(next);
+    next.focus();
+  });
+}
+
+function openEvidenceFromHash() {
+  if (location.hash === '#ladder-panel') activateEvidenceTab(el('quotes-tab'));
+  if (location.hash === '#sizing-panel') activateEvidenceTab(el('replay-tab'));
+}
+
+window.addEventListener('hashchange', openEvidenceFromHash);
+window.addEventListener('popstate', () => {
+  if (marketMint(location.pathname) !== requestedMint) openCurrentMarket();
+});
+openEvidenceFromHash();
 openCurrentMarket();
