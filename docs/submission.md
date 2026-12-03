@@ -16,6 +16,10 @@ Exit Window is a Solana exit planner for spot traders and small treasuries sizin
 
 For an agent demonstration, call `assess_exit_position` at the same selected horizon as the web app and compare the decision and P10 evidence. A second call to `quote_exit_route` shows the independent immediate estimate. [MCP setup](mcp.md)
 
+To demonstrate position sizing, open **Exit Risk Replay** and set a 24-hour deadline, a $100 risk budget, and 30 bps of modeled costs. Lower the budget and compare what each scenario permits. Open the P10 outage window to inspect the observed marks, modeled hourly sales, and when accumulated adverse cost crossed the budget. The `size_exit_position` MCP tool returns the same limits.
+
+In a live-data capture on Dec 3, 2026 at 03:53 UTC, the model replayed 648 complete 24-hour windows for JUP with 5% participation. Removing ZeroFi left a P10 position size of about $7,584 using volume alone and about $3,210 with the $100 loss budget and 30 bps of costs. The selected historical outage replay sold the full $5,000 position in the model and incurred about $165 in adverse cost, crossing the budget in the third hour.
+
 ## Demo narration
 
 | Time | On screen | Narration |

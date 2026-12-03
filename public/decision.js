@@ -1,12 +1,14 @@
 import { HORIZONS, HOUR } from './markets.js';
-import { analyze } from './model.js';
+import { analyze, getPoolHistory } from './model.js';
 
 const MAX_CANDLE_AGE_HOURS = 6;
 
 export function compareExitScenarios(market, { size, share }) {
+  const history = getPoolHistory(market);
   return {
-    baseline: analyze(market, { size, share, removeTop: false }),
-    outage: analyze(market, { size, share, removeTop: true }),
+    baseline: analyze(market, { size, share, removeTop: false }, history),
+    outage: analyze(market, { size, share, removeTop: true }, history),
+    history,
   };
 }
 
@@ -46,9 +48,7 @@ function decisionFor(capacity, input, data) {
   };
 }
 
-export function assessExit(market, input, scenarios = compareExitScenarios(market, input), now = Date.now()) {
-  if (!HORIZONS.includes(input.hours)) throw new RangeError('Use a 1h, 6h, 24h, or 72h horizon.');
-  const { baseline, outage } = scenarios;
+export function marketSource(market, observedPools, now = Date.now()) {
   const latestHourEnd = market.latestHourEnd * 1000;
   const candleAge = now - latestHourEnd;
   const source = {
@@ -57,10 +57,17 @@ export function assessExit(market, input, scenarios = compareExitScenarios(marke
     latestCandleEnd: Number.isFinite(latestHourEnd) && latestHourEnd > 0 ? new Date(latestHourEnd).toISOString() : null,
     candleAgeHours: Number.isFinite(candleAge) && candleAge >= 0 ? candleAge / (HOUR * 1000) : null,
     fromSavedSnapshot: Boolean(market.isSnapshot),
-    missingPools: market.pools.length - baseline.observedPools,
+    missingPools: market.pools.length - observedPools,
   };
   source.needsRefresh = source.fromSavedSnapshot || source.candleAgeHours === null ||
     source.candleAgeHours > MAX_CANDLE_AGE_HOURS;
+  return source;
+}
+
+export function assessExit(market, input, scenarios = compareExitScenarios(market, input), now = Date.now()) {
+  if (!HORIZONS.includes(input.hours)) throw new RangeError('Use a 1h, 6h, 24h, or 72h horizon.');
+  const { baseline, outage } = scenarios;
+  const source = marketSource(market, baseline.observedPools, now);
 
   const horizons = baseline.horizons.map((item, index) => {
     const stress = outage.horizons[index];

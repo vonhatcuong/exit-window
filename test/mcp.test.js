@@ -22,6 +22,7 @@ function marketFixture() {
     capturedAt: new Date().toISOString(),
     latestHourEnd,
     timeline,
+    hourlyMarks: timeline.map(() => ({ closeUsd: 1, pool: 'largest' })),
     pools: [
       { address: 'largest', dex: 'Orca', volumes: timeline.map(() => 8_000) },
       { address: 'smaller', dex: 'Meteora', volumes: timeline.map(() => 2_000) },
@@ -94,7 +95,7 @@ test('MCP exposes read-only tools with structured answers and validated argument
   await client.connect(clientTransport);
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(tool => tool.name).sort(), [
-    'assess_exit_position', 'list_exit_markets', 'quote_exit_route',
+    'assess_exit_position', 'list_exit_markets', 'quote_exit_route', 'size_exit_position',
   ]);
   assert.ok(tools.every(tool => tool.annotations.readOnlyHint));
 
@@ -113,12 +114,20 @@ test('MCP exposes read-only tools with structured answers and validated argument
   });
   assert.equal(quote.structuredContent.outputUsdc, 1488.12);
   assert.equal(quote.structuredContent.readOnly, true);
+  const sizing = await client.callTool({
+    name: 'size_exit_position',
+    arguments: { token: 'JUP', lossBudgetUsd: 1, costBps: 100, participationPct: 5, horizonHours: 6 },
+  });
+  assert.equal(sizing.structuredContent.status, 'ready');
+  assert.equal(sizing.structuredContent.outage.p10SizeUsd, 100);
+  assert.equal(sizing.structuredContent.replay.rows, undefined);
+  assert.equal(sizing.structuredContent.input.positionUsd, null);
   const invalid = await client.callTool({
     name: 'assess_exit_position',
     arguments: { token: 'JUP', positionUsd: 1500, participationPct: 5, horizonHours: 12 },
   });
   assert.equal(invalid.isError, true);
-  assert.deepEqual(calls, [['market', jup.mint], ['quote', jup.mint, 1500]]);
+  assert.deepEqual(calls, [['market', jup.mint], ['quote', jup.mint, 1500], ['market', jup.mint]]);
 });
 
 test('Streamable HTTP requires the configured bearer and rejects browser origins', async t => {

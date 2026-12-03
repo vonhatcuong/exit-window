@@ -1,6 +1,6 @@
 # Connect an agent to Exit Window
 
-The MCP server uses the same Solana market data and P10 decision policy as the web app. The tools return structured JSON with source timestamps and links to the underlying pools. All three tools are read-only.
+The MCP server uses the same Solana market data, P10 decision policy, and exit risk replay as the web app. The tools return structured JSON with source timestamps and links to the underlying pools. All four tools are read-only.
 
 ## Local MCP over stdio
 
@@ -44,6 +44,7 @@ codex mcp add exit-window-http --url https://your-app.example/mcp --bearer-token
 | --- | --- | --- |
 | `list_exit_markets` | None | Preset markets and Solana mints. |
 | `assess_exit_position` | `token`, `positionUsd`, `participationPct`, `horizonHours` | Decision and reason, P10 capacity with and without the largest pool, sample coverage, size shortfall, first tested window that passes both scenarios, and data provenance. |
+| `size_exit_position` | `token`, `participationPct`, `horizonHours`, `lossBudgetUsd`, `costBps`, optional `positionUsd` | Baseline and outage position limits, size estimate using volume alone, observed pass rates for the proposed size, and a summary of the P10 outage replay. |
 | `quote_exit_route` | `token`, `positionUsd` | Immediate Jupiter estimate in USDC, input units, route venues, and quote timestamp. |
 
 Use a preset symbol or an SPL mint. Position size accepts $100 to $10 million. Participation accepts 1 to 20 percent. The tested horizons are 1, 6, 24 and 72 hours.
@@ -58,6 +59,8 @@ Try asking your agent to assess a $5,000 JUP position over six hours at 5% parti
   "horizonHours": 6
 }
 ```
+
+To compare position sizes under a loss budget, ask the agent to run `size_exit_position` for JUP over 24 hours, with a $100 loss budget, 30 bps of costs, and 5% participation. Include a proposed `positionUsd` to get its observed pass rates as well. The larger web export carries the replay trace for each hour.
 
 ## Interpret the decision
 

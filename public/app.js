@@ -2,6 +2,7 @@ import { HORIZONS, MARKETS } from './markets.js';
 import { analyze } from './model.js';
 import { drawChart } from './chart.js';
 import { assessExit, compareExitScenarios } from './decision.js';
+import { sizeExit } from './sizing.js';
 
 const el = id => document.getElementById(id);
 const select = el('market');
@@ -11,10 +12,14 @@ const outageInput = el('outage');
 const chart = el('chart');
 const tooltip = el('chart-tooltip');
 const dialog = el('method-dialog');
+const sizingBudget = el('sizing-budget');
+const sizingHours = el('sizing-hours');
+const sizingCost = el('sizing-cost');
 
 const formatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 });
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
+const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 5 });
 const compact = new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1,
 });
@@ -30,6 +35,7 @@ let quoteRequest;
 let selectedHours = 24;
 let currentHorizon = null;
 let chartBounds = null;
+let sizingResult = null;
 
 const money = value => value === null ? '—' : usd.format(value);
 const shortMoney = value => value === null ? '—' : compact.format(value);
@@ -97,10 +103,12 @@ async function loadMarket(mint) {
   marketRequest = controller;
   resetQuote();
   data = null;
+  sizingResult = null;
   currentHorizon = null;
   tooltip.hidden = true;
   el('analysis').setAttribute('aria-busy', 'true');
   el('results').hidden = true;
+  el('sizing-panel').hidden = true;
   el('retry-market').hidden = true;
   el('export').disabled = true;
   el('quote-button').disabled = true;
@@ -193,6 +201,60 @@ function renderDecision(config, scenarios) {
   el('decision-summary').textContent = lines.join(' ');
 }
 
+function renderSizing(config, history) {
+  const status = el('sizing-status');
+  const output = el('sizing-results');
+  el('sizing-panel').hidden = false;
+  output.hidden = true;
+  sizingResult = null;
+  if (!sizingBudget.value || !sizingBudget.checkValidity() || !sizingCost.value || !sizingCost.checkValidity()) {
+    status.textContent = 'Enter a budget from $0 to $10 million and costs from 0 to 500 bps.';
+    return;
+  }
+
+  const result = sizeExit(data, {
+    positionUsd: config.size, share: config.share, hours: Number(sizingHours.value),
+    lossBudgetUsd: sizingBudget.valueAsNumber, costBps: sizingCost.valueAsNumber,
+  }, history);
+  sizingResult = result;
+  const coverage = `${result.samples}/${result.possibleWindows} complete windows`;
+  status.textContent = result.status === 'refresh_data'
+    ? 'A fresh market capture is required to calculate a position limit.'
+    : result.source.missingPools ? 'A tracked pool is missing history. The position limit is unavailable.'
+    : result.status === 'insufficient_data' ? `Price or volume coverage is insufficient. ${coverage}.`
+    : `P10 across ${coverage} · ${percent.format(result.coverage)} coverage`;
+  if (result.status !== 'ready') return;
+
+  output.hidden = false;
+  const { baseline, outage, replay } = result;
+  el('sizing-base').textContent = money(baseline.p10SizeUsd);
+  el('sizing-outage').textContent = money(outage.p10SizeUsd);
+  el('sizing-base-volume').textContent = `Volume alone supports ${money(baseline.p10VolumeOnlyUsd)} at P10.`;
+  el('sizing-outage-volume').textContent = `Volume alone supports ${money(outage.p10VolumeOnlyUsd)} at P10.`;
+  el('apply-sizing').disabled = outage.p10SizeUsd < 100;
+  el('sizing-fit').textContent = config.size === null ? 'Enter a position above to compare it against both limits.'
+    : `${money(config.size)} met the deadline and loss budget in ${percent.format(baseline.observedPassRate)} of baseline windows and ${percent.format(outage.observedPassRate)} during the outage.`;
+  const breach = replay.firstBudgetBreach
+    ? ` Budget first exceeded ${formatTime(Date.parse(replay.firstBudgetBreach) / 1000)}.` : '';
+  el('replay-summary').textContent = `Starting ${formatTime(Date.parse(replay.start) / 1000)}, removing ${result.removedPool.dex}. ${percent.format(replay.filledShare)} of ${money(replay.requestedUsd)} sold in the model with ${money(replay.adverseCostUsd)} adverse cost.${breach}`;
+  const rows = replay.rows.map(step => {
+    const row = node('tr');
+    row.append(node('td', '', stamp.format(Date.parse(step.hourEnd))));
+    const mark = node('td');
+    if (step.markUsd !== null && step.markPool) {
+      const link = node('a', '', price.format(step.markUsd));
+      link.href = `https://www.geckoterminal.com/solana/pools/${step.markPool}`;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      mark.append(link);
+    } else mark.textContent = '—';
+    row.append(mark, node('td', '', formatter.format(step.soldTokens)),
+      node('td', '', money(step.adverseCostUsd)));
+    return row;
+  });
+  el('replay-rows').replaceChildren(...rows);
+}
+
 function render() {
   const config = settings();
   el('share-value').textContent = percent.format(config.share);
@@ -254,6 +316,7 @@ function render() {
   tooltip.hidden = true;
   repaint();
   renderDecision(config, scenarios);
+  renderSizing(config, scenarios.history);
   renderPools(result, config.removeTop);
 }
 
@@ -299,6 +362,20 @@ sizeInput.addEventListener('blur', () => {
 });
 shareInput.addEventListener('input', render);
 outageInput.addEventListener('change', render);
+for (const input of [sizingBudget, sizingHours, sizingCost]) {
+  input.addEventListener('input', () => {
+    if (data) renderSizing(settings());
+  });
+}
+el('apply-sizing').addEventListener('click', () => {
+  if (sizingResult?.status !== 'ready') return;
+  const cap = Math.min(10_000_000, Math.floor(sizingResult.outage.p10SizeUsd * 100) / 100);
+  if (cap < 100) return;
+  sizeInput.value = formatter.format(cap);
+  resetQuote();
+  render();
+  sizeInput.focus();
+});
 el('method-button').addEventListener('click', () => dialog.showModal());
 el('close-method').addEventListener('click', () => dialog.close());
 
@@ -312,6 +389,7 @@ el('export').addEventListener('click', () => {
     config, firstFitHours: result.firstFit?.hours ?? null, topPool: result.top?.address ?? null,
     horizons: result.horizons, market: data,
     decision: assessExit(data, { ...config, hours: selectedHours }, scenarios),
+    sizing: sizingResult,
   };
   const href = URL.createObjectURL(new Blob([JSON.stringify(audit, null, 2)], { type: 'application/json' }));
   const link = document.createElement('a');

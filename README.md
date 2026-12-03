@@ -26,6 +26,7 @@ Run `npm test` to verify P10, gap handling, outage decisions, and MCP tool acces
 | [`lib/data.js`](lib/data.js) | Fetches CoinGecko and Jupiter data, selects direct Solana pools, and caches market snapshots. |
 | [`public/model.js`](public/model.js) | Calculates rolling capacity, P10, and the largest-pool outage scenario. |
 | [`public/decision.js`](public/decision.js) | Applies the same exit decision policy in the web app and MCP tools. |
+| [`public/sizing.js`](public/sizing.js) | Replays exits hour by hour and sizes positions under a loss budget. |
 | [`mcp.js`](mcp.js) and [`lib/mcp.js`](lib/mcp.js) | Expose market discovery, exit assessment, and Jupiter quotes to MCP clients. |
 | [`public/`](public/) | Contains the position controls, risk view, chart, and analysis export. |
 | [`test/model.test.js`](test/model.test.js) | Tests the model with known inputs, missing data, and pool outages. |
@@ -39,6 +40,7 @@ Run `npm test` to verify P10, gap handling, outage decisions, and MCP tool acces
 4. Click **Get Jupiter quote** for a separate immediate quote. Jupiter can route through pools or RFQ liquidity outside the historical model.
 5. Download the JSON report to inspect the input candles, included pool accounts, scenario settings and calculated windows.
 6. Select a horizon to see the **Exit decision** with the outage-adjusted P10 budget and the first tested window that fits both scenarios.
+7. In **Exit Risk Replay**, set a deadline, a dollar loss budget, and costs in basis points. Compare the baseline and outage limits, inspect the hourly replay, then apply the outage limit to the position planner.
 
 Numbers change with source data. The screenshots below capture one observed session on Dec 3, 2026 UTC.
 
@@ -57,12 +59,12 @@ Numbers change with source data. The screenshots below capture one observed sess
 
 ## Use with an agent
 
-Exit Window exposes three read-only MCP tools. An agent can look up Solana markets, assess a position at a target horizon, or get a separate live Jupiter quote. The exit decision includes both P10 budgets, source freshness, and links to the tracked pools. Connect over local stdio or authenticated Streamable HTTP. [MCP setup and tool reference](docs/mcp.md)
+Exit Window exposes four read-only MCP tools. An agent can look up Solana markets, assess volume capacity, calculate a position limit under a loss budget, or get a separate live Jupiter quote. Connect over local stdio or authenticated Streamable HTTP. [MCP setup and tool reference](docs/mcp.md)
 
 ## How CoinGecko API is used
 
 - [Top Pools by Token Address](https://docs.coingecko.com/reference/top-pools-contract-address) supplies the first page of discoverable pools, exact token mints, reported TVL and 24-hour volume. Exit Window chooses up to four distinct direct token / canonical USDC pools, ranked by 24-hour volume.
-- [Pool OHLCV by Pool Address](https://docs.coingecko.com/reference/pool-ohlcv-contract-address) provides the hourly USD swap volumes that drive every modeled estimate. The lookback covers 672 completed hourly periods ending at the latest observed closed candle.
+- [Pool OHLCV by Pool Address](https://docs.coingecko.com/reference/pool-ohlcv-contract-address) provides the hourly USD swap volumes and observed token closing prices used for exit capacity and risk replay. The lookback covers 672 completed hourly periods ending at the latest observed closed candle.
 - [Token Data by Address](https://docs.coingecko.com/reference/token-data-contract-address) provides the USD mark and token decimals used to size the optional Jupiter route quote.
 - Provider credentials stay on the server. Token marks and markets are cached for ten minutes. If a refresh fails, the app can display an explicitly dated, previously verified market snapshot for up to 48 hours.
 
@@ -79,6 +81,14 @@ For each rolling window, sum hourly USD swap volume across the included pools an
 Explicit zero-volume candles and whole hours before known pool creation enter as zero. Unknown hours propagate through the rolling window. Pools with unavailable history are excluded and identified in the UI. The outage removes the pool with the largest contribution over hours observed by all tracked pools. The baseline and outage use the same observation windows to compare capacity. Pool membership is selected from the present-day pool list. Observed fit frequencies describe a historical sample of overlapping windows.
 
 Recorded volume includes both trade directions and supplies a scheduling budget. Sell-side depth, fees, price movement and market impact can reduce actual proceeds. The Jupiter estimate shows a separate immediate route with its own quote time and distinct liquidity universe.
+
+### Exit Risk Replay
+
+For every complete rolling window, value the starting position at the previous completed hourly close. Each hour fills up to the participation share of reported USD volume, converted into tokens at the observed close. The reference mark is the volume-weighted median of available closing prices from tracked pools that recorded trades that hour. The outage removes the largest pool's volume for the whole window and uses the same price marks.
+
+For each modeled sale, adverse cost equals tokens sold multiplied by the sum of the adverse change from the opening mark and the assumed fee and price-impact charge. Favorable price moves leave prior adverse cost intact. The policy fills the position as early as observed volume allows. A window's maximum size meets both the deadline and the specified loss budget. The app reports the 10th percentile of those sizes and shows the corresponding outage replay. The JSON export includes mark sources and the hourly trace.
+
+Missing prices or volumes exclude the affected windows. A result needs at least 30 samples, 80% coverage, usable history for all selected pools, and a fresh capture. The limits describe historical scenarios conditional on the selected assumptions. The pool list reflects current discovery and the hourly replay approximates executions using recorded price marks.
 
 ## Deployment
 

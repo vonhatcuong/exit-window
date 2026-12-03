@@ -109,10 +109,67 @@
               <span id="decision-label" class="decision-label"></span>
             </div>
             <p id="decision-summary" class="muted"></p>
+            <a class="sizing-link" href="#sizing-panel">Size from a loss budget</a>
           </section>
         </div>
       </section>
     </div>
+
+    <section class="panel sizing-panel" id="sizing-panel" aria-labelledby="sizing-title" hidden>
+      <header class="sizing-header">
+        <div>
+          <h2 id="sizing-title">Exit Risk Replay</h2>
+          <p class="muted">Find a position size that fits your exit deadline and loss budget.</p>
+        </div>
+        <span class="data-range">Hourly historical replay</span>
+      </header>
+      <div class="sizing-inputs">
+        <label for="sizing-budget">Loss budget <span class="sizing-unit">USD</span>
+          <input id="sizing-budget" type="number" min="0" max="10000000" step="any" inputmode="decimal" value="100">
+        </label>
+        <label for="sizing-hours">Exit deadline
+          <select id="sizing-hours">
+            <option value="1">1 hour</option>
+            <option value="6">6 hours</option>
+            <option value="24" selected>24 hours</option>
+            <option value="72">72 hours</option>
+          </select>
+        </label>
+        <label for="sizing-cost">Estimated costs <span class="sizing-unit">bps</span>
+          <input id="sizing-cost" type="number" min="0" max="500" step="any" inputmode="decimal" value="30">
+        </label>
+      </div>
+      <p class="muted sizing-caption">Uses your position and volume participation above. Costs cover fees and price impact you assume for each sale.</p>
+      <p id="sizing-status" class="muted sizing-status" role="status"></p>
+      <div id="sizing-results" hidden>
+        <div class="sizing-scenarios">
+          <div class="sizing-card">
+            <h3>Baseline position limit</h3>
+            <strong id="sizing-base"></strong>
+            <p class="muted" id="sizing-base-volume"></p>
+          </div>
+          <div class="sizing-card sizing-card-stress">
+            <h3>Position limit with largest pool offline</h3>
+            <strong id="sizing-outage"></strong>
+            <p class="muted" id="sizing-outage-volume"></p>
+          </div>
+        </div>
+        <div class="sizing-action">
+          <p class="muted" id="sizing-fit"></p>
+          <button type="button" class="button quiet small" id="apply-sizing">Use outage limit</button>
+        </div>
+        <details id="sizing-replay">
+          <summary>Inspect the P10 outage window</summary>
+          <p class="muted" id="replay-summary"></p>
+          <div class="replay-table" tabindex="0" role="region" aria-label="Hourly exit replay table">
+            <table>
+              <thead><tr><th scope="col">Hour end (UTC)</th><th scope="col">Token mark</th><th scope="col">Tokens sold</th><th scope="col">Adverse cost so far</th></tr></thead>
+              <tbody id="replay-rows"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
 
     <div class="bottom-grid">
       <section class="panel pools" aria-labelledby="pools-title">
@@ -152,6 +209,8 @@
       <dd>We remove the pool with the highest historical contribution across hours shared by the tracked pools. Both scenarios use the same sample windows. If it is the only active pool, capacity drops to zero in those windows.</dd>
       <dt>How is the exit decision made?</dt>
       <dd>We compare baseline and outage P10 at the selected horizon. A saved snapshot, candles older than six hours, or missing pool history can block the decision.</dd>
+      <dt>How does Exit Risk Replay size a position?</dt>
+      <dd>Each window starts at the previous completed hourly close. The model sells at the end of each hour up to the selected share of its volume. The limit covers negative price moves and your assumed costs. Both scenarios share the same observed price marks.</dd>
       <dt>How are data gaps handled?</dt>
       <dd>Explicit zero-volume candles and hours wholly before pool creation count as zero. Rolling windows with unknown hours are excluded. Results require 30 samples and at least 80% coverage. Windows overlap and the chosen pool universe reflects today’s listing.</dd>
       <dt>What does the estimate cover?</dt>

@@ -32,7 +32,7 @@ export function combinePools(pools, timeline) {
   });
 }
 
-export function analyze(market, { size, share, removeTop }) {
+export function getPoolHistory(market) {
   const ranked = market.pools.filter(pool => pool.volumes.some(Number.isFinite));
   const common = combinePools(ranked, market.timeline);
   const contributions = new Map(ranked.map(pool => [
@@ -42,10 +42,21 @@ export function analyze(market, { size, share, removeTop }) {
   const top = [...ranked].sort((a, b) => contributions.get(b.address) - contributions.get(a.address))[0] ?? null;
   const hourly = common.map((hour, index) => ({
     time: hour.time,
-    volume: !ranked.length || hour.volume === null ? null
-      : removeTop ? Math.max(0, hour.volume - top.volumes[index]) : hour.volume,
+    volume: ranked.length ? hour.volume : null,
+    outageVolume: !top || hour.volume === null ? null : Math.max(0, hour.volume - top.volumes[index]),
   }));
   const total = [...contributions.values()].reduce((sum, value) => sum + value, 0);
+  return {
+    hourly, top, contributions,
+    topShare: total && top ? contributions.get(top.address) / total : null,
+    observedPools: ranked.length,
+    baselineCoverage: hourly.length ? hourly.filter(hour => hour.volume !== null).length / hourly.length : 0,
+  };
+}
+
+export function analyze(market, { size, share, removeTop }, history = getPoolHistory(market)) {
+  const { hourly: historyHours, ...poolStats } = history;
+  const hourly = removeTop ? historyHours.map(hour => ({ time: hour.time, volume: hour.outageVolume })) : historyHours;
   const horizons = HORIZONS.map(hours => {
     const series = rollingCapacity(hourly, hours, share).slice(hours - 1);
     const values = series.map(point => point.value).filter(Number.isFinite);
@@ -57,13 +68,7 @@ export function analyze(market, { size, share, removeTop }) {
     return { hours, series, coverage, samples: values.length, p10, median, fit };
   });
   return {
-    top,
-    topShare: total && top ? contributions.get(top.address) / total : null,
-    contributions,
-    observedPools: ranked.length,
-    baselineCoverage: common.length && ranked.length
-      ? common.filter(hour => hour.volume !== null).length / common.length
-      : 0,
+    ...poolStats,
     horizons,
     firstFit: horizons.find(horizon => horizon.p10 !== null && horizon.p10 >= size) ?? null,
   };
