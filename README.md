@@ -100,6 +100,8 @@ Use a Node.js 24 web service with `npm ci` as the install command and `npm start
 
 Exit Watch uses SQLite and a background worker inside the Node service. Set `WATCH_DB_PATH` on a persistent volume to retain plans and history across deployments. A key issued by a watch can authenticate its scoped `/mcp` connection over HTTPS. Use the global MCP bearer for the general tools.
 
+Set `POOL_PROOF_ENABLED=1` to run Live Proof at `/live-proof`. It samples public purchases from the built-in markets' tracked token/USDC pools and checks each sampled amount for 24 hours. The worker stores three days of observations in `pool-proof.sqlite` beside the watch database. The page lists the latest 120 checks.
+
 ### Exit Watch accounts
 
 To enable Sign in with Solana, enable the Web3 Wallet provider in Supabase Auth and allow the deployed Market Page URLs (for example, `https://example.com/markets/**`). Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SITE_URL` in the Node service. [Supabase Web3 setup](https://supabase.com/docs/guides/auth/auth-web3)

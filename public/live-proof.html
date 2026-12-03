@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101119">
+  <title>Live Proof · Exit Window</title>
+  <meta name="description" content="Compare current Jupiter quotes and exit capacity for sampled Solana pool trades.">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/live-proof.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Exit Window home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Exit<span>Window</span></a>
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="/">Markets</a>
+        <a href="/live-proof" class="header-market-link" aria-current="page">Live Proof</a>
+      </nav>
+      <div class="header-actions"><span class="network"><i></i> Solana mainnet</span></div>
+    </div>
+  </header>
+
+  <main class="page proof-page">
+    <section class="proof-intro" aria-labelledby="proof-title">
+      <h1 id="proof-title">Live Proof</h1>
+      <p class="muted">See what Exit Window adds to a sell quote for a real on-chain purchase.</p>
+    </section>
+
+    <section class="panel proof-panel" aria-labelledby="proof-history">
+      <header class="sizing-header proof-header">
+        <div>
+          <h2 id="proof-history">Check history</h2>
+          <p class="muted" id="proof-policy"></p>
+        </div>
+        <div class="select-wrap proof-filter">
+          <label class="sr-only" for="proof-market">Filter by market</label>
+          <select id="proof-market" disabled><option value="">All markets</option></select>
+        </div>
+      </header>
+      <p class="proof-example" id="proof-example" hidden></p>
+      <p class="muted workflow-note" id="proof-status" role="status">Loading pool checks…</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Live exit checks" id="proof-table" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Checked (UTC)</th><th scope="col">Sampled purchase</th><th scope="col">Position at mark</th>
+              <th scope="col">Jupiter quote</th><th scope="col">Baseline P10</th><th scope="col">Outage P10</th>
+              <th scope="col">Exit Window assessment</th>
+            </tr>
+          </thead>
+          <tbody id="proof-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <details class="panel proof-method">
+      <summary>How the samples are tracked</summary>
+      <p class="muted">Each market starts with the largest eligible USDC purchase in the last hour of its available pool trade feed. The quantity is fixed for 24 hours. A purchase records the amount acquired at that time. Each subsequent row evaluates a hypothetical exit of that amount.</p>
+      <p class="muted">P10 uses historical pool volume. The outage scenario removes the largest tracked pool. Jupiter prices an immediate swap at the time shown. The board records quotes and model results as observations arrive.</p>
+    </details>
+
+    <footer><span>Exit Window</span><span>On-chain trades · Read-only quotes</span></footer>
+  </main>
+</body>
+</html>

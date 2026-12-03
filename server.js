@@ -8,11 +8,13 @@ import { getQuoteLadder } from './lib/ladder.js';
 import { openWatchStore } from './lib/watch-store.js';
 import { handleWatch, hasBrowserWatches, sendJson, startWatchWorker } from './lib/watch-http.js';
 import { configureWatchAuth } from './lib/watch-auth.js';
+import { startPoolProof } from './lib/pool-proof.js';
 import { marketMint } from './public/markets.js';
 
 const fileRoot = fileURLToPath(new URL('./public/', import.meta.url));
 const watchAuth = configureWatchAuth();
 const watches = openWatchStore();
+const poolProof = startPoolProof();
 const browserSdk = new URL('./node_modules/@supabase/supabase-js/dist/umd/supabase.js', import.meta.url);
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -43,7 +45,8 @@ async function handle(request, response) {
       let payload;
       if (pathname === '/api/auth/config') {
         payload = watchAuth ? { ...watchAuth.config, canImport: hasBrowserWatches(request, watches) } : null;
-      } else if (pathname === '/api/market') payload = await getMarket(mint);
+      } else if (pathname === '/api/live-proof') payload = poolProof.read();
+      else if (pathname === '/api/market') payload = await getMarket(mint);
       else if (pathname === '/api/quote') payload = await getQuote(mint, Number(searchParams.get('size')));
       else if (pathname === '/api/ladder') payload = await getQuoteLadder(mint, Number(searchParams.get('size')));
       else throw new PublicError('Unknown API route.', 404);
@@ -60,7 +63,9 @@ async function handle(request, response) {
     response.writeHead(405, { allow: 'GET' }).end();
     return;
   }
-  const file = pathname === '/' || marketMint(pathname) ? 'index.html' : pathname.slice(1);
+  let file = pathname.slice(1);
+  if (pathname === '/' || marketMint(pathname)) file = 'index.html';
+  if (pathname === '/live-proof' || pathname === '/live-proof/') file = 'live-proof.html';
   const type = contentTypes[extname(file)];
   if (!type || !/^[a-z0-9.-]+$/i.test(file)) {
     response.writeHead(404).end('Not found');

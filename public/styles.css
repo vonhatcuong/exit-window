@@ -335,3 +335,29 @@ dd { color: var(--muted); font-size: .875rem; line-height: 1.55; margin: 5px 0 0
   .analysis .panel-head { flex-wrap: wrap; }
   .data-range { font-size: .6875rem; padding: 5px; }
 }
+
+.proof-page { max-width: 1520px; }
+.proof-intro { margin-bottom: 20px; }
+.proof-intro h1 { font-size: clamp(1.8rem, 4vw, 2.75rem); letter-spacing: -.045em; }
+.proof-intro p { margin-top: 6px; }
+.proof-panel { padding: 18px 20px; }
+.proof-header { align-items: center; flex-wrap: wrap; }
+.proof-filter { width: 148px; }
+.proof-filter select { height: 37px; }
+.proof-example { margin-top: 14px; padding: 10px 12px; border: 1px solid #67503d; border-radius: 6px; color: var(--orange); font-size: .875rem; line-height: 1.5; }
+#proof-table th, #proof-table td { padding-block: 11px; }
+#proof-table td { vertical-align: top; font-variant-numeric: tabular-nums; }
+#proof-table td small { display: block; color: var(--muted); font-size: .75rem; margin-top: 5px; }
+#proof-table td:last-child { min-width: 195px; white-space: normal; }
+#proof-table td[data-status="fits_under_stress"] { color: var(--green); }
+#proof-table td[data-status="pool_dependent"], #proof-table td[data-status="reduce_size_or_extend_window"] { color: var(--orange); }
+.proof-method { margin-top: 14px; padding: 12px 16px; }
+.proof-method summary { cursor: pointer; color: var(--soft); font-weight: 620; }
+.proof-method p { margin-top: 8px; }
+@media (max-width: 760px) {
+  .market-proof-link { display: none; }
+}
+@media (max-width: 540px) {
+  .proof-panel { padding: 14px; }
+  .proof-page .header-market-link { display: inline; }
+}
