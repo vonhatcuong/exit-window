@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Stress-test a Solana position against real on-chain trading volume before you exit.">
+  <meta name="theme-color" content="#101119">
+  <title>Exit Window · Solana exit planning</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Exit Window home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Exit<span>Window</span></a>
+      <div class="header-actions">
+        <span class="network"><i></i> Solana mainnet</span>
+        <button class="button quiet small" id="method-button" type="button">Methodology</button>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <p class="eyebrow"><span></span> SOLANA EXIT PLANNING</p>
+        <h1 id="title">How long to exit?</h1>
+        <p class="intro-copy">Stress-test a position against real on-chain trading volume.</p>
+      </div>
+      <a class="attribution" id="source-link" href="https://www.geckoterminal.com/" target="_blank" rel="noopener">
+        <img alt="" width="22" height="22" src="/geckoterminal.svg">
+        <span>On-chain data provided by <strong id="source-name">GeckoTerminal</strong></span>
+      </a>
+    </section>
+
+    <div class="workspace-grid">
+      <aside class="panel controls" aria-labelledby="position-title">
+        <h2 id="position-title">Position setup</h2>
+        <p class="muted panel-intro">Plan a sell into USDC.</p>
+        <div class="field market-field">
+          <label for="market">Token</label>
+          <div class="select-wrap"><select id="market"></select></div>
+          <form id="custom-form" hidden>
+            <label for="mint" class="sr-only">Solana token mint address</label>
+            <div class="mint-input">
+              <input id="mint" type="text" autocomplete="off" spellcheck="false" maxlength="44" placeholder="Solana mint address">
+              <button type="submit" class="button small">Load</button>
+            </div>
+          </form>
+        </div>
+        <div class="field">
+          <label for="size">Position value</label>
+          <div class="dollar-input">
+            <span aria-hidden="true">$</span>
+            <input id="size" type="text" inputmode="decimal" autocomplete="off" value="5,000" aria-describedby="size-error">
+            <span aria-hidden="true">USD</span>
+          </div>
+          <p class="message error" id="size-error" hidden>Enter an amount from $100 to $10,000,000.</p>
+        </div>
+        <div class="field participation">
+          <div class="label-line">
+            <label for="share">Volume participation</label>
+            <output for="share" id="share-value">5%</output>
+          </div>
+          <input id="share" type="range" min="1" max="20" step="1" value="5" aria-describedby="share-caption">
+          <div class="range-labels" aria-hidden="true"><span>1%</span><span>20%</span></div>
+          <p class="muted field-caption" id="share-caption">Share of recorded pool volume you assume your sell can use.</p>
+        </div>
+        <div class="stress-box">
+          <div class="stress-head">
+            <label for="outage">Largest pool offline</label>
+            <input class="switch" id="outage" type="checkbox" role="switch" aria-describedby="outage-caption">
+          </div>
+          <p class="muted field-caption" id="outage-caption">Recalculate with the busiest pool removed.</p>
+        </div>
+        <button id="export" class="button quiet export-button" type="button" disabled>Download analysis <span aria-hidden="true">↓</span></button>
+      </aside>
+
+      <section class="panel analysis" aria-labelledby="analysis-title" aria-busy="true" id="analysis">
+        <div class="panel-head">
+          <div>
+            <div class="market-kicker"><span class="pair-icon" aria-hidden="true"><i></i><i></i></span><span id="pair">JUP / USDC</span></div>
+            <h2 id="analysis-title">Historical exit capacity</h2>
+          </div>
+          <div class="data-range" id="date-range">28-day lookback</div>
+        </div>
+        <div class="state-message" id="market-status" role="status">Loading Solana pool history…</div>
+        <button id="retry-market" class="button quiet small" type="button" hidden>Retry market data</button>
+        <div id="results" hidden>
+          <div class="verdict" id="verdict">
+            <p class="verdict-label">SHORTEST WINDOW THAT FITS AT P10</p>
+            <div class="verdict-line">
+              <strong id="verdict-main"></strong>
+              <span id="verdict-sub"></span>
+            </div>
+          </div>
+          <div class="horizons" id="horizons" role="group" aria-label="Historical window length"></div>
+          <div class="chart-meta">
+            <div class="legend"><span><i></i> <span id="chart-legend">24h rolling capacity</span></span><span><i></i> Position size</span></div>
+            <span id="chart-badge"></span>
+          </div>
+          <div class="chart-wrap" id="chart-wrap">
+            <canvas id="chart" role="img" aria-label="Time series of historical capacity and the position value"></canvas>
+            <div class="chart-tooltip" id="chart-tooltip" hidden></div>
+          </div>
+          <div class="analysis-foot"><span id="series-meta"></span><span>USD · UTC</span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="bottom-grid">
+      <section class="panel pools" aria-labelledby="pools-title">
+        <div class="pool-head">
+          <div>
+            <h2 id="pools-title">Tracked pools</h2>
+            <p class="muted" id="pool-caption">Direct token / USDC pools on Solana.</p>
+          </div>
+          <span class="data-range" id="pool-count">—</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Pool</th><th scope="col">28d volume share</th><th scope="col">Reported TVL</th><th scope="col">Status</th></tr></thead>
+            <tbody id="pool-rows"><tr><td colspan="4" class="table-empty">Loading pools…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel quote" aria-labelledby="quote-title">
+        <div class="quote-head"><span class="quote-icon" aria-hidden="true"></span><h2 id="quote-title">Instant route</h2></div>
+        <p class="muted">Get a separate Jupiter quote for selling the full position now. It may route beyond the pools in the model.</p>
+        <button class="button primary" id="quote-button" type="button" disabled>Get Jupiter quote</button>
+        <div class="quote-result" id="quote-result" role="status" hidden></div>
+      </section>
+    </div>
+
+    <footer><span>Exit Window</span><span>Historical planning estimates · Read-only quotes</span></footer>
+  </main>
+
+  <dialog id="method-dialog" aria-labelledby="method-title">
+    <div class="dialog-head"><h2 id="method-title">How the model works</h2><button id="close-method" class="button quiet small" type="button">Close</button></div>
+    <dl>
+      <dt>What counts as volume?</dt>
+      <dd>We rank pools on the first page of the token’s top pools by reported 24h volume and use up to four distinct direct USDC pools. For each full hour, we sum both sides’ reported USD swap volume across those pools.</dd>
+      <dt>How is a window sized?</dt>
+      <dd>Window capacity equals the volume in consecutive hours × your participation rate. The stress capacity is the 10th percentile of observed rolling windows. The planner highlights the shortest window whose stress capacity covers your position.</dd>
+      <dt>What changes in the outage?</dt>
+      <dd>We remove the pool with the highest historical contribution across hours shared by the tracked pools. If it is the only active pool, the tracked route drops to zero capacity.</dd>
+      <dt>How are data gaps handled?</dt>
+      <dd>Explicit zero-volume candles and hours wholly before pool creation count as zero. Rolling windows with unknown hours are excluded. Results require 30 samples and at least 80% coverage. Windows overlap and the chosen pool universe reflects today’s listing.</dd>
+      <dt>What does the estimate cover?</dt>
+      <dd>Historical windows show a volume budget. Actual execution depends on sell-side depth, fees, slippage, volatility and market conditions. Jupiter quotes are independent, can expire quickly, and leave signing to your own trading workflow.</dd>
+    </dl>
+  </dialog>
+</body>
+</html>

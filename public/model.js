@@ -1,0 +1,67 @@
+import { HOUR, HORIZONS } from './markets.js';
+
+export function percentile(values, p) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.max(0, Math.ceil(sorted.length * p) - 1)];
+}
+
+export function rollingCapacity(hourly, hours, share) {
+  let sum = 0;
+  let missing = 0;
+  return hourly.map((hour, index) => {
+    sum += hour.volume ?? 0;
+    if (hour.volume === null) missing++;
+    if (index >= hours) {
+      const expired = hourly[index - hours].volume;
+      sum -= expired ?? 0;
+      if (expired === null) missing--;
+    }
+    return {
+      end: hour.time + HOUR,
+      value: index + 1 >= hours && missing === 0 ? Math.max(sum, 0) * share : null,
+    };
+  });
+}
+
+export function combinePools(pools, timeline) {
+  return timeline.map((time, index) => {
+    const volumes = pools.map(pool => pool.volumes[index]);
+    const complete = volumes.every(Number.isFinite);
+    return { time, volume: complete ? volumes.reduce((sum, value) => sum + value, 0) : null };
+  });
+}
+
+export function analyze(market, { size, share, removeTop }) {
+  const ranked = market.pools.filter(pool => pool.volumes.some(Number.isFinite));
+  const common = combinePools(ranked, market.timeline);
+  const contributions = new Map(ranked.map(pool => [
+    pool.address,
+    common.reduce((sum, hour, index) => hour.volume === null ? sum : sum + pool.volumes[index], 0),
+  ]));
+  const top = [...ranked].sort((a, b) => contributions.get(b.address) - contributions.get(a.address))[0] ?? null;
+  const active = removeTop ? ranked.filter(pool => pool !== top) : ranked;
+  const hourly = ranked.length ? combinePools(active, market.timeline) : market.timeline.map(time => ({ time, volume: null }));
+  const total = [...contributions.values()].reduce((sum, value) => sum + value, 0);
+  const horizons = HORIZONS.map(hours => {
+    const series = rollingCapacity(hourly, hours, share).slice(hours - 1);
+    const values = series.map(point => point.value).filter(Number.isFinite);
+    const coverage = series.length ? values.length / series.length : 0;
+    const supported = coverage >= 0.8 && values.length >= 30;
+    const p10 = supported ? percentile(values, 0.1) : null;
+    const median = supported ? percentile(values, 0.5) : null;
+    const fit = supported ? values.filter(value => value >= size).length / values.length : null;
+    return { hours, series, coverage, samples: values.length, p10, median, fit };
+  });
+  return {
+    top,
+    topShare: total && top ? contributions.get(top.address) / total : null,
+    contributions,
+    observedPools: ranked.length,
+    baselineCoverage: common.length && ranked.length
+      ? common.filter(hour => hour.volume !== null).length / common.length
+      : 0,
+    horizons,
+    firstFit: horizons.find(horizon => horizon.p10 !== null && horizon.p10 >= size) ?? null,
+  };
+}
