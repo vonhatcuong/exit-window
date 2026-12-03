@@ -258,7 +258,11 @@
         </label>
         <button type="submit" class="button primary" id="save-watch">Start watching</button>
       </form>
-      <p class="muted workflow-note">Leave the quote gap blank for capacity-only monitoring. Watch history is saved for this browser.</p>
+      <p class="muted workflow-note">Leave the quote gap blank for capacity-only monitoring.</p>
+      <div id="watch-account" class="watch-entry-actions" hidden>
+        <button class="button quiet small" id="import-watches" type="button" hidden>Import browser watches</button>
+        <button class="button quiet small" id="watch-sign-out" type="button">Sign out</button>
+      </div>
       <p class="muted workflow-note" id="watch-status" role="status"></p>
       <div id="watch-key-panel" class="watch-key-panel" hidden>
         <label for="watch-key">Read-only MCP key</label>

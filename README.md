@@ -44,7 +44,7 @@ Run `npm test` to verify P10, gap handling, outage decisions, and MCP tool acces
 6. Select a horizon to see the **Exit decision** with the outage-adjusted P10 budget and the first tested window that fits both scenarios.
 7. In **Exit Risk Replay**, set a deadline, a dollar loss budget, and costs in basis points. Compare the baseline and outage limits, inspect the hourly replay, then apply the outage limit to the position planner.
 8. Copy the public Market Page URL for any supported mint. Open **Exit Ladder** to get quotes near your position size and compare them with historical capacity.
-9. Start an **Exit Watch** with your deadline and quote tolerance. The background check records changes in capacity or quote quality. Return in the same browser to see the watch history or issue a new read-only MCP key.
+9. Start an **Exit Watch** with your deadline and quote tolerance. The background check records changes in capacity or quote quality. Sign in with a Solana wallet to see the same watch history on another device when accounts are enabled. In a local browser-only setup, return in the same browser. You can issue a new read-only MCP key from the watch.
 
 Numbers change with source data. The screenshots below capture one observed session on Dec 3, 2026 UTC.
 
@@ -99,3 +99,9 @@ Missing prices or volumes exclude the affected windows. A result needs at least 
 Use a Node.js 24 web service with `npm ci` as the install command and `npm start` as the start command. The server honors `PORT` and binds to `0.0.0.0`. Configure CoinGecko and Jupiter credentials as server secrets. The optional `MARKET_CACHE_DIR` points to a writable directory for recent market snapshots. To expose MCP remotely, serve `/mcp` over HTTPS and configure `MCP_BEARER_TOKEN` in the service.
 
 Exit Watch uses SQLite and a background worker inside the Node service. Set `WATCH_DB_PATH` on a persistent volume to retain plans and history across deployments. A key issued by a watch can authenticate its scoped `/mcp` connection over HTTPS. Use the global MCP bearer for the general tools.
+
+### Exit Watch accounts
+
+To enable Sign in with Solana, enable the Web3 Wallet provider in Supabase Auth and allow the deployed Market Page URLs (for example, `https://example.com/markets/**`). Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SITE_URL` in the Node service. [Supabase Web3 setup](https://supabase.com/docs/guides/auth/auth-web3)
+
+Existing browser watches can be imported after sign-in on the same hostname. Watch data and scoped MCP keys are stored in SQLite.

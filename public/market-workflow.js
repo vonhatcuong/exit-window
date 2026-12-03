@@ -1,4 +1,5 @@
 import { marketPath } from './markets.js';
+import { createWatchAuth, signInWithSolana } from './wallet-sign-in.js';
 
 const el = id => document.getElementById(id);
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
@@ -26,10 +27,10 @@ async function request(path, options) {
   return result;
 }
 
-function post(path, payload = {}) {
+function post(path, payload = {}, headers = {}) {
   return request(path, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(payload),
   });
 }
@@ -47,6 +48,58 @@ export function createMarketWorkflow() {
   let watchRequest;
   let watchPayload = '';
   let watchSaving = false;
+  let authReady;
+  let auth;
+  let session;
+  let legacySite;
+  let canImport = false;
+
+  function watchHeaders() {
+    return session ? { authorization: `Bearer ${session.access_token}` } : {};
+  }
+
+  function updateAccountButtons() {
+    el('watch-account').hidden = !session;
+    el('import-watches').hidden = !session || !canImport;
+    el('save-watch').textContent = legacySite ? 'Open Exit Window'
+      : auth && !session ? 'Sign in with Solana to watch' : 'Start watching';
+  }
+
+  function setSession(next) {
+    const changed = session?.user.id !== next?.user.id;
+    session = next;
+    updateAccountButtons();
+    if (changed) {
+      watchRequest?.abort();
+      watchPayload = '';
+      el('watch-list').replaceChildren();
+      el('watch-key').value = '';
+      el('watch-key-panel').hidden = true;
+      setTimeout(() => refreshWatches(), 0);
+    }
+  }
+
+  function prepareWatchAuth() {
+    authReady ??= request('/api/auth/config').then(async config => {
+      if (!config) return;
+      if (config.siteUrl && config.siteUrl !== location.origin) {
+        legacySite = config.siteUrl;
+        updateAccountButtons();
+        return;
+      }
+      canImport = config.canImport;
+      auth = await createWatchAuth(config);
+      const { data, error } = await auth.getSession();
+      if (error) throw error;
+      setSession(data.session);
+      auth.onAuthStateChange((_event, next) => setSession(next));
+    }).catch(error => {
+      authReady = undefined;
+      throw error;
+    });
+    return authReady;
+  }
+
 
   function resetLadder() {
     ladderRequest?.abort();
@@ -134,7 +187,11 @@ export function createMarketWorkflow() {
     const controller = new AbortController();
     watchRequest = controller;
     try {
-      const { watches } = await request(`/api/watches?${new URLSearchParams({ mint: context.mint })}`, { signal: controller.signal });
+      await prepareWatchAuth();
+      if (controller.signal.aborted) return;
+      const { watches } = await request(`/api/watches?${new URLSearchParams({ mint: context.mint })}`, {
+        signal: controller.signal, headers: watchHeaders(),
+      });
       if (controller.signal.aborted) return;
       const payload = JSON.stringify(watches);
       if (payload === watchPayload) return;
@@ -193,9 +250,10 @@ export function createMarketWorkflow() {
           button.type = 'button';
           button.addEventListener('click', async () => {
             button.disabled = true;
+            const owner = session?.user.id;
             try {
-              const result = await post(`/api/watches/${watch.id}/${action}`);
-              if (context?.mint !== watch.plan.mint) return;
+              const result = await post(`/api/watches/${watch.id}/${action}`, {}, watchHeaders());
+              if (context?.mint !== watch.plan.mint || owner !== session?.user.id) return;
               if (result.key) showKey(result.key);
               else {
                 el('watch-key').value = '';
@@ -277,16 +335,28 @@ export function createMarketWorkflow() {
     if (!context || context.size === null || watchSaving) return;
     const { mint, size, share } = context;
     const tolerance = el('watch-tolerance');
+    const plan = {
+      mint, positionUsd: size, participationPct: Math.round(share * 100),
+      horizonHours: Number(el('watch-horizon').value),
+      maxGapBps: tolerance.value ? Math.round(tolerance.valueAsNumber * 100) : null,
+    };
     watchSaving = true;
     el('save-watch').disabled = true;
-    el('watch-status').textContent = 'Saving watch…';
+    el('watch-sign-out').disabled = true;
     try {
-      const result = await post('/api/watches', {
-        mint, positionUsd: size, participationPct: Math.round(share * 100),
-        horizonHours: Number(el('watch-horizon').value),
-        maxGapBps: tolerance.value ? Math.round(tolerance.valueAsNumber * 100) : null,
-      });
-      if (context?.mint !== mint) return;
+      await prepareWatchAuth();
+      if (legacySite) {
+        location.assign(new URL(marketPath(mint), legacySite).href);
+        return;
+      }
+      if (auth && !session) {
+        el('watch-status').textContent = 'Confirm sign-in in your wallet…';
+        setSession(await signInWithSolana(auth));
+      }
+      const owner = session?.user.id;
+      el('watch-status').textContent = 'Saving watch…';
+      const result = await post('/api/watches', plan, watchHeaders());
+      if (context?.mint !== mint || owner !== session?.user.id) return;
       showKey(result.key);
       el('watch-status').textContent = 'Watch started. The first check runs in the background.';
       await refreshWatches();
@@ -295,6 +365,29 @@ export function createMarketWorkflow() {
     } finally {
       watchSaving = false;
       el('save-watch').disabled = !context || context.size === null;
+      el('watch-sign-out').disabled = false;
+    }
+  });
+
+  el('watch-sign-out').addEventListener('click', async () => {
+    const { error } = await auth.signOut({ scope: 'local' });
+    if (error) el('watch-status').textContent = error.message;
+    else el('watch-status').textContent = 'Signed out.';
+  });
+
+  el('import-watches').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      const { imported } = await post('/api/watches/import', {}, watchHeaders());
+      canImport = false;
+      updateAccountButtons();
+      el('watch-status').textContent = imported ? 'Browser watches imported.' : 'No browser watches to import.';
+      await refreshWatches();
+    } catch (error) {
+      el('watch-status').textContent = error.message;
+    } finally {
+      button.disabled = false;
     }
   });
 
