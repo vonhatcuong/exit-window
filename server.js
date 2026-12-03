@@ -141,5 +141,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const app = createApp();
   startWatchWorker(app.watches);
   const server = createServer(app.handle);
+  server.on('error', error => {
+    console.error('Exit Window could not start:', error.message);
+    process.exit(1);
+  });
   server.listen(port, '0.0.0.0', () => console.log(`Exit Window running on port ${server.address().port}`));
 }

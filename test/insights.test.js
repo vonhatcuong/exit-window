@@ -98,7 +98,7 @@ test('authorities and honeypot flags block, and top holders fall back to the Ana
 test('missing feeds, plan-gated token info and absent markets degrade to null groups with reasons', async () => {
   const partial = await buildInsights(jup.mint, {
     ...deps(),
-    loadTrades: async address => { if (address === zerofi) throw new PublicError('limited', 429); return feeds[address]; },
+    loadTrades: async address => { if (address === zerofi) throw new PublicError('upstream error', 502); return feeds[address]; },
     loadTokenInfo: async () => { throw new PublicError('rejected', 403); },
   });
   assert.equal(partial.flow24h.windowStart, '2026-12-03T13:52:54.000Z');
@@ -155,4 +155,31 @@ test('discovery keeps tokens over $50k TVL whose largest pool carries more than 
   assert.equal(result.network, 'solana');
   assert.equal(result.tokens[0].mint, 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm');
   assert.equal(result.criteria.minTvlUsd, 50_000);
+});
+
+test('a rate-limited feed stops further feed requests and such insights are only cached briefly', async () => {
+  const requested = [];
+  let clock = now;
+  const limited = {
+    ...deps(),
+    clock: () => clock,
+    loadTrades: async address => {
+      requested.push(address);
+      throw new PublicError('GeckoTerminal public API is rate limited.', 429, { retryAfter: 0 });
+    },
+  };
+  const wif = MARKETS[1].mint;
+  const first = await getInsights(wif, limited);
+  assert.equal(first.flow24h, null);
+  assert.deepEqual(requested, [zerofi]);
+  await getInsights(wif, limited);
+  assert.deepEqual(requested, [zerofi]);
+  clock += 61_000;
+  await getInsights(wif, limited);
+  assert.deepEqual(requested, [zerofi, zerofi]);
+  const other = await buildInsights(jup.mint, {
+    ...deps(),
+    loadTrades: async address => { if (address === zerofi) throw new PublicError('down', 502); return feeds[address]; },
+  });
+  assert.equal(other.flow24h.windowStart, '2026-12-03T13:52:54.000Z');
 });
