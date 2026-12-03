@@ -170,7 +170,7 @@ function tokenCard(token) {
     metric('Holders', count(token.holders)),
     metric('Mint authority', token.mintAuthority.text, token.mintAuthority.tone),
     metric('Freeze authority', token.freezeAuthority.text, token.freezeAuthority.tone),
-    metric('Top 10 holders', percent(token.top10HolderPct), token.top10HolderPct !== null && token.top10HolderPct > 0.5 ? 'warn' : ''),
+    metric('Top 10 holders', percent(token.top10HolderPct === null ? null : token.top10HolderPct / 100), token.top10HolderPct !== null && token.top10HolderPct > 50 ? 'warn' : ''),
   );
   section.append(metrics);
   return section;

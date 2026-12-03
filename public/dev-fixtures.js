@@ -21,7 +21,7 @@ export const SAMPLE_INSIGHTS = {
     { usd: 22_940, at: '2026-12-02T21:30:55Z', tx: '2Ab4cD6eF8gH1jK3lM5nO7pQ9rS2tU4vW6xY8zA1bC3dE5fG7hJ9kL2mN4oP6qR8sT1uV3wX5yZ7aB9cD2eF4gH', pool: 'Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW', dex: 'ZeroFi' },
     { usd: 15_300.25, at: '2026-12-02T18:04:12Z', tx: null, pool: '4Ui93szPqW8bN2xL7kR5tY1mZ6cV3dF9gH2jK4lM8nO', dex: 'Orca' },
   ],
-  token: { gtScore: 82.4, holders: 418_903, mintAuthority: false, freezeAuthority: false, top10HolderPct: 0.31 },
+  token: { gtScore: 82.4, holders: 418_903, mintAuthority: false, freezeAuthority: false, top10HolderPct: 31 },
   concentration: { largestPoolShare: 0.667, hhi: 0.51 },
   sellSideParticipationHint: {
     value: 3,
@@ -39,7 +39,7 @@ export const SAMPLE_INSIGHTS_PARTIAL = {
   provider: 'GeckoTerminal public API',
   flow24h: null,
   largeSells: null,
-  token: { gtScore: 41, holders: 1_203, mintAuthority: true, freezeAuthority: null, top10HolderPct: 0.74 },
+  token: { gtScore: 41, holders: 1_203, mintAuthority: true, freezeAuthority: null, top10HolderPct: 74 },
   concentration: { largestPoolShare: 1, hhi: 1 },
   sellSideParticipationHint: null,
   warnings: [
