@@ -44,6 +44,26 @@ h2 { font-size: 1.125rem; font-weight: 650; letter-spacing: -.025em; }
 .button.small { min-height: 35px; padding: 0 11px; }
 .button.primary { color: #191328; border-color: #baabff; background: #bca8ff; }
 .button.primary:hover:not(:disabled) { background: #d0c1ff; border-color: #d0c1ff; }
+.method-icon { display: none; }
+.account-control, .account-menu { position: relative; }
+.account-control { flex: none; }
+.account-menu summary { display: flex; align-items: center; gap: 9px; list-style: none; cursor: pointer; white-space: nowrap; }
+.account-menu summary::-webkit-details-marker { display: none; }
+.account-menu summary::after { content: ""; width: 5px; height: 5px; border-right: 1px solid; border-bottom: 1px solid; transform: rotate(45deg); margin-top: -3px; }
+.account-panel, .account-status {
+  position: absolute; inset-inline-end: 0; top: calc(100% + 8px); z-index: 5;
+  width: min(250px, calc(100vw - 26px)); padding: 7px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--raised);
+  box-shadow: 0 12px 28px #08091285;
+}
+.account-panel button { display: block; width: 100%; padding: 9px; border: 0; border-radius: 6px; background: transparent; color: var(--text); text-align: left; font-size: .875rem; }
+.account-panel button:hover { background: var(--panel); }
+.account-wallet { overflow-wrap: anywhere; padding: 8px 9px 10px; border-bottom: 1px solid var(--line); color: var(--muted); font: .75rem/1.45 ui-monospace, monospace; }
+.account-status { padding: 10px 12px; font-size: .8125rem; line-height: 1.4; }
+.account-status:empty { display: none; }
+@media (max-width: 540px) {
+  .header-actions .network { display: none; }
+}
 .page { max-width: 1312px; margin: auto; padding: 40px 36px 0; }
 .intro { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 29px; }
 .eyebrow { display: flex; align-items: center; gap: 9px; color: var(--purple); font-size: .75rem; letter-spacing: .125em; font-weight: 750; }
@@ -267,6 +287,10 @@ dd { color: var(--muted); font-size: .875rem; line-height: 1.55; margin: 5px 0 0
 @media (max-width: 410px) {
   .page, .topbar-inner { padding-left: 13px; padding-right: 13px; }
   .topbar-inner { height: 57px; }
+  .brand { font-size: 1.08rem; }
+  #method-button { width: 35px; }
+  .method-label { display: none; }
+  .method-icon { display: inline; }
   .brand-mark { width: 27px; height: 27px; margin-right: 8px; }
   .header-actions { gap: 8px; }
   .network { font-size: .72rem; }

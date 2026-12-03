@@ -15,7 +15,19 @@
       <a class="brand" href="/" aria-label="Exit Window home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Exit<span>Window</span></a>
       <div class="header-actions">
         <span class="network"><i></i> Solana mainnet</span>
-        <button class="button quiet small" id="method-button" type="button">Methodology</button>
+        <button class="button quiet small" id="method-button" type="button" aria-label="Methodology"><span class="method-label">Methodology</span><span class="method-icon" aria-hidden="true">?</span></button>
+        <div class="account-control" id="account-control" hidden>
+          <button class="button primary small" id="account-sign-in" type="button" hidden>Sign in</button>
+          <details class="account-menu" id="account-menu" hidden>
+            <summary class="button small" id="account-summary">Account</summary>
+            <div class="account-panel">
+              <p class="account-wallet" id="account-wallet"></p>
+              <button id="import-watches" type="button" hidden>Import browser watches</button>
+              <button id="watch-sign-out" type="button">Sign out</button>
+            </div>
+          </details>
+          <p class="account-status" id="account-status" role="status"></p>
+        </div>
       </div>
     </div>
   </header>
@@ -259,10 +271,6 @@
         <button type="submit" class="button primary" id="save-watch">Start watching</button>
       </form>
       <p class="muted workflow-note">Leave the quote gap blank for capacity-only monitoring.</p>
-      <div id="watch-account" class="watch-entry-actions" hidden>
-        <button class="button quiet small" id="import-watches" type="button" hidden>Import browser watches</button>
-        <button class="button quiet small" id="watch-sign-out" type="button">Sign out</button>
-      </div>
       <p class="muted workflow-note" id="watch-status" role="status"></p>
       <div id="watch-key-panel" class="watch-key-panel" hidden>
         <label for="watch-key">Read-only MCP key</label>
