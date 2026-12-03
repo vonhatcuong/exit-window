@@ -4,6 +4,16 @@
 
 Exit Window is a Solana exit planner for spot traders and small treasuries sizing long-tail positions. It turns 28 days of CoinGecko hourly pool volume into a P10 exit budget across 1, 6, 24 and 72 hours. Switch off the busiest direct USDC pool to see whether the same size still fits. Every calculation can be reproduced from the downloadable report. An independent Jupiter quote shows the immediate route for the same position.
 
+## Evidence for judges
+
+| Track criterion | Where to look |
+| --- | --- |
+| Usefulness and visible risk | The [JUP baseline](baseline.png) and [pool outage](outage.png) compare the same $5,000 position at 5% volume participation. In the captured session, the shortest window that fit at P10 moved from 6 to 24 hours. |
+| Meaningful use of CoinGecko API | [Data integration](../lib/data.js) pulls direct-pool metadata, hourly volume, and the token mark. [The model](../public/model.js) uses hourly volume to size each window. |
+| Solana integration | The pool table links to specific Solana mainnet pools. [The quote](instant-route.png) uses the same token mint and canonical USDC mint. |
+| Execution | Follow the [setup guide](../README.md#run-locally), run `npm test`, and download the JSON analysis from the app to inspect a result. |
+| Design and demo | See the [walkthrough](../README.md#walkthrough), [mobile screenshot](mobile.png), and recording script below. |
+
 ## Demo narration
 
 | Time | On screen | Narration |
@@ -21,9 +31,10 @@ Exit Window is a Solana exit planner for spot traders and small treasuries sizin
 - Request the complimentary Analyst key by 06:59 on Dec 13, 2026. [Access form](https://tally.so/r/4arjxO)
 - Submit by 06:59 on Dec 16, 2026. Results are scheduled for Dec 22. [Track listing](https://superteam.fun/earn/listing/long-tail-trading-and-financial-markets-with-coingecko-data/)
 
-## Submission fields
+## Submission checklist
 
-- Live public app URL
-- Public GitHub URL
-- YouTube, Loom or X demo video URL viewable by anyone with the link
-- README, environment variable example, API and Solana sections, and screenshots in the source repository
+- [ ] Add a live app URL accessible to judges.
+- [ ] Make the GitHub repository public for judging and add its URL to the entry.
+- [ ] Upload the demo video to YouTube, Loom, or X. Confirm it runs for three minutes or less and is viewable by anyone with the link.
+- [x] Include [local setup and the environment template](../README.md#run-locally), [CoinGecko usage](../README.md#how-coingecko-api-is-used), [Solana usage](../README.md#how-solana-is-used), and [screenshots](../README.md#walkthrough).
+- [x] Display CoinGecko or GeckoTerminal attribution with the market data.

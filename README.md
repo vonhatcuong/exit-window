@@ -17,6 +17,17 @@ Open `http://localhost:3000`. The default JUP scenario uses live public GeckoTer
 
 Run `npm test` to verify P10, gap handling and the outage model.
 
+## Source layout
+
+| Path | Purpose |
+| --- | --- |
+| [`server.js`](server.js) | Serves the web app and exposes the market and quote endpoints. |
+| [`lib/data.js`](lib/data.js) | Fetches CoinGecko and Jupiter data, selects direct Solana pools, and caches market snapshots. |
+| [`public/model.js`](public/model.js) | Calculates rolling capacity, P10, and the largest-pool outage scenario. |
+| [`public/`](public/) | Contains the position controls, risk view, chart, and analysis export. |
+| [`test/model.test.js`](test/model.test.js) | Tests the model with known inputs, missing data, and pool outages. |
+| [`docs/`](docs/) | Contains screenshots, the demo script, and the [submission checklist](docs/submission.md). |
+
 ## Walkthrough
 
 1. Open the JUP scenario. Set the position to **$5,000** and participation to **5%**.
