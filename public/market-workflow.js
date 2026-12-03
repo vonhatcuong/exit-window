@@ -50,7 +50,6 @@ export function createMarketWorkflow() {
   let watchSaving = false;
   let authReady;
   let auth;
-  let signInPending;
   let session;
   let legacySite;
   let canImport = false;
@@ -77,20 +76,6 @@ export function createMarketWorkflow() {
     el('account-wallet').textContent = wallet || 'Solana account';
     el('import-watches').hidden = !session || !canImport;
     el('save-watch').textContent = legacySite ? 'Open Exit Window' : 'Start watching';
-  }
-
-  function signInAccount() {
-    const button = el('account-sign-in');
-    if (!signInPending) {
-      button.disabled = true;
-      button.textContent = 'Signing in…';
-      signInPending = signInWithSolana(auth).then(setSession).finally(() => {
-        signInPending = undefined;
-        button.disabled = false;
-        button.textContent = 'Sign in';
-      });
-    }
-    return signInPending;
   }
 
   function setSession(next) {
@@ -378,8 +363,10 @@ export function createMarketWorkflow() {
         return;
       }
       if (auth && !session) {
-        el('watch-status').textContent = 'Confirm sign-in in your wallet…';
-        await signInAccount();
+        el('watch-status').textContent = '';
+        el('account-status').textContent = 'Sign in here, then select Start watching again.';
+        el('account-sign-in').focus({ preventScroll: true });
+        return;
       }
       const owner = session?.user.id;
       el('watch-status').textContent = 'Saving watch…';
@@ -397,17 +384,24 @@ export function createMarketWorkflow() {
     }
   });
 
-  el('account-sign-in').addEventListener('click', async () => {
+  el('account-sign-in').addEventListener('click', async event => {
     if (legacySite) {
       location.assign(new URL(location.pathname, legacySite).href);
       return;
     }
-    el('account-status').textContent = '';
+    const button = event.currentTarget;
+    const status = el('account-status');
+    status.textContent = '';
+    button.disabled = true;
+    button.textContent = 'Signing in…';
     try {
-      await signInAccount();
+      setSession(await signInWithSolana(auth));
       el('account-summary').focus();
     } catch (error) {
-      el('account-status').textContent = error.message;
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Sign in';
     }
   });
 
