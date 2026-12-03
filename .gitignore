@@ -3,4 +3,5 @@
 !.env.example
 node_modules/
 .cache/
+.data/
 .DS_Store

@@ -84,6 +84,10 @@ test('MCP exposes read-only tools with structured answers and validated argument
       calls.push(['quote', mint, size]);
       return { outputUsdc: 1488.12, receivedAt: new Date().toISOString(), venues: ['Orca'], units: 12, mark: 125 };
     },
+    loadLadder: async (mint, size) => {
+      calls.push(['ladder', mint, size]);
+      return { mint, positionUsd: size, samples: [] };
+    },
   });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'exit-window-test', version: '1.0.0' });
@@ -95,7 +99,7 @@ test('MCP exposes read-only tools with structured answers and validated argument
   await client.connect(clientTransport);
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(tool => tool.name).sort(), [
-    'assess_exit_position', 'list_exit_markets', 'quote_exit_route', 'size_exit_position',
+    'assess_exit_position', 'list_exit_markets', 'quote_exit_ladder', 'quote_exit_route', 'size_exit_position',
   ]);
   assert.ok(tools.every(tool => tool.annotations.readOnlyHint));
 
@@ -114,6 +118,8 @@ test('MCP exposes read-only tools with structured answers and validated argument
   });
   assert.equal(quote.structuredContent.outputUsdc, 1488.12);
   assert.equal(quote.structuredContent.readOnly, true);
+  const ladder = await client.callTool({ name: 'quote_exit_ladder', arguments: { token: 'JUP', positionUsd: 1500 } });
+  assert.deepEqual(ladder.structuredContent, { mint: jup.mint, positionUsd: 1500, samples: [] });
   const sizing = await client.callTool({
     name: 'size_exit_position',
     arguments: { token: 'JUP', lossBudgetUsd: 1, costBps: 100, participationPct: 5, horizonHours: 6 },
@@ -127,7 +133,7 @@ test('MCP exposes read-only tools with structured answers and validated argument
     arguments: { token: 'JUP', positionUsd: 1500, participationPct: 5, horizonHours: 12 },
   });
   assert.equal(invalid.isError, true);
-  assert.deepEqual(calls, [['market', jup.mint], ['quote', jup.mint, 1500], ['market', jup.mint]]);
+  assert.deepEqual(calls, [['market', jup.mint], ['quote', jup.mint, 1500], ['ladder', jup.mint, 1500], ['market', jup.mint]]);
 });
 
 test('Streamable HTTP requires the configured bearer and rejects browser origins', async t => {

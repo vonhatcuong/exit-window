@@ -4,6 +4,8 @@ Exit Window helps Solana spot traders and treasury operators set an exit horizon
 
 Built from scratch for the [CoinGecko × Superteam Long Tail Trading & Financial Markets track](https://superteam.fun/earn/listing/long-tail-trading-and-financial-markets-with-coingecko-data/).
 
+Read the [product and business specification](docs/product-spec.md) for Market Page, Exit Ladder, and Exit Watch.
+
 ## Run locally
 
 Requires Node.js 24 or later and outbound HTTPS access.
@@ -41,6 +43,8 @@ Run `npm test` to verify P10, gap handling, outage decisions, and MCP tool acces
 5. Download the JSON report to inspect the input candles, included pool accounts, scenario settings and calculated windows.
 6. Select a horizon to see the **Exit decision** with the outage-adjusted P10 budget and the first tested window that fits both scenarios.
 7. In **Exit Risk Replay**, set a deadline, a dollar loss budget, and costs in basis points. Compare the baseline and outage limits, inspect the hourly replay, then apply the outage limit to the position planner.
+8. Copy the public Market Page URL for any supported mint. Open **Exit Ladder** to get quotes near your position size and compare them with historical capacity.
+9. Start an **Exit Watch** with your deadline and quote tolerance. The background check records changes in capacity or quote quality. Return in the same browser to see the watch history or issue a new read-only MCP key.
 
 Numbers change with source data. The screenshots below capture one observed session on Dec 3, 2026 UTC.
 
@@ -59,7 +63,7 @@ Numbers change with source data. The screenshots below capture one observed sess
 
 ## Use with an agent
 
-Exit Window exposes four read-only MCP tools. An agent can look up Solana markets, assess volume capacity, calculate a position limit under a loss budget, or get a separate live Jupiter quote. Connect over local stdio or authenticated Streamable HTTP. [MCP setup and tool reference](docs/mcp.md)
+Exit Window exposes read-only tools for Solana market discovery, historical capacity, risk sizing and live quote comparisons. A scoped Watch key opens a separate Streamable HTTP connection that can read that plan's decisions and recent alerts. [MCP setup and tool reference](docs/mcp.md)
 
 ## How CoinGecko API is used
 
@@ -93,3 +97,5 @@ Missing prices or volumes exclude the affected windows. A result needs at least 
 ## Deployment
 
 Use a Node.js 24 web service with `npm ci` as the install command and `npm start` as the start command. The server honors `PORT` and binds to `0.0.0.0`. Configure CoinGecko and Jupiter credentials as server secrets. The optional `MARKET_CACHE_DIR` points to a writable directory for recent market snapshots. To expose MCP remotely, serve `/mcp` over HTTPS and configure `MCP_BEARER_TOKEN` in the service.
+
+Exit Watch uses SQLite and a background worker inside the Node service. Set `WATCH_DB_PATH` on a persistent volume to retain plans and history across deployments. A key issued by a watch can authenticate its scoped `/mcp` connection over HTTPS. Use the global MCP bearer for the general tools.

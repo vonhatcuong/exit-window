@@ -22,14 +22,35 @@
   <main class="page">
     <section class="intro" aria-labelledby="title">
       <div>
-        <p class="eyebrow"><span></span> SOLANA EXIT PLANNING</p>
-        <h1 id="title">How long to exit?</h1>
-        <p class="intro-copy">Stress-test a position against real on-chain trading volume.</p>
+        <p class="eyebrow"><span></span> SOLANA MARKETS</p>
+        <h1 id="title">Exit planning desk</h1>
+        <p class="intro-copy">Size a position, compare live routes, and monitor your exit plan.</p>
       </div>
       <a class="attribution" id="source-link" href="https://www.geckoterminal.com/" target="_blank" rel="noopener">
         <img alt="" width="22" height="22" src="/geckoterminal.svg">
         <span>On-chain data provided by <strong id="source-name">GeckoTerminal</strong></span>
       </a>
+    </section>
+
+    <nav class="section-nav" aria-label="Market workspace" id="section-nav" hidden>
+      <a href="#market-overview">Overview</a>
+      <a href="#ladder-panel">Exit Ladder</a>
+      <a href="#sizing-panel">Risk Replay</a>
+      <a href="#watch-panel">Exit Watch</a>
+    </nav>
+
+    <section class="market-overview panel" id="market-overview" aria-labelledby="market-name" hidden>
+      <div class="market-identity">
+        <div class="market-emblem" aria-hidden="true"><span id="market-emblem">JUP</span><img id="market-image" alt="" width="40" height="40" hidden></div>
+        <div>
+          <h2 id="market-name">Jupiter</h2>
+          <a id="market-address" class="mint-link" href="#" target="_blank" rel="noopener"></a>
+        </div>
+      </div>
+      <div class="market-metric"><span>Reference price</span><strong id="market-price">—</strong></div>
+      <div class="market-metric"><span>Largest pool by volume</span><strong id="market-concentration">—</strong></div>
+      <div class="market-metric"><span id="market-freshness">Data through</span><strong id="market-candle-time">—</strong></div>
+      <button type="button" class="button quiet small" id="share-market">Copy market link</button>
     </section>
 
     <div class="workspace-grid">
@@ -115,6 +136,52 @@
       </section>
     </div>
 
+    <div class="bottom-grid">
+      <section class="panel pools" aria-labelledby="pools-title">
+        <div class="pool-head">
+          <div>
+            <h2 id="pools-title">Tracked pools</h2>
+            <p class="muted" id="pool-caption">Direct token / USDC pools on Solana.</p>
+          </div>
+          <span class="data-range" id="pool-count">—</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Pool</th><th scope="col">28d volume share</th><th scope="col">Reported TVL</th><th scope="col">Status</th></tr></thead>
+            <tbody id="pool-rows"><tr><td colspan="4" class="table-empty">Loading pools…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel quote" aria-labelledby="quote-title">
+        <div class="quote-head"><span class="quote-icon" aria-hidden="true"></span><h2 id="quote-title">Instant route</h2></div>
+        <p class="muted">Get a separate Jupiter quote for selling the full position now. It may route beyond the pools in the model.</p>
+        <button class="button primary" id="quote-button" type="button" disabled>Get Jupiter quote</button>
+        <div class="quote-result" id="quote-result" role="status" hidden></div>
+      </section>
+    </div>
+
+    <section class="panel workflow-panel" id="ladder-panel" aria-labelledby="ladder-title" hidden>
+      <header class="sizing-header">
+        <div>
+          <h2 id="ladder-title">Exit Ladder</h2>
+          <p class="muted">Compare immediate quotes around your position size with historical exit capacity.</p>
+        </div>
+        <button type="button" class="button primary" id="load-ladder">Get Jupiter quotes</button>
+      </header>
+      <p class="muted workflow-note" id="ladder-history"></p>
+      <div class="sizing-scenarios ladder-history-cards" id="ladder-history-cards" hidden>
+        <div class="sizing-card"><h3 id="ladder-base-label">Baseline P10</h3><strong id="ladder-base"></strong></div>
+        <div class="sizing-card sizing-card-stress"><h3 id="ladder-outage-label">Outage P10</h3><strong id="ladder-outage"></strong></div>
+      </div>
+      <p class="muted workflow-note" id="ladder-status" role="status"></p>
+      <div class="workflow-table" id="ladder-results" hidden tabindex="0" role="region" aria-label="Exit quote comparison">
+        <table>
+          <thead><tr><th scope="col">Order size</th><th scope="col">Estimated USDC</th><th scope="col">Quote gap</th><th scope="col">Route</th><th scope="col">Quote time</th></tr></thead>
+          <tbody id="ladder-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="panel sizing-panel" id="sizing-panel" aria-labelledby="sizing-title" hidden>
       <header class="sizing-header">
         <div>
@@ -171,29 +238,35 @@
       </div>
     </section>
 
-    <div class="bottom-grid">
-      <section class="panel pools" aria-labelledby="pools-title">
-        <div class="pool-head">
-          <div>
-            <h2 id="pools-title">Tracked pools</h2>
-            <p class="muted" id="pool-caption">Direct token / USDC pools on Solana.</p>
-          </div>
-          <span class="data-range" id="pool-count">—</span>
+    <section class="panel workflow-panel" id="watch-panel" aria-labelledby="watch-title" hidden>
+      <header class="sizing-header">
+        <div>
+          <h2 id="watch-title">Exit Watch</h2>
+          <p class="muted" id="watch-caption"></p>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th scope="col">Pool</th><th scope="col">28d volume share</th><th scope="col">Reported TVL</th><th scope="col">Status</th></tr></thead>
-            <tbody id="pool-rows"><tr><td colspan="4" class="table-empty">Loading pools…</td></tr></tbody>
-          </table>
-        </div>
-      </section>
-      <section class="panel quote" aria-labelledby="quote-title">
-        <div class="quote-head"><span class="quote-icon" aria-hidden="true"></span><h2 id="quote-title">Instant route</h2></div>
-        <p class="muted">Get a separate Jupiter quote for selling the full position now. It may route beyond the pools in the model.</p>
-        <button class="button primary" id="quote-button" type="button" disabled>Get Jupiter quote</button>
-        <div class="quote-result" id="quote-result" role="status" hidden></div>
-      </section>
-    </div>
+        <span class="data-range">Checks every 5 min</span>
+      </header>
+      <form id="watch-form" class="watch-form">
+        <label for="watch-horizon">Exit deadline
+          <select id="watch-horizon">
+            <option value="1">1 hour</option><option value="6">6 hours</option>
+            <option value="24" selected>24 hours</option><option value="72">72 hours</option>
+          </select>
+        </label>
+        <label for="watch-tolerance">Max quote gap (%)
+          <input id="watch-tolerance" type="number" min="0" max="50" step=".01" inputmode="decimal" value="1">
+        </label>
+        <button type="submit" class="button primary" id="save-watch">Start watching</button>
+      </form>
+      <p class="muted workflow-note">Leave the quote gap blank for capacity-only monitoring. Watch history is saved for this browser.</p>
+      <p class="muted workflow-note" id="watch-status" role="status"></p>
+      <div id="watch-key-panel" class="watch-key-panel" hidden>
+        <label for="watch-key">Read-only MCP key</label>
+        <div><input id="watch-key" type="text" autocomplete="off" spellcheck="false" readonly><button class="button small" id="copy-watch-key" type="button">Copy key</button></div>
+        <p class="muted">Shown once. Use it as a bearer token in your MCP client.</p>
+      </div>
+      <div id="watch-list"></div>
+    </section>
 
     <footer><span>Exit Window</span><span>Historical planning estimates · Read-only quotes</span></footer>
   </main>

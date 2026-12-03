@@ -1,8 +1,9 @@
-import { HORIZONS, MARKETS } from './markets.js';
+import { HORIZONS, MARKETS, SOLANA_MINT_PATTERN, USDC, marketMint, marketPath } from './markets.js';
 import { analyze } from './model.js';
 import { drawChart } from './chart.js';
 import { assessExit, compareExitScenarios } from './decision.js';
 import { sizeExit } from './sizing.js';
+import { createMarketWorkflow } from './market-workflow.js';
 
 const el = id => document.getElementById(id);
 const select = el('market');
@@ -15,6 +16,7 @@ const dialog = el('method-dialog');
 const sizingBudget = el('sizing-budget');
 const sizingHours = el('sizing-hours');
 const sizingCost = el('sizing-cost');
+const workflow = createMarketWorkflow();
 
 const formatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 });
@@ -96,13 +98,17 @@ function emptyPools(message) {
   el('pool-rows').replaceChildren(row);
 }
 
-async function loadMarket(mint) {
+async function loadMarket(mint, navigate = false) {
+  if (navigate && SOLANA_MINT_PATTERN.test(mint) && mint !== USDC && marketMint(location.pathname) !== mint) {
+    history.pushState(null, '', marketPath(mint));
+  }
   requestedMint = mint;
   marketRequest?.abort();
   const controller = new AbortController();
   marketRequest = controller;
   resetQuote();
   data = null;
+  workflow.clear();
   sizingResult = null;
   currentHorizon = null;
   tooltip.hidden = true;
@@ -143,9 +149,17 @@ async function loadMarket(mint) {
     status.textContent = error.message;
     el('retry-market').hidden = false;
     emptyPools('Pool history unavailable.');
+    updateUnavailableWorkflow();
   } finally {
     if (marketRequest === controller) el('analysis').setAttribute('aria-busy', 'false');
   }
+}
+
+function updateUnavailableWorkflow() {
+  if (!SOLANA_MINT_PATTERN.test(requestedMint ?? '') || requestedMint === USDC) return;
+  const mint = requestedMint;
+  const symbol = MARKETS.find(market => market.mint === mint)?.symbol ?? `${mint.slice(0, 4)}…${mint.slice(-4)}`;
+  workflow.update({ market: { token: { mint, symbol } }, ...settings(), decision: null });
 }
 
 function renderPools(result, removeTop) {
@@ -186,8 +200,9 @@ function renderPools(result, removeTop) {
 function renderDecision(config, scenarios) {
   const panel = el('decision-panel');
   panel.hidden = config.size === null;
+  const decision = assessExit(data, { ...config, size: config.size ?? Infinity, hours: selectedHours }, scenarios);
+  workflow.update({ market: data, size: config.size, share: config.share, decision });
   if (panel.hidden) return;
-  const decision = assessExit(data, { ...config, hours: selectedHours }, scenarios);
   panel.dataset.status = decision.status;
   el('decision-horizon').textContent = `· ${selectedHours}h`;
   el('decision-label').textContent = decision.label;
@@ -262,7 +277,10 @@ function render() {
   el('size-error').hidden = config.size !== null;
   el('export').disabled = !data || config.size === null;
   el('quote-button').disabled = !data || config.size === null || Boolean(quoteRequest);
-  if (!data) return;
+  if (!data) {
+    updateUnavailableWorkflow();
+    return;
+  }
 
   const scenarios = compareExitScenarios(data, { ...config, size: config.size ?? Infinity });
   const result = config.removeTop ? scenarios.outage : scenarios.baseline;
@@ -345,11 +363,11 @@ select.addEventListener('change', () => {
   const custom = select.value === 'custom';
   el('custom-form').hidden = !custom;
   if (custom) el('mint').focus();
-  else loadMarket(select.value);
+  else loadMarket(select.value, true);
 });
 el('custom-form').addEventListener('submit', event => {
   event.preventDefault();
-  if (el('mint').value.trim()) loadMarket(el('mint').value.trim());
+  if (el('mint').value.trim()) loadMarket(el('mint').value.trim(), true);
 });
 el('retry-market').addEventListener('click', () => loadMarket(requestedMint));
 sizeInput.addEventListener('input', () => {
@@ -433,4 +451,15 @@ el('quote-button').addEventListener('click', async () => {
   }
 });
 
-loadMarket(select.value);
+function openCurrentMarket() {
+  const mint = marketMint(location.pathname) ?? MARKETS[0].mint;
+  if (location.pathname === '/') history.replaceState(null, '', marketPath(mint));
+  const preset = MARKETS.some(market => market.mint === mint);
+  select.value = preset ? mint : 'custom';
+  el('custom-form').hidden = preset;
+  if (!preset) el('mint').value = mint;
+  loadMarket(mint);
+}
+
+window.addEventListener('popstate', openCurrentMarket);
+openCurrentMarket();

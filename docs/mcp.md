@@ -1,6 +1,6 @@
 # Connect an agent to Exit Window
 
-The MCP server uses the same Solana market data, P10 decision policy, and exit risk replay as the web app. The tools return structured JSON with source timestamps and links to the underlying pools. All four tools are read-only.
+The MCP server uses the same Solana market data, P10 decision policy, exit risk replay, and quote ladder as the web app. The tools return structured JSON with source timestamps. A scoped connection can also read one saved Exit Watch.
 
 ## Local MCP over stdio
 
@@ -46,6 +46,7 @@ codex mcp add exit-window-http --url https://your-app.example/mcp --bearer-token
 | `assess_exit_position` | `token`, `positionUsd`, `participationPct`, `horizonHours` | Decision and reason, P10 capacity with and without the largest pool, sample coverage, size shortfall, first tested window that passes both scenarios, and data provenance. |
 | `size_exit_position` | `token`, `participationPct`, `horizonHours`, `lossBudgetUsd`, `costBps`, optional `positionUsd` | Baseline and outage position limits, size estimate using volume alone, observed pass rates for the proposed size, and a summary of the P10 outage replay. |
 | `quote_exit_route` | `token`, `positionUsd` | Immediate Jupiter estimate in USDC, input units, route venues, and quote timestamp. |
+| `quote_exit_ladder` | `token`, `positionUsd` | Jupiter estimates at a smaller reference size, the target size, and a larger sampled size. Each row includes the quote or its failure, timestamp, route, and price-per-token gap to the reference. |
 
 Use a preset symbol or an SPL mint. Position size accepts $100 to $10 million. Participation accepts 1 to 20 percent. The tested horizons are 1, 6, 24 and 72 hours.
 
@@ -73,3 +74,13 @@ To compare position sizes under a loss budget, ask the agent to run `size_exit_p
 | `insufficient_data` | A selected pool has no usable history or the target horizon fails the minimum sample and coverage checks. |
 
 The baseline and outage use the same historical observation windows. The stressed budget is the smaller of the two P10 estimates. The estimate is conditional on the participation input and available direct USDC pool data. An immediate Jupiter quote can use a broader liquidity universe and is evaluated independently. The tools provide analysis and quote data for the user to review.
+
+## Read a saved Exit Watch
+
+Create a watch in the web app and copy its read-only key. Save it in a client environment variable. Keep the key in the client's authorization configuration.
+
+```sh
+codex mcp add exit-watch --url https://your-app.example/mcp --bearer-token-env-var EXIT_WATCH_KEY
+```
+
+The local URL is `http://127.0.0.1:3000/mcp`. A watch key advertises only `read_exit_watch`. The tool takes no arguments and returns the watch plan, latest capacity and quote checks, source times, next scheduled check, and alert or recovery events. Issuing a new key or stopping the watch invalidates the previous key. Hosted preview portals can require additional access beyond the bearer.
