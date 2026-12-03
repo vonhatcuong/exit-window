@@ -88,6 +88,10 @@ test('MCP exposes read-only tools with structured answers and validated argument
       calls.push(['ladder', mint, size]);
       return { mint, positionUsd: size, samples: [] };
     },
+    loadInsights: async mint => {
+      calls.push(['insights', mint]);
+      return { flow24h: { sellShare: 0.7 }, warnings: [{ code: 'sell_share_high', severity: 'warn', text: 'Sells dominate.' }] };
+    },
   });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'exit-window-test', version: '1.0.0' });
@@ -99,7 +103,7 @@ test('MCP exposes read-only tools with structured answers and validated argument
   await client.connect(clientTransport);
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(tool => tool.name).sort(), [
-    'assess_exit_position', 'list_exit_markets', 'quote_exit_ladder', 'quote_exit_route', 'size_exit_position',
+    'assess_exit_position', 'list_exit_markets', 'quote_exit_ladder', 'quote_exit_route', 'size_exit_position', 'token_exit_insights',
   ]);
   assert.ok(tools.every(tool => tool.annotations.readOnlyHint));
 
@@ -133,7 +137,12 @@ test('MCP exposes read-only tools with structured answers and validated argument
     arguments: { token: 'JUP', positionUsd: 1500, participationPct: 5, horizonHours: 12 },
   });
   assert.equal(invalid.isError, true);
-  assert.deepEqual(calls, [['market', jup.mint], ['quote', jup.mint, 1500], ['ladder', jup.mint, 1500], ['market', jup.mint]]);
+  const insights = await client.callTool({ name: 'token_exit_insights', arguments: { token: 'JUP' } });
+  assert.equal(insights.structuredContent.flow24h.sellShare, 0.7);
+  assert.equal(insights.structuredContent.warnings[0].code, 'sell_share_high');
+  assert.equal(insights.structuredContent.network, 'solana');
+  assert.match(insights.structuredContent.sources.attribution, /GeckoTerminal|CoinGecko/);
+  assert.deepEqual(calls, [['market', jup.mint], ['quote', jup.mint, 1500], ['ladder', jup.mint, 1500], ['market', jup.mint], ['insights', jup.mint]]);
 });
 
 test('Streamable HTTP requires the configured bearer and rejects browser origins', async t => {
