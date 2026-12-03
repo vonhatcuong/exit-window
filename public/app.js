@@ -1,6 +1,7 @@
 import { HORIZONS, MARKETS } from './markets.js';
 import { analyze } from './model.js';
 import { drawChart } from './chart.js';
+import { assessExit, compareExitScenarios } from './decision.js';
 
 const el = id => document.getElementById(id);
 const select = el('market');
@@ -174,6 +175,24 @@ function renderPools(result, removeTop) {
   el('pool-rows').replaceChildren(...rows);
 }
 
+function renderDecision(config, scenarios) {
+  const panel = el('decision-panel');
+  panel.hidden = config.size === null;
+  if (panel.hidden) return;
+  const decision = assessExit(data, { ...config, hours: selectedHours }, scenarios);
+  panel.dataset.status = decision.status;
+  el('decision-horizon').textContent = `· ${selectedHours}h`;
+  el('decision-label').textContent = decision.label;
+  const lines = [decision.reason];
+  if (decision.stressedBudgetUsd !== null) {
+    lines.push(`Outage-adjusted P10 budget ${money(decision.stressedBudgetUsd)}.`);
+  }
+  if (decision.earliestStressFitHours !== null && decision.earliestStressFitHours > selectedHours) {
+    lines.push(`First tested window that fits both scenarios: ${decision.earliestStressFitHours}h.`);
+  }
+  el('decision-summary').textContent = lines.join(' ');
+}
+
 function render() {
   const config = settings();
   el('share-value').textContent = percent.format(config.share);
@@ -183,7 +202,8 @@ function render() {
   el('quote-button').disabled = !data || config.size === null || Boolean(quoteRequest);
   if (!data) return;
 
-  const result = analyze(data, { ...config, size: config.size ?? Infinity });
+  const scenarios = compareExitScenarios(data, { ...config, size: config.size ?? Infinity });
+  const result = config.removeTop ? scenarios.outage : scenarios.baseline;
   const status = el('market-status');
   const notices = [];
   if (data.isSnapshot) notices.push(`Showing a saved market snapshot from ${formatTime(Date.parse(data.capturedAt) / 1000)}. Live refresh unavailable.`);
@@ -227,13 +247,13 @@ function render() {
 
   currentHorizon = result.horizons.find(horizon => horizon.hours === selectedHours);
   el('chart-legend').textContent = `${selectedHours}h rolling capacity`;
-  const baseline = config.removeTop ? analyze(data, { ...config, size: config.size ?? Infinity, removeTop: false })
-    .horizons.find(horizon => horizon.hours === selectedHours) : null;
+  const baseline = config.removeTop ? scenarios.baseline.horizons.find(horizon => horizon.hours === selectedHours) : null;
   el('chart-badge').textContent = baseline ? `Baseline P10 ${shortMoney(baseline.p10)}` : 'Baseline';
   el('series-meta').textContent = `${currentHorizon.samples} windows · ${percent.format(currentHorizon.coverage)} coverage`;
   chart.setAttribute('aria-label', `${selectedHours}-hour rolling capacity, stress ${money(currentHorizon.p10)}, median ${money(currentHorizon.median)}, position ${money(config.size)}.`);
   tooltip.hidden = true;
   repaint();
+  renderDecision(config, scenarios);
   renderPools(result, config.removeTop);
 }
 
@@ -285,11 +305,13 @@ el('close-method').addEventListener('click', () => dialog.close());
 el('export').addEventListener('click', () => {
   const config = settings();
   if (!data || config.size === null) return;
-  const result = analyze(data, config);
+  const scenarios = compareExitScenarios(data, config);
+  const result = config.removeTop ? scenarios.outage : scenarios.baseline;
   const audit = {
     provider: data.provider, model: 'Hourly reported USD swap volume × participation rate, nearest-rank P10',
     config, firstFitHours: result.firstFit?.hours ?? null, topPool: result.top?.address ?? null,
     horizons: result.horizons, market: data,
+    decision: assessExit(data, { ...config, hours: selectedHours }, scenarios),
   };
   const href = URL.createObjectURL(new Blob([JSON.stringify(audit, null, 2)], { type: 'application/json' }));
   const link = document.createElement('a');

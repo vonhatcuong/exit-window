@@ -14,6 +14,8 @@ Exit Window is a Solana exit planner for spot traders and small treasuries sizin
 | Execution | Follow the [setup guide](../README.md#run-locally), run `npm test`, and download the JSON analysis from the app to inspect a result. |
 | Design and demo | See the [walkthrough](../README.md#walkthrough), [mobile screenshot](mobile.png), and recording script below. |
 
+For an agent demonstration, call `assess_exit_position` at the same selected horizon as the web app and compare the decision and P10 evidence. A second call to `quote_exit_route` shows the independent immediate estimate. [MCP setup](mcp.md)
+
 ## Demo narration
 
 | Time | On screen | Narration |

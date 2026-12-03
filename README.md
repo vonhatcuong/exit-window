@@ -6,16 +6,17 @@ Built from scratch for the [CoinGecko × Superteam Long Tail Trading & Financial
 
 ## Run locally
 
-Requires Node.js 24 or later and outbound HTTPS access. The app has no package dependencies.
+Requires Node.js 24 or later and outbound HTTPS access.
 
 ```sh
+npm ci
 cp .env.example .env
 npm start
 ```
 
 Open `http://localhost:3000`. The default JUP scenario uses live public GeckoTerminal data without an API key. For the hackathon's Analyst plan, set `COINGECKO_PRO_API_KEY` in `.env`. A CoinGecko Demo key can be set as `COINGECKO_DEMO_API_KEY` instead. Set `JUPITER_API_KEY` if your environment needs authenticated quote access. In a network with an HTTPS proxy, run `NODE_USE_ENV_PROXY=1 npm start`.
 
-Run `npm test` to verify P10, gap handling and the outage model.
+Run `npm test` to verify P10, gap handling, outage decisions, and MCP tool access.
 
 ## Source layout
 
@@ -24,6 +25,8 @@ Run `npm test` to verify P10, gap handling and the outage model.
 | [`server.js`](server.js) | Serves the web app and exposes the market and quote endpoints. |
 | [`lib/data.js`](lib/data.js) | Fetches CoinGecko and Jupiter data, selects direct Solana pools, and caches market snapshots. |
 | [`public/model.js`](public/model.js) | Calculates rolling capacity, P10, and the largest-pool outage scenario. |
+| [`public/decision.js`](public/decision.js) | Applies the same exit decision policy in the web app and MCP tools. |
+| [`mcp.js`](mcp.js) and [`lib/mcp.js`](lib/mcp.js) | Expose market discovery, exit assessment, and Jupiter quotes to MCP clients. |
 | [`public/`](public/) | Contains the position controls, risk view, chart, and analysis export. |
 | [`test/model.test.js`](test/model.test.js) | Tests the model with known inputs, missing data, and pool outages. |
 | [`docs/`](docs/) | Contains screenshots, the demo script, and the [submission checklist](docs/submission.md). |
@@ -35,6 +38,7 @@ Run `npm test` to verify P10, gap handling and the outage model.
 3. Enable **Largest pool offline** and compare the new budget with the baseline. The pool list identifies the removed Solana pool and shows its observed volume share.
 4. Click **Get Jupiter quote** for a separate immediate quote. Jupiter can route through pools or RFQ liquidity outside the historical model.
 5. Download the JSON report to inspect the input candles, included pool accounts, scenario settings and calculated windows.
+6. Select a horizon to see the **Exit decision** with the outage-adjusted P10 budget and the first tested window that fits both scenarios.
 
 Numbers change with source data. The screenshots below capture one observed session on Dec 3, 2026 UTC.
 
@@ -50,6 +54,10 @@ Numbers change with source data. The screenshots below capture one observed sess
 | ![Live read-only Jupiter output estimate](docs/instant-route.png) | ![Position and historical model on a 390px screen](docs/mobile.png) |
 
 </details>
+
+## Use with an agent
+
+Exit Window exposes three read-only MCP tools. An agent can look up Solana markets, assess a position at a target horizon, or get a separate live Jupiter quote. The exit decision includes both P10 budgets, source freshness, and links to the tracked pools. Connect over local stdio or authenticated Streamable HTTP. [MCP setup and tool reference](docs/mcp.md)
 
 ## How CoinGecko API is used
 
@@ -68,10 +76,10 @@ The analysis uses actual swaps indexed by Solana mainnet pool account and checks
 
 For each rolling window, sum hourly USD swap volume across the included pools and multiply the total by the chosen participation rate. For each tested horizon, P10 is the nearest-rank 10th percentile of complete rolling windows. Fit is the observed fraction of complete windows whose capacity met or exceeded the entered position. The app shows a P10 only when at least 30 windows and 80% coverage are available.
 
-Explicit zero-volume candles and whole hours before known pool creation enter as zero. Unknown hours propagate through the rolling window. Pools with unavailable history are excluded and identified in the UI. The outage removes the pool with the largest contribution over hours observed by all tracked pools. Pool membership is selected from the present-day pool list. Observed fit frequencies describe a historical sample of overlapping windows.
+Explicit zero-volume candles and whole hours before known pool creation enter as zero. Unknown hours propagate through the rolling window. Pools with unavailable history are excluded and identified in the UI. The outage removes the pool with the largest contribution over hours observed by all tracked pools. The baseline and outage use the same observation windows to compare capacity. Pool membership is selected from the present-day pool list. Observed fit frequencies describe a historical sample of overlapping windows.
 
 Recorded volume includes both trade directions and supplies a scheduling budget. Sell-side depth, fees, price movement and market impact can reduce actual proceeds. The Jupiter estimate shows a separate immediate route with its own quote time and distinct liquidity universe.
 
 ## Deployment
 
-Use a Node.js 24 web service that runs `npm start`. The server honors `PORT` and binds to `0.0.0.0`. Configure CoinGecko and Jupiter credentials as server secrets. The optional `MARKET_CACHE_DIR` points to a writable directory for recent market snapshots.
+Use a Node.js 24 web service with `npm ci` as the install command and `npm start` as the start command. The server honors `PORT` and binds to `0.0.0.0`. Configure CoinGecko and Jupiter credentials as server secrets. The optional `MARKET_CACHE_DIR` points to a writable directory for recent market snapshots. To expose MCP remotely, serve `/mcp` over HTTPS and configure `MCP_BEARER_TOKEN` in the service.

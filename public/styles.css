@@ -122,6 +122,13 @@ input[type=range] { display: block; width: 100%; margin: 12px 0 4px; accent-colo
 canvas { width: 100%; height: 100%; display: block; }
 .chart-tooltip { position: absolute; top: 8px; border: 1px solid #514763; border-radius: 7px; padding: 6px 8px; background: #242034; color: var(--text); font-size: .75rem; pointer-events: none; max-width: 190px; }
 .analysis-foot { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .75rem; margin-top: 7px; }
+.decision-panel { margin-top: 15px; padding: 11px 13px; border: 1px solid var(--border); border-radius: 9px; background: #191b26; }
+.decision-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px 12px; }
+.decision-heading h3 { margin: 0; font-size: .875rem; }
+.decision-heading h3 span { color: var(--muted); font-weight: 500; margin-left: 4px; }
+.decision-label { color: var(--orange); font-size: .8125rem; font-weight: 650; }
+.decision-panel[data-status="fits_under_stress"] .decision-label { color: var(--green); }
+.decision-panel .muted { margin-top: 5px; font-size: .8125rem; }
 .bottom-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; margin-top: 18px; align-items: start; }
 .pools, .quote { padding: 18px 21px; }
 .pool-head .muted { margin-top: 5px; }

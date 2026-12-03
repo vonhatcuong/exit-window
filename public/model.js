@@ -40,8 +40,11 @@ export function analyze(market, { size, share, removeTop }) {
     common.reduce((sum, hour, index) => hour.volume === null ? sum : sum + pool.volumes[index], 0),
   ]));
   const top = [...ranked].sort((a, b) => contributions.get(b.address) - contributions.get(a.address))[0] ?? null;
-  const active = removeTop ? ranked.filter(pool => pool !== top) : ranked;
-  const hourly = ranked.length ? combinePools(active, market.timeline) : market.timeline.map(time => ({ time, volume: null }));
+  const hourly = common.map((hour, index) => ({
+    time: hour.time,
+    volume: !ranked.length || hour.volume === null ? null
+      : removeTop ? Math.max(0, hour.volume - top.volumes[index]) : hour.volume,
+  }));
   const total = [...contributions.values()].reduce((sum, value) => sum + value, 0);
   const horizons = HORIZONS.map(hours => {
     const series = rollingCapacity(hourly, hours, share).slice(hours - 1);

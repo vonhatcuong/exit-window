@@ -1,0 +1,72 @@
+# Connect an agent to Exit Window
+
+The MCP server uses the same Solana market data and P10 decision policy as the web app. The tools return structured JSON with source timestamps and links to the underlying pools. All three tools are read-only.
+
+## Local MCP over stdio
+
+Run `npm ci` in the repository. From the repo directory, register the server in Codex using absolute paths to the script and optional environment file.
+
+```sh
+codex mcp add exit-window -- node "--env-file-if-exists=$PWD/.env" "$PWD/mcp.js"
+```
+
+A client that accepts standard MCP subprocess configuration can use this equivalent entry.
+
+```json
+{
+  "mcpServers": {
+    "exit-window": {
+      "command": "node",
+      "args": [
+        "--env-file-if-exists=/absolute/path/to/exit-window/.env",
+        "/absolute/path/to/exit-window/mcp.js"
+      ]
+    }
+  }
+}
+```
+
+If you run the client on a network that supplies an HTTPS proxy, add `--use-env-proxy` to the Node arguments and preserve your proxy environment.
+
+## MCP over Streamable HTTP
+
+Run `npm start` and point an MCP client to `http://127.0.0.1:3000/mcp` for local use. To enable remote clients, configure `MCP_BEARER_TOKEN` as a server secret and serve the endpoint over HTTPS. Configure the client to send `Authorization: Bearer <token>`. The bearer secret stays separate from the market data credentials. A reverse proxy or hosting portal may enforce its own access rules.
+
+For Codex, store the bearer secret in a client environment variable such as `EXIT_WINDOW_MCP_TOKEN`.
+
+```sh
+codex mcp add exit-window-http --url https://your-app.example/mcp --bearer-token-env-var EXIT_WINDOW_MCP_TOKEN
+```
+
+## Tools
+
+| Tool | Input | Output |
+| --- | --- | --- |
+| `list_exit_markets` | None | Preset markets and Solana mints. |
+| `assess_exit_position` | `token`, `positionUsd`, `participationPct`, `horizonHours` | Decision and reason, P10 capacity with and without the largest pool, sample coverage, size shortfall, first tested window that passes both scenarios, and data provenance. |
+| `quote_exit_route` | `token`, `positionUsd` | Immediate Jupiter estimate in USDC, input units, route venues, and quote timestamp. |
+
+Use a preset symbol or an SPL mint. Position size accepts $100 to $10 million. Participation accepts 1 to 20 percent. The tested horizons are 1, 6, 24 and 72 hours.
+
+Try asking your agent to assess a $5,000 JUP position over six hours at 5% participation, identify the largest-pool outage risk, and compare the historical budget with a fresh Jupiter quote. The assessment tool arguments are:
+
+```json
+{
+  "token": "JUP",
+  "positionUsd": 5000,
+  "participationPct": 5,
+  "horizonHours": 6
+}
+```
+
+## Interpret the decision
+
+| Status | Meaning |
+| --- | --- |
+| `fits_under_stress` | The position fits both P10 budgets at the target horizon. |
+| `pool_dependent` | Baseline P10 covers the position. Outage P10 falls short. |
+| `reduce_size_or_extend_window` | Baseline P10 falls short. Check the stressed budget and the longer tested horizons. |
+| `refresh_data` | The market is served from a saved snapshot or the latest completed candle is over six hours old. Wait for a fresh capture before using a size conclusion. |
+| `insufficient_data` | A selected pool has no usable history or the target horizon fails the minimum sample and coverage checks. |
+
+The baseline and outage use the same historical observation windows. The stressed budget is the smaller of the two P10 estimates. The estimate is conditional on the participation input and available direct USDC pool data. An immediate Jupiter quote can use a broader liquidity universe and is evaluated independently. The tools provide analysis and quote data for the user to review.

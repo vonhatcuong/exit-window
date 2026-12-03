@@ -103,6 +103,13 @@
             <div class="chart-tooltip" id="chart-tooltip" hidden></div>
           </div>
           <div class="analysis-foot"><span id="series-meta"></span><span>USD · UTC</span></div>
+          <section class="decision-panel" id="decision-panel" aria-labelledby="decision-heading" aria-live="polite" hidden>
+            <div class="decision-heading">
+              <h3 id="decision-heading">Exit decision <span id="decision-horizon"></span></h3>
+              <span id="decision-label" class="decision-label"></span>
+            </div>
+            <p id="decision-summary" class="muted"></p>
+          </section>
         </div>
       </section>
     </div>
@@ -142,7 +149,9 @@
       <dt>How is a window sized?</dt>
       <dd>Window capacity equals the volume in consecutive hours × your participation rate. The stress capacity is the 10th percentile of observed rolling windows. The planner highlights the shortest window whose stress capacity covers your position.</dd>
       <dt>What changes in the outage?</dt>
-      <dd>We remove the pool with the highest historical contribution across hours shared by the tracked pools. If it is the only active pool, the tracked route drops to zero capacity.</dd>
+      <dd>We remove the pool with the highest historical contribution across hours shared by the tracked pools. Both scenarios use the same sample windows. If it is the only active pool, capacity drops to zero in those windows.</dd>
+      <dt>How is the exit decision made?</dt>
+      <dd>We compare baseline and outage P10 at the selected horizon. A saved snapshot, candles older than six hours, or missing pool history can block the decision.</dd>
       <dt>How are data gaps handled?</dt>
       <dd>Explicit zero-volume candles and hours wholly before pool creation count as zero. Rolling windows with unknown hours are excluded. Results require 30 samples and at least 80% coverage. Windows overlap and the chosen pool universe reflects today’s listing.</dd>
       <dt>What does the estimate cover?</dt>

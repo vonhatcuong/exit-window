@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getMarket, getQuote, PublicError } from './lib/data.js';
+import { handleMcp } from './lib/mcp-http.js';
 
 const fileRoot = fileURLToPath(new URL('./public/', import.meta.url));
 const contentTypes = {
@@ -15,6 +16,10 @@ const contentTypes = {
 
 async function handle(request, response) {
   const { pathname, searchParams } = new URL(request.url, 'http://localhost');
+  if (pathname === '/mcp') {
+    await handleMcp(request, response);
+    return;
+  }
   if (request.method !== 'GET') {
     response.writeHead(405, { allow: 'GET' }).end();
     return;
