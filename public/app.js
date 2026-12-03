@@ -3,6 +3,9 @@ import { drawChart } from './chart.js';
 import { assessExit, compareExitScenarios } from './decision.js';
 import { sizeExit } from './sizing.js';
 import { createMarketWorkflow } from './market-workflow.js';
+import { attachTerms } from './terms.js';
+import { renderInsights } from './insights.js';
+import { renderProofStrip } from './live-proof-summary.js';
 
 const el = id => document.getElementById(id);
 const select = el('market');
@@ -40,6 +43,24 @@ let chartBounds = null;
 let sizingResult = null;
 
 const money = value => value === null ? '—' : usd.format(value);
+const insightTargets = {
+  panel: el('insights-panel'), grid: el('insights-grid'), stamp: el('insights-stamp'),
+  blockers: el('blockers-panel'), blockersList: el('blockers-list'), blockersCount: el('blockers-count'),
+  blockersEmpty: el('blockers-empty'), sellShare: el('sell-share-hint'),
+};
+
+function setLoading(loading) {
+  el('check-exit').dataset.loading = String(loading);
+  el('check-exit-label').textContent = loading ? 'Loading pool history…' : 'Check exit';
+  el('analysis-skeleton').hidden = !loading;
+  el('plan-skeleton').hidden = !loading;
+}
+
+function applyParticipation(value) {
+  shareInput.value = String(value);
+  render();
+  shareInput.focus();
+}
 const shortMoney = value => value === null ? '—' : compact.format(value);
 const formatTime = seconds => `${stamp.format(seconds * 1000)} UTC`;
 
@@ -122,6 +143,8 @@ async function loadMarket(mint, navigate = false) {
   el('sizing-panel').hidden = true;
   el('replay-unavailable').hidden = false;
   el('check-exit').disabled = true;
+  setLoading(true);
+  renderInsights(insightTargets, null);
   el('retry-market').hidden = true;
   el('export').disabled = true;
   el('quote-button').disabled = true;
@@ -147,9 +170,12 @@ async function loadMarket(mint, navigate = false) {
     el('date-range').textContent = `${shortDate.format(data.timeline[0] * 1000)} – ${shortDate.format(data.latestHourEnd * 1000)}`;
     el('date-range').title = `Last completed candle ended ${formatTime(data.latestHourEnd)}`;
     el('results').hidden = false;
+    setLoading(false);
+    renderInsights(insightTargets, data.insights, { onUseHint: applyParticipation });
     render();
   } catch (error) {
     if (controller.signal.aborted) return;
+    setLoading(false);
     status.classList.add('error');
     status.textContent = error.message;
     el('retry-market').hidden = false;
@@ -423,6 +449,22 @@ el('apply-sizing').addEventListener('click', () => {
   sizeInput.focus();
 });
 el('method-button').addEventListener('click', () => dialog.showModal());
+attachTerms();
+
+async function loadProofStrip() {
+  const strip = el('proof-strip');
+  try {
+    const response = await fetch('/api/live-proof', { cache: 'no-store' });
+    if (!response.ok) throw new Error('Live proof unavailable');
+    renderProofStrip(strip, await response.json());
+  } catch {
+    strip.hidden = true;
+  }
+}
+loadProofStrip();
+setInterval(() => {
+  if (document.visibilityState === 'visible') loadProofStrip();
+}, 60_000);
 el('close-method').addEventListener('click', () => dialog.close());
 
 el('export').addEventListener('click', () => {

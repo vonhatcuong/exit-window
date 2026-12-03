@@ -1,0 +1,39 @@
+const usdFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
+const compactFormat = new Intl.NumberFormat('en-US', {
+  style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1,
+});
+const percentFormat = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 });
+const countFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const utc = new Intl.DateTimeFormat('en-US', {
+  month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC',
+});
+const clock = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
+
+export const money = value => value == null || !Number.isFinite(value) ? '—' : usdFormat.format(value);
+export const compact = value => value == null || !Number.isFinite(value) ? '—' : compactFormat.format(value);
+export const percent = value => value == null || !Number.isFinite(value) ? '—' : percentFormat.format(value);
+export const count = value => value == null || !Number.isFinite(value) ? '—' : countFormat.format(value);
+export const stampUtc = value => {
+  const time = value ? new Date(value) : null;
+  return time && !Number.isNaN(time.getTime()) ? `${utc.format(time)} UTC` : '—';
+};
+export const clockUtc = value => {
+  const time = value ? new Date(value) : null;
+  return time && !Number.isNaN(time.getTime()) ? clock.format(time) : '—';
+};
+export const shortAddress = value => typeof value === 'string' && value.length > 12
+  ? `${value.slice(0, 4)}…${value.slice(-4)}` : value ?? '—';
+
+/** Signed percentage such as "−0.63%" or "+1.20%". */
+export function signedPercent(fraction, digits = 2) {
+  if (fraction == null || !Number.isFinite(fraction)) return '—';
+  const value = (fraction * 100).toFixed(digits);
+  return fraction > 0 ? `+${value}%` : fraction < 0 ? `−${value.slice(1)}%` : `${value}%`;
+}
+
+export function node(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined && text !== null) element.textContent = text;
+  return element;
+}

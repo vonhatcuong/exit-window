@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dev · Exit insights and Live Proof fixtures</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="page">
+    <section class="proof-intro">
+      <p class="proof-live"><i aria-hidden="true"></i>Dev fixtures</p>
+      <h1>Exit insights &amp; Live Proof, rendered from sample data</h1>
+      <p class="muted">Static page for layout work. Nothing here calls the network. The same modules render the live app once <code>market.insights</code> ships.</p>
+    </section>
+
+    <h2 class="dev-heading">Home strip · Live Proof</h2>
+    <section class="panel proof-strip" id="proof-strip" aria-labelledby="proof-strip-title" hidden>
+      <div class="proof-strip-head">
+        <div>
+          <p class="proof-live"><i aria-hidden="true"></i>Live Proof</p>
+          <h2 id="proof-strip-title">Real Solana purchases, re-checked against the model</h2>
+          <p class="muted" id="proof-strip-caption"></p>
+        </div>
+        <a class="button quiet small" href="/live-proof">Open the board</a>
+      </div>
+      <dl class="proof-stats" id="proof-stats"></dl>
+      <ul class="proof-latest" id="proof-latest" aria-label="Latest check per market"></ul>
+    </section>
+
+    <h2 class="dev-heading">Live Proof board cards</h2>
+    <section class="panel proof-panel">
+      <div class="proof-cards" id="proof-cards"></div>
+    </section>
+
+    <h2 class="dev-heading">Full insights</h2>
+    <div class="workspace-grid dev-grid">
+      <aside class="plan-column">
+        <div class="panel controls">
+          <h2>Exit plan</h2>
+          <div class="field participation">
+            <div class="label-line"><label for="share">Participation <span data-term="participation"></span></label><output id="share-value">5%</output></div>
+            <input id="share" type="range" min="1" max="20" step="1" value="5">
+            <p class="muted field-caption">Share of recorded pool volume you assume your sell can use.</p>
+            <p class="field-caption sell-share" id="sell-share-hint" hidden></p>
+          </div>
+          <section class="decision-panel" data-status="pool_dependent">
+            <h3>Exit risk <span>· 24h</span></h3>
+            <p class="decision-label">Depends on ZeroFi</p>
+            <dl class="decision-capacity">
+              <div><dt>Baseline P10 <span data-term="p10"></span></dt><dd>$1,031,033.48</dd></div>
+              <div><dt><span>Without ZeroFi</span> <span data-term="outage"></span></dt><dd>$7,368.23</dd></div>
+            </dl>
+          </section>
+        </div>
+        <section class="panel blockers" id="blockers-panel" hidden>
+          <div class="blockers-head"><h2>Exit blockers</h2><span class="data-range" id="blockers-count"></span></div>
+          <ul class="blockers-list" id="blockers-list"></ul>
+          <p class="muted" id="blockers-empty" hidden></p>
+        </section>
+      </aside>
+      <section class="market-evidence">
+        <section class="panel insights" id="insights-panel" hidden>
+          <div class="pool-head">
+            <div><h2>Exit insights</h2><p class="muted">Sell-side flow, large sells and token controls from the last 24 hours.</p></div>
+            <span class="data-range" id="insights-stamp">—</span>
+          </div>
+          <div class="insights-grid" id="insights-grid"></div>
+        </section>
+      </section>
+    </div>
+
+    <h2 class="dev-heading">Partial insights (null sections, blocking warnings)</h2>
+    <div class="workspace-grid dev-grid">
+      <aside class="plan-column">
+        <section class="panel blockers" id="blockers-panel-2" hidden>
+          <div class="blockers-head"><h2>Exit blockers</h2><span class="data-range" id="blockers-count-2"></span></div>
+          <ul class="blockers-list" id="blockers-list-2"></ul>
+          <p class="muted" id="blockers-empty-2" hidden></p>
+        </section>
+        <p class="field-caption sell-share" id="sell-share-hint-2" hidden></p>
+      </aside>
+      <section class="market-evidence">
+        <section class="panel insights" id="insights-panel-2" hidden>
+          <div class="pool-head">
+            <div><h2>Exit insights</h2><p class="muted">Sell-side flow, large sells and token controls from the last 24 hours.</p></div>
+            <span class="data-range" id="insights-stamp-2">—</span>
+          </div>
+          <div class="insights-grid" id="insights-grid-2"></div>
+        </section>
+      </section>
+    </div>
+
+    <h2 class="dev-heading">No insights (field undefined) — everything stays hidden</h2>
+    <div class="workspace-grid dev-grid">
+      <aside class="plan-column">
+        <section class="panel blockers" id="blockers-panel-3" hidden>
+          <div class="blockers-head"><h2>Exit blockers</h2><span class="data-range" id="blockers-count-3"></span></div>
+          <ul class="blockers-list" id="blockers-list-3"></ul>
+          <p class="muted" id="blockers-empty-3" hidden></p>
+        </section>
+        <p class="field-caption sell-share" id="sell-share-hint-3" hidden></p>
+        <p class="muted" id="hidden-check"></p>
+      </aside>
+      <section class="market-evidence">
+        <section class="panel insights" id="insights-panel-3" hidden>
+          <div class="pool-head"><div><h2>Exit insights</h2></div><span class="data-range" id="insights-stamp-3">—</span></div>
+          <div class="insights-grid" id="insights-grid-3"></div>
+        </section>
+      </section>
+    </div>
+  </main>
+  <script type="module">
+    import { renderInsights } from '/insights.js';
+    import { buildProofCard, renderProofStrip } from '/live-proof-summary.js';
+    import { attachTerms } from '/terms.js';
+    import { SAMPLE_INSIGHTS, SAMPLE_INSIGHTS_PARTIAL, SAMPLE_PROOF } from '/dev-fixtures.js';
+
+    const el = id => document.getElementById(id);
+    const targets = suffix => ({
+      panel: el(`insights-panel${suffix}`), grid: el(`insights-grid${suffix}`), stamp: el(`insights-stamp${suffix}`),
+      blockers: el(`blockers-panel${suffix}`), blockersList: el(`blockers-list${suffix}`), blockersCount: el(`blockers-count${suffix}`),
+      blockersEmpty: el(`blockers-empty${suffix}`), sellShare: el(`sell-share-hint${suffix}`),
+    });
+    renderProofStrip(el('proof-strip'), SAMPLE_PROOF);
+    el('proof-cards').replaceChildren(...SAMPLE_PROOF.rows.map(buildProofCard));
+    renderInsights(targets(''), SAMPLE_INSIGHTS, {
+      onUseHint: value => { el('share').value = value; el('share-value').textContent = `${value}%`; },
+    });
+    renderInsights(targets('-2'), SAMPLE_INSIGHTS_PARTIAL);
+    renderInsights(targets('-3'), undefined);
+    el('hidden-check').textContent = [el('insights-panel-3'), el('blockers-panel-3'), el('sell-share-hint-3')].every(node => node.hidden)
+      ? 'OK: all three stay hidden when insights is undefined.' : 'FAIL: something rendered without insights.';
+    attachTerms();
+  </script>
+</body>
+</html>

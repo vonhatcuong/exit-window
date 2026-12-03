@@ -69,6 +69,19 @@
       </div>
     </section>
 
+    <section class="panel proof-strip" id="proof-strip" aria-labelledby="proof-strip-title" hidden>
+      <div class="proof-strip-head">
+        <div>
+          <p class="proof-live"><i aria-hidden="true"></i>Live Proof</p>
+          <h2 id="proof-strip-title">Real Solana purchases, re-checked against the model</h2>
+          <p class="muted" id="proof-strip-caption"></p>
+        </div>
+        <a class="button quiet small" href="/live-proof">Open the board</a>
+      </div>
+      <dl class="proof-stats" id="proof-stats"></dl>
+      <ul class="proof-latest" id="proof-latest" aria-label="Latest check per market"></ul>
+    </section>
+
     <div class="workspace-grid">
       <aside class="plan-column" aria-labelledby="position-title">
         <div class="panel controls">
@@ -93,22 +106,28 @@
               </div>
               <div class="field participation">
                 <div class="label-line">
-                  <label for="share">Participation</label>
+                  <label for="share">Participation <span data-term="participation"></span></label>
                   <output for="share" id="share-value">5%</output>
                 </div>
                 <input id="share" type="range" min="1" max="20" step="1" value="5" aria-describedby="share-caption">
                 <div class="range-labels" aria-hidden="true"><span>1%</span><span>20%</span></div>
                 <p class="muted field-caption" id="share-caption">Share of recorded pool volume you assume your sell can use.</p>
+                <p class="field-caption sell-share" id="sell-share-hint" hidden></p>
               </div>
             </div>
-            <button class="button primary check-exit" type="submit" id="check-exit" disabled>Check exit</button>
+            <button class="button primary check-exit" type="submit" id="check-exit" disabled><span class="spinner" aria-hidden="true"></span><span id="check-exit-label">Check exit</span></button>
           </form>
+          <div class="plan-skeleton skeleton" id="plan-skeleton" aria-hidden="true">
+            <i style="width: 38%"></i><i style="width: 62%; height: 22px"></i>
+            <div class="skeleton-pair"><i></i><i></i></div>
+            <i style="width: 90%"></i>
+          </div>
           <section class="decision-panel" id="decision-panel" aria-labelledby="decision-heading" aria-live="polite" tabindex="-1" hidden>
             <h3 id="decision-heading">Exit risk <span id="decision-horizon"></span></h3>
             <p id="decision-label" class="decision-label"></p>
             <dl class="decision-capacity">
-              <div><dt>Baseline P10</dt><dd id="decision-baseline">—</dd></div>
-              <div><dt id="decision-outage-name">Without largest pool</dt><dd id="decision-outage">—</dd></div>
+              <div><dt>Baseline P10 <span data-term="p10"></span></dt><dd id="decision-baseline">—</dd></div>
+              <div><dt><span id="decision-outage-name">Without largest pool</span> <span data-term="outage"></span></dt><dd id="decision-outage">—</dd></div>
             </dl>
             <p id="decision-summary" class="muted"></p>
             <a class="button quiet watch-plan-link" id="watch-plan-link" href="#watch-panel">Start watching</a>
@@ -117,7 +136,7 @@
             <summary>Analysis options</summary>
             <div class="stress-box">
               <div class="stress-head">
-                <label for="outage">Largest pool offline</label>
+                <label for="outage">Largest pool offline <span data-term="outage"></span></label>
                 <input class="switch" id="outage" type="checkbox" role="switch" aria-describedby="outage-caption">
               </div>
               <p class="muted field-caption" id="outage-caption">Recalculate with the busiest pool removed.</p>
@@ -125,6 +144,11 @@
             <button id="export" class="button quiet export-button" type="button" disabled>Download analysis <span aria-hidden="true">↓</span></button>
           </details>
         </div>
+        <section class="panel blockers" id="blockers-panel" aria-labelledby="blockers-title" hidden>
+          <div class="blockers-head"><h2 id="blockers-title">Exit blockers</h2><span class="data-range" id="blockers-count"></span></div>
+          <ul class="blockers-list" id="blockers-list"></ul>
+          <p class="muted" id="blockers-empty" hidden></p>
+        </section>
         <section class="panel agent-strip" id="agent-strip" aria-labelledby="agent-title" hidden>
           <div><h2 id="agent-title">Exit Watch</h2><p class="muted">Read-only MCP</p></div>
           <a class="button quiet small" href="#watch-panel" id="connect-agent">Connect agent</a>
@@ -148,6 +172,12 @@
             </div>
             <div class="state-message" id="market-status" role="status">Loading Solana pool history…</div>
             <button id="retry-market" class="button quiet small" type="button" hidden>Retry market data</button>
+            <div class="analysis-skeleton skeleton" id="analysis-skeleton" aria-hidden="true">
+              <i style="width: 46%"></i>
+              <i class="skeleton-chart"></i>
+              <i style="width: 100%; height: 58px"></i>
+              <div class="skeleton-row"><i></i><i></i><i></i><i></i></div>
+            </div>
             <div id="results" hidden>
               <div class="chart-meta">
                 <div class="legend"><span><i></i> <span id="chart-legend">Baseline</span></span><span><i></i> <span id="outage-legend">Without largest pool</span></span><span><i></i> <span id="position-legend">Position size</span></span></div>
@@ -158,12 +188,13 @@
               </div>
               <div class="analysis-foot"><span id="series-meta"></span><span>USD · UTC</span></div>
               <div class="verdict" id="verdict">
-                <p class="verdict-label" id="verdict-scenario">Earliest baseline fit at P10</p>
+                <p class="verdict-label"><span id="verdict-scenario">Earliest baseline fit at P10</span> <span data-term="p10"></span></p>
                 <div class="verdict-line">
                   <strong id="verdict-main"></strong>
                   <span id="verdict-sub"></span>
                 </div>
               </div>
+              <div class="horizons-head"><span>P10 capacity by window</span><span class="muted">Select a window to set the deadline</span></div>
               <div class="horizons" id="horizons" role="group" aria-label="Historical window length"></div>
             </div>
           </section>
@@ -181,6 +212,16 @@
                 <tbody id="pool-rows"><tr><td colspan="4" class="table-empty">Loading pools…</td></tr></tbody>
               </table>
             </div>
+          </section>
+          <section class="panel insights" id="insights-panel" aria-labelledby="insights-title" hidden>
+            <div class="pool-head">
+              <div>
+                <h2 id="insights-title">Exit insights</h2>
+                <p class="muted" id="insights-caption">Sell-side flow, large sells and token controls from the last 24 hours.</p>
+              </div>
+              <span class="data-range" id="insights-stamp">—</span>
+            </div>
+            <div class="insights-grid" id="insights-grid"></div>
           </section>
         </div>
         <div role="tabpanel" id="quotes-view" aria-labelledby="quotes-tab" tabindex="0" hidden>
@@ -200,13 +241,13 @@
             </header>
             <p class="muted workflow-note" id="ladder-history"></p>
             <div class="sizing-scenarios ladder-history-cards" id="ladder-history-cards" hidden>
-              <div class="sizing-card"><h3 id="ladder-base-label">Baseline P10</h3><strong id="ladder-base"></strong></div>
-              <div class="sizing-card sizing-card-stress"><h3 id="ladder-outage-label">Outage P10</h3><strong id="ladder-outage"></strong></div>
+              <div class="sizing-card"><h3><span id="ladder-base-label">Baseline P10</span> <span data-term="p10"></span></h3><strong id="ladder-base"></strong></div>
+              <div class="sizing-card sizing-card-stress"><h3><span id="ladder-outage-label">Outage P10</span> <span data-term="outage"></span></h3><strong id="ladder-outage"></strong></div>
             </div>
             <p class="muted workflow-note" id="ladder-status" role="status"></p>
             <div class="workflow-table" id="ladder-results" hidden tabindex="0" role="region" aria-label="Exit quote comparison">
               <table>
-                <thead><tr><th scope="col">Order size</th><th scope="col">Estimated USDC</th><th scope="col">Quote gap</th><th scope="col">Route</th><th scope="col">Quote time</th></tr></thead>
+                <thead><tr><th scope="col">Order size</th><th scope="col">Estimated USDC</th><th scope="col">Quote gap <span data-term="quote-gap"></span></th><th scope="col">Route</th><th scope="col">Quote time</th></tr></thead>
                 <tbody id="ladder-rows"></tbody>
               </table>
             </div>
@@ -288,7 +329,7 @@
             <option value="24" selected>24 hours</option><option value="72">72 hours</option>
           </select>
         </label>
-        <label for="watch-tolerance">Max quote gap (%)
+        <label for="watch-tolerance"><span>Max quote gap (%) <span data-term="quote-gap"></span></span>
           <input id="watch-tolerance" type="number" min="0" max="50" step=".01" inputmode="decimal" value="1">
         </label>
         <button type="submit" class="button primary" id="save-watch">Start watching</button>
