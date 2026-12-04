@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101119">
+  <title>Wallet report · Exit Window</title>
+  <meta name="description" content="Score every sell of a Solana wallet against the minute reference price of the pool it filled in, and see what an Exit Window ladder would have cost.">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/wallet.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Exit Window home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Exit<span>Window</span></a>
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="/">Markets</a>
+        <a href="/wallet" aria-current="page">Wallet report</a>
+        <a href="/bots">For bots</a>
+        <a href="/live-proof" class="market-proof-link">Live proof</a>
+      </nav>
+      <div class="header-actions"><span class="network"><i></i> Solana mainnet</span></div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="wallet-hero" aria-labelledby="wallet-title">
+      <div>
+        <p class="kicker"><i aria-hidden="true"></i>Execution-quality report</p>
+        <h1 id="wallet-title">The hidden cost of your exits</h1>
+        <p class="muted">Every sell of a wallet, compared with the close of the minute candle of the pool it filled in. Slippage you never saw on a confirmation screen, summed per token, next to what the Exit Window ladder would have cost at today’s Jupiter quotes.</p>
+        <form class="wallet-form" id="wallet-form" novalidate>
+          <label for="wallet-address">Wallet address
+            <input id="wallet-address" type="text" autocomplete="off" spellcheck="false" maxlength="44" placeholder="Solana address (base58)" aria-describedby="wallet-error">
+          </label>
+          <label for="wallet-days">Window
+            <select id="wallet-days">
+              <option value="7">7 days</option>
+              <option value="30" selected>30 days</option>
+              <option value="90">90 days</option>
+            </select>
+          </label>
+          <button class="button primary" type="submit" id="wallet-submit">Score my sells</button>
+        </form>
+        <p class="message error" id="wallet-error" hidden>Enter a Solana address: 32–44 base58 characters.</p>
+        <div class="wallet-prefill" id="wallet-prefill" hidden><span id="wallet-prefill-text"></span><button type="button" id="wallet-use-session">Use connected wallet</button></div>
+      </div>
+      <div class="cost-hero" id="cost-hero" data-tone="idle" aria-live="polite">
+        <span>Hidden cost of exits</span>
+        <strong id="cost-hero-value">—</strong>
+        <p id="cost-hero-text">Enter a wallet to score its sells. Reference price is the pool’s minute close; hidden cost = (reference − fill) ÷ reference × fill size, floored at zero.</p>
+      </div>
+    </section>
+
+    <section class="wallet-state" id="wallet-empty" aria-live="polite">
+      <h2>No wallet scored yet</h2>
+      <p class="muted">Paste an address above, or sign in on a market page with your Solana wallet and come back: the address is prefilled. Only sells are scored; buys and transfers are ignored.</p>
+    </section>
+
+    <div class="wallet-skeleton" id="wallet-skeleton" aria-hidden="true" hidden>
+      <div class="skeleton skeleton-row"><i></i><i></i><i></i></div>
+      <div class="skeleton"><i class="skeleton-table"></i></div>
+    </div>
+
+    <section class="wallet-state" id="wallet-error-state" data-kind="error" hidden>
+      <h2 id="wallet-error-title">Report unavailable</h2>
+      <p class="muted" id="wallet-error-text"></p>
+      <button class="button quiet small" type="button" id="wallet-retry">Try again</button>
+    </section>
+
+    <div id="wallet-report" hidden>
+      <div class="wallet-grid" id="wallet-stats"></div>
+      <div class="story-grid">
+        <section class="panel story-panel" aria-labelledby="breakdown-title">
+          <div class="story-head"><div><h2 id="breakdown-title">Cost by token</h2><p class="muted">Hidden cost per token, largest first.</p></div></div>
+          <div class="story-body" id="breakdown-body"></div>
+        </section>
+        <section class="panel story-panel" aria-labelledby="compare-title">
+          <div class="story-head"><div><h2 id="compare-title">What the Exit Window ladder would have cost</h2><p class="muted">The same total per token, sliced at today’s Jupiter quotes. Tokens with fewer than three sells are skipped.</p></div></div>
+          <div class="story-body" id="compare-body"></div>
+        </section>
+      </div>
+      <section class="panel story-panel" aria-labelledby="sells-title">
+        <div class="story-head">
+          <div><h2 id="sells-title">Scored sells</h2><p class="muted" id="sells-caption"></p></div>
+          <span style="display: grid; gap: 6px; justify-items: end"><span class="data-range" id="sells-window">—</span><a class="attribution-inline" id="report-attribution" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko</a></span>
+        </div>
+        <div class="table-wrap story-body">
+          <table class="cost-table">
+            <thead><tr><th scope="col">Time (UTC)</th><th scope="col">Token</th><th scope="col">Pool</th><th scope="col" class="num">Sold</th><th scope="col" class="num">Fill vs reference</th><th scope="col" class="num">Slippage</th><th scope="col" class="num">Hidden cost</th><th scope="col">Tx</th></tr></thead>
+            <tbody id="sells-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <a class="attribution" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">
+        <img alt="" width="22" height="22" src="/geckoterminal.svg">
+        <span><strong>Data by CoinGecko</strong> · wallet trades and pool minute candles · ladder quotes by Jupiter</span>
+      </a>
+      <a class="button quiet small" href="/bots#execution-report">API for this report</a>
+    </footer>
+  </main>
+</body>
+</html>

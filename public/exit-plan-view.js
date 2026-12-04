@@ -170,7 +170,8 @@ export function timingView(timing, reasons, now = Date.now()) {
   const windows = (Array.isArray(timing.bestWindows) ? timing.bestWindows : [])
     .filter(item => item && Number.isInteger(item.startUtc) && Number.isInteger(item.endUtc))
     .map(item => {
-      for (let hour = item.startUtc; hour <= item.endUtc; hour++) best.add(hour % 24);
+      const end = item.endUtc < item.startUtc ? item.endUtc + 24 : item.endUtc;
+      for (let hour = item.startUtc; hour <= end; hour++) best.add(hour % 24);
       return { startUtc: item.startUtc, endUtc: item.endUtc, p10CapacityUsd: finite(item.p10CapacityUsd) ? item.p10CapacityUsd : null,
         label: `${hourUtc(item.startUtc)}–${hourUtc((item.endUtc + 1) % 24)} UTC`, p10Text: money(finite(item.p10CapacityUsd) ? item.p10CapacityUsd : null) };
     });
