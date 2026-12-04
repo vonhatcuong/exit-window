@@ -23,8 +23,14 @@
 
   <main class="page proof-page">
     <section class="proof-intro" aria-labelledby="proof-title">
-      <h1 id="proof-title">Live Proof</h1>
-      <p class="muted">See what Exit Window adds to a sell quote for a real on-chain purchase.</p>
+      <p class="proof-live"><i aria-hidden="true"></i>Live Proof</p>
+      <h1 id="proof-title">Real purchases, re-checked against the model</h1>
+      <p class="muted">Each card takes a real USDC purchase from a tracked Solana pool, prices an immediate exit through Jupiter and compares it with Exit Window’s stressed capacity. Nothing here is simulated.</p>
+    </section>
+
+    <section class="panel proof-panel proof-summary" id="proof-summary" aria-labelledby="proof-summary-title" hidden>
+      <h2 id="proof-summary-title" class="sr-only">Summary</h2>
+      <dl class="proof-stats" id="proof-stats"></dl>
     </section>
 
     <section class="panel proof-panel" aria-labelledby="proof-history">
@@ -40,27 +46,22 @@
       </header>
       <p class="proof-example" id="proof-example" hidden></p>
       <p class="muted workflow-note" id="proof-status" role="status">Loading pool checks…</p>
-      <div class="table-wrap" tabindex="0" role="region" aria-label="Live exit checks" id="proof-table" hidden>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Checked (UTC)</th><th scope="col">Sampled purchase</th><th scope="col">Position at mark</th>
-              <th scope="col">Jupiter quote</th><th scope="col">Baseline P10</th><th scope="col">Outage P10</th>
-              <th scope="col">Exit Window assessment</th>
-            </tr>
-          </thead>
-          <tbody id="proof-rows"></tbody>
-        </table>
-      </div>
+      <div class="proof-cards" id="proof-cards" hidden></div>
     </section>
 
     <details class="panel proof-method">
       <summary>How the samples are tracked</summary>
-      <p class="muted">Each market starts with the largest eligible USDC purchase in the last hour of its available pool trade feed. The quantity is fixed for 24 hours. A purchase records the amount acquired at that time. Each subsequent row evaluates a hypothetical exit of that amount.</p>
-      <p class="muted">P10 uses historical pool volume. The outage scenario removes the largest tracked pool. Jupiter prices an immediate swap at the time shown. The board records quotes and model results as observations arrive.</p>
+      <p class="muted">Each market starts with the largest eligible USDC purchase in the last hour of its available pool trade feed. The quantity is fixed for 24 hours. A purchase records the amount acquired at that time. Each subsequent check evaluates a hypothetical exit of that amount.</p>
+      <p class="muted">P10 uses historical pool volume: 9 out of 10 sampled windows had at least that much volume budget. The outage scenario removes the largest tracked pool. Jupiter prices an immediate swap at the time shown. The board records quotes and model results as observations arrive.</p>
     </details>
 
-    <footer><span>Exit Window</span><span>On-chain trades · Read-only quotes</span></footer>
+    <footer>
+      <a class="attribution" href="https://www.geckoterminal.com/" target="_blank" rel="noopener">
+        <img alt="" width="22" height="22" src="/geckoterminal.svg">
+        <span>On-chain trades and pool data from <strong>GeckoTerminal</strong> · Quotes from Jupiter</span>
+      </a>
+      <span>Read-only quotes</span>
+    </footer>
   </main>
 </body>
 </html>
