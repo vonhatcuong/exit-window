@@ -1,0 +1,309 @@
+{
+  "_fixture": {
+    "note": "Twelve real sells of wallet HJET2UTj71Maj2vW2hPr5DSD3hXLeEFXrHUTJ92Ukrv5 across JUP, PENGU and STONK recorded on 2026-12-04 with real same-minute pool closes; USD volumes and token amounts scaled by 20000 so costs are visible, ladder quotes stubbed at 0.4% cost."
+  },
+  "asOf": "2026-12-04T01:30:00.000Z",
+  "provider": "CoinGecko API · Pro",
+  "attribution": {
+    "text": "Data by CoinGecko",
+    "url": "https://www.coingecko.com/en/api"
+  },
+  "wallet": "HJET2UTj71Maj2vW2hPr5DSD3hXLeEFXrHUTJ92Ukrv5",
+  "mint": null,
+  "window": {
+    "days": 7,
+    "from": "2026-11-27T01:30:00.000Z",
+    "to": "2026-12-04T01:30:00.000Z"
+  },
+  "coverage": {
+    "tradesFetched": 12,
+    "sellsScored": 11,
+    "complete": false,
+    "note": "1 sell had no minute candle or exceeded the 40-pool candle budget and are unscored."
+  },
+  "trades": [
+    {
+      "at": "2026-12-04T01:10:43.000Z",
+      "tx": "4K6hciLVcRh6brHTScmWHA2aQKFdDzoe22t28HtDqpaKHixMpPV5X5rPwdo6YsbJ27CpFFBG8sNw2uCizPmYhhMs",
+      "pool": "GmQYmS8ieKwEx5x8J6bNsrCtaLK5XLWStoftEBP8EXLx",
+      "dex": "orca",
+      "token": {
+        "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+        "symbol": "STONK"
+      },
+      "tokenAmount": 1890.20278,
+      "fillUsd": 107.55238,
+      "fillPriceUsd": 0.056899914,
+      "refPriceUsd": 0.056899914,
+      "refSource": "pool-minute-close",
+      "slippagePct": 0,
+      "hiddenCostUsd": 0,
+      "anomalous": false
+    },
+    {
+      "at": "2026-12-04T00:59:37.000Z",
+      "tx": "3Ls5eewG4h9YRQuZmUQkYGY7c6jdhDPN8jgQzrJW124zTUdz342Dwr8rfM8hri341TWvBXQWnu51X1M1CtEyyG6r",
+      "pool": "KdcztfHmVNRd5qY7oR7AdoNhcpHhjXKesK9JTBnNxwL",
+      "dex": "orca",
+      "token": {
+        "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+        "symbol": "JUP"
+      },
+      "tokenAmount": 897.74,
+      "fillUsd": 214.5032,
+      "fillPriceUsd": 0.23893685,
+      "refPriceUsd": 0.23893685,
+      "refSource": "pool-minute-close",
+      "slippagePct": 0,
+      "hiddenCostUsd": 0,
+      "anomalous": false
+    },
+    {
+      "at": "2026-12-04T00:58:17.000Z",
+      "tx": "hyUadigZTQ7QMTY981tnvWjf3Cv7upwUfQcXFTdgEkadPBPxEV338yRr3RbyGWDMPByq312bXfgdYTfkKS6Z1mV",
+      "pool": "35P1MWTuRUuwPBGvZysjD1CCiSPbjUkxr61C8PW34drp",
+      "dex": "orca",
+      "token": {
+        "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+        "symbol": "PENGU"
+      },
+      "tokenAmount": 351477.02,
+      "fillUsd": 1425.1472,
+      "fillPriceUsd": 0.0040547377,
+      "refPriceUsd": 0.0040547377,
+      "refSource": "pool-minute-close",
+      "slippagePct": 0,
+      "hiddenCostUsd": 0,
+      "anomalous": false
+    },
+    {
+      "at": "2026-12-04T00:57:40.000Z",
+      "tx": "Jc1LpPypCGvz42CjGsuhfx1p6P2jr2SVWosgEcmyLD2x1NCHgSXb4dpPFpVnPrYgwGKbyvG8dq4P2Jaa7LMiGnn",
+      "pool": "5svJLvcwkeBgxG5TUdnwZvzxLbHuJztwMVXLREd8qJ7P",
+      "dex": "meteora",
+      "token": {
+        "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+        "symbol": "PENGU"
+      },
+      "tokenAmount": 334836.14,
+      "fillUsd": 1363.9374,
+      "fillPriceUsd": 0.0040734471,
+      "refPriceUsd": 0.0040734471,
+      "refSource": "pool-minute-close",
+      "slippagePct": 0,
+      "hiddenCostUsd": 0,
+      "anomalous": false
+    },
+    {
+      "at": "2026-12-04T00:57:26.000Z",
+      "tx": "4S8dLNeATdM2hFAQ19oJYwr2VVz3A7amhuuSDbAQ2nTnF98g1Sdhie3RKHFGV9kEUPiyfwDwvZgyRHMdkPASim2B",
+      "pool": "4DRwovSL7X4gWN94CrZQrDvgY2ytdMveWDHQU6LEGWg3",
+      "dex": "pancakeswap-v3-solana",
+      "token": {
+        "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+        "symbol": "PENGU"
+      },
+      "tokenAmount": 348293.04,
+      "fillUsd": 1415.7268000000001,
+      "fillPriceUsd": 0.0040647578,
+      "refPriceUsd": 0.0040625987,
+      "refSource": "pool-minute-close",
+      "slippagePct": -0.0531,
+      "hiddenCostUsd": 0,
+      "anomalous": false
+    },
+    {
+      "at": "2026-12-04T00:56:51.000Z",
+      "tx": "JHwxeKGSjoHomdxRnbMCR7Sm1VghQjZaLyW91YuKagK7oybf7S7An7fuPGHPq2CpumNDqFGnDPv2EnXmfpdAZzU",
+      "pool": "Ft1cHxNviZQPwR3MkVRrXE8boRyR55Nbe5nuTfQ1QXEn",
+      "dex": "meteora",
+      "token": {
+        "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+        "symbol": "JUP"
+      },
+      "tokenAmount": 6750.88,
+      "fillUsd": 1615.5508,
+      "fillPriceUsd": 0.23930967,
+      "refPriceUsd": 0.23930967,
+      "refSource": "pool-minute-close",
+      "slippagePct": 0,
+      "hiddenCostUsd": 0,
+      "anomalous": false
+    },
+    {
+      "at": "2026-12-04T00:55:31.000Z",
+      "tx": "35aatjDPyNeBCUyCPq1Jnyv9ArqaVMGMZvtzs3XN6P1RMJ6j9P7T9kTmbYSQmtR2U93cc6icrj8Knv91LcceRoQd",
+      "pool": "G6aBi4h5xTVbb1rC8w41r5XKd94Zp66Ge446jH4u3PoH",
+      "dex": "meteora",
+      "token": {
+        "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+        "symbol": "PENGU"
+      },
+      "tokenAmount": 358.42,
+      "fillUsd": 1.412568,
+      "fillPriceUsd": 0.0039410972,
+      "refPriceUsd": 0.0039410972,
+      "refSource": "pool-minute-close",
+      "slippagePct": 0,
+      "hiddenCostUsd": 0,
+      "anomalous": false
+    },
+    {
+      "at": "2026-12-04T00:46:56.000Z",
+      "tx": "2REcQ7cMqscVbFpsN9M5QhMmWVvfEnLMWh2zBE5kYMFTaYLAmgvpahbBhbzq7JeU1kRiKQAajCy9f2obEKNJZHog",
+      "pool": "C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz",
+      "dex": "orca",
+      "token": {
+        "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+        "symbol": "JUP"
+      },
+      "tokenAmount": 1414.98,
+      "fillUsd": 340.4696,
+      "fillPriceUsd": 0.24061793,
+      "refPriceUsd": 0.24061793,
+      "refSource": "pool-minute-close",
+      "slippagePct": 0,
+      "hiddenCostUsd": 0,
+      "anomalous": false
+    },
+    {
+      "at": "2026-12-04T00:46:23.000Z",
+      "tx": "61wy6d5HajXAshNr2CF6FzGf7Zw8jC7QLrGwbGad5xRRPymbNkgHxGaDWBWHDgz7cA9dvMvDhJLFktj16p7pSKtY",
+      "pool": "C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz",
+      "dex": "orca",
+      "token": {
+        "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+        "symbol": "JUP"
+      },
+      "tokenAmount": 2526.84,
+      "fillUsd": 610.7528,
+      "fillPriceUsd": 0.24170617,
+      "refPriceUsd": 0.24061793,
+      "refSource": "pool-minute-close",
+      "slippagePct": -0.4523,
+      "hiddenCostUsd": 0,
+      "anomalous": false
+    },
+    {
+      "at": "2026-12-03T01:25:09.000Z",
+      "tx": "3XmnJbcqqk7pEMmuNUdKzJv5PSwUfPX2Gm7fJYqXgikDYBmoJizodnZUSTMPtv5gm5vQuFnBfEz7qbRLF5uBXe5V",
+      "pool": "DkVN7RKTNjSSER5oyurf3vddQU2ZneSCYwXvpErvTCFA",
+      "dex": "orca",
+      "token": {
+        "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+        "symbol": "JUP"
+      },
+      "tokenAmount": 1138.3600000000001,
+      "fillUsd": 261.58480000000003,
+      "fillPriceUsd": 0.22979098,
+      "refPriceUsd": 0.22933313,
+      "refSource": "pool-minute-close",
+      "slippagePct": -0.1996,
+      "hiddenCostUsd": 0,
+      "anomalous": false
+    },
+    {
+      "at": "2026-12-03T01:24:20.000Z",
+      "tx": "4ULeogkXUbG5LgW2JbbZk95UQYCny57jr8ifmLATNf6Bv1SVytTA5Z77NPgYjg8PMnwkMBPDkHTDJmXVyp8vvboN",
+      "pool": "GezArkyjgqsjid7m9zg3jkxxFmnHuh8dDzmqUpbL7K59",
+      "dex": "raydium",
+      "token": {
+        "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+        "symbol": "STONK"
+      },
+      "tokenAmount": 6130.05138,
+      "fillUsd": 412.75739999999996,
+      "fillPriceUsd": 0.067333426,
+      "refPriceUsd": 0.067333473,
+      "refSource": "pool-minute-close",
+      "slippagePct": 0.0001,
+      "hiddenCostUsd": 0.000413,
+      "anomalous": false
+    },
+    {
+      "at": "2026-12-03T01:23:00.000Z",
+      "tx": "4bmAJgvjes8QhwjQwKKGZgFjcfVpUB3mG127DAexk8CG8X2ScGvpbvofiwMANC51ZNnxtH7Txvmx6oLZRT7T4av9",
+      "pool": "B5KWzkNh8USvh2UeiePpy2Gv2zCZbQUBiYQhWfnmCmST",
+      "dex": "orca",
+      "token": {
+        "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+        "symbol": "STONK"
+      },
+      "tokenAmount": 6124.36498,
+      "fillUsd": 417.99179999999996,
+      "fillPriceUsd": 0.068250651,
+      "refPriceUsd": null,
+      "refSource": null,
+      "slippagePct": null,
+      "hiddenCostUsd": null,
+      "anomalous": false
+    }
+  ],
+  "totals": {
+    "sells": 12,
+    "soldUsd": 8187.386748,
+    "hiddenCostUsd": 0.000413,
+    "hiddenCostPct": 0,
+    "worst": {
+      "tx": "4ULeogkXUbG5LgW2JbbZk95UQYCny57jr8ifmLATNf6Bv1SVytTA5Z77NPgYjg8PMnwkMBPDkHTDJmXVyp8vvboN",
+      "slippagePct": 0.0001,
+      "hiddenCostUsd": 0.000413
+    }
+  },
+  "byToken": [
+    {
+      "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "symbol": "PENGU",
+      "sells": 4,
+      "soldUsd": 4206.223968,
+      "hiddenCostUsd": 0,
+      "hiddenCostPct": 0
+    },
+    {
+      "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "symbol": "JUP",
+      "sells": 5,
+      "soldUsd": 3042.8612,
+      "hiddenCostUsd": 0,
+      "hiddenCostPct": 0
+    },
+    {
+      "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "symbol": "STONK",
+      "sells": 3,
+      "soldUsd": 938.30158,
+      "hiddenCostUsd": 0.000413,
+      "hiddenCostPct": 0.0001
+    }
+  ],
+  "ladderComparison": [
+    {
+      "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "symbol": "PENGU",
+      "soldUsd": 4206.223968,
+      "actualCostUsd": 0,
+      "ladderCostUsd": 16.82,
+      "note": "Ladder of 4 slices at today's Jupiter quotes."
+    },
+    {
+      "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "symbol": "JUP",
+      "soldUsd": 3042.8612,
+      "actualCostUsd": 0,
+      "ladderCostUsd": 12.17,
+      "note": "Ladder of 4 slices at today's Jupiter quotes."
+    },
+    {
+      "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "symbol": "STONK",
+      "soldUsd": 938.30158,
+      "actualCostUsd": 0.000413,
+      "ladderCostUsd": 3.75,
+      "note": "Ladder of 4 slices at today's Jupiter quotes."
+    }
+  ],
+  "reasons": {
+    "trades": null,
+    "ladderComparison": null
+  }
+}

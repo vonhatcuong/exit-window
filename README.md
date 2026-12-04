@@ -76,13 +76,24 @@ Exit Window exposes read-only tools for Solana market discovery, historical capa
 - [Token Info by Token Address](https://docs.coingecko.com/reference/token-info-contract-address) provides the GeckoTerminal trust score, holder count, top-10 holder share, and the mint and freeze authority status that drive the exit blockers.
 - [Top Token Holders by Token Address](https://docs.coingecko.com/reference/top-token-holders-token-address) (Analyst plan) is the fallback for the top-10 holder share when token info has no distribution. Without an Analyst key the field stays `null` with a stated reason.
 - [Megafilter for Pools](https://docs.coingecko.com/reference/pools-megafilter) (Analyst plan) backs `GET /api/discover`: Solana pools with at least $50,000 of reserve, grouped by base token, keeping tokens whose largest pool carries more than 70% of 24-hour volume. Results are cached for 15 minutes. Without an Analyst key the route answers 403.
-- Provider credentials stay on the server. Token marks, markets and insights are cached for ten minutes. A fresh market page costs 6 requests (token, pool list, 4 hourly candle series) plus 5 for insights (4 trade feeds, token info). Upstream failures, including 429, are cached for 45 seconds, or for the upstream `Retry-After` up to five minutes, so a failing provider is not retried on every page load. If a refresh fails, the app can display an explicitly dated, previously verified market snapshot for up to 48 hours.
+- [Past 24 Hour Trades by Pool Address](https://docs.coingecko.com/reference/pool-trades-range-contract-address) (Analyst plan, `trades/range`) replaces the public feed for `flow24h` when the key is set. Exit Window reads up to 8 pages × 300 trades per tracked pool for the last 24 hours, sums buy and sell USD per UTC hour (`buckets`), lists the five largest sells with the selling wallet, and states the covered window honestly in `coverage` (`complete: false` plus a note such as "Fetched the last 4,680 trades, covering 00:05–01:50 UTC" when a busy pool has more trades than the page cap). The same rows feed the minute-level impact regression in `docs/methodology.md`.
+- [Top Traders by Token Address](https://docs.coingecko.com/reference/top-traders-token-address) (Analyst plan) supplies `topTraders`: all-time realized PnL, buy and sell counts and USD per wallet. Exit Window labels the scope `all-time`, derives `sellDominance` (top-1 and top-3 share of the listed sell volume) and flags `botLike` wallets by trade count and buy/sell symmetry.
+- [Token Holders Chart](https://docs.coingecko.com/reference/token-holders-chart-token-address) (Analyst plan, `holders_chart?days=7`) supplies `holdersTrend`: start and current holder counts, the 7-day change and direction, and at most 50 evenly sampled points.
+- [Trades by Wallet Address](https://docs.coingecko.com/reference/wallet-trades-address) (Analyst plan) backs `GET /api/execution-report`: the wallet's latest 200 swaps, optionally filtered by `token_address`, from which sells are scored.
+- [Pool OHLCV](https://docs.coingecko.com/reference/pool-ohlcv-contract-address) at minute resolution (`ohlcv/minute?token=<mint>`) supplies the reference price for each scored sell: the close of the minute candle, in the pool where the sell filled. Candles are cached per pool and 1,000-minute chunk; a report reads at most 40 chunks.
+- [Multiple Tokens Data](https://docs.coingecko.com/reference/tokens-data-contract-addresses) (`tokens/multi`) resolves symbols for the tokens in a wallet report, 30 mints per request, cached per mint.
+- Derived models, not passthrough: the impact coefficient (minute regression of |return| on net sell USD), the UTC timing profile, the stampede detector and the 0–100 Exit Score are computed from those endpoints with fixed, documented formulas. See `docs/methodology.md`.
+- Provider credentials stay on the server. Token marks, markets and insights are cached for ten minutes. A fresh market page costs 6 requests (token, pool list, 4 hourly candle series) plus 5 for insights (4 trade feeds, token info) on the public API; with the Analyst key insights cost up to 32 trade-range pages plus top traders and the holder chart, and `/api/exit-plan` adds two Jupiter quotes. Upstream failures, including 429, are cached for 45 seconds, or for the upstream `Retry-After` up to five minutes, so a failing provider is not retried on every page load. If a refresh fails, the app can display an explicitly dated, previously verified market snapshot for up to 48 hours.
 
 On-chain data by CoinGecko API or its public GeckoTerminal API, as identified in the app. [Attribution guide](https://brand.coingecko.com/resources/attribution-guide)
 
 ## How Solana is used
 
 The analysis uses actual swaps indexed by Solana mainnet pool account and checks each side by its SPL mint. Every pool links to its on-chain market record. The optional [Jupiter Swap V2 quote](https://developers.jup.ag/docs/swap/order-and-execute) uses those SPL mint addresses and the integer input amount. It requests an estimate without a connected taker wallet.
+
+- **Wallet execution report.** `GET /api/execution-report?wallet=<address>&mint=<optional>&days=30` (MCP `wallet_execution_report`) reads the wallet's sells on Solana, prices each against the close of the same minute in the pool it filled in, and totals the hidden cost (`slippagePct = (ref − fill) / ref × 100`, `hiddenCostUsd = max(0, slippage × fillUsd)`). For tokens with three or more sells it quotes an Exit Window ladder of four slices at today's Jupiter prices for comparison. Coverage states how many trades were read and scored.
+- **Blink.** `GET /actions.json` and `GET /actions/exit?mint=&usd=` publish a Solana Action that sells one Exit Window slice for USDC. The slice defaults to the 1-hour largest-pool-outage P10 and is capped at four times that slice and $50,000. `POST /actions/exit` with `{ "account": "<pubkey>" }` converts the USD amount to token base units with the token's decimals and current mark, asks Jupiter for an order with `taker=<account>`, and returns the unsigned `transaction` for the wallet to sign. Exit Window never holds keys or submits transactions, and refuses markets that carry a `block` warning. Responses carry the Solana Actions CORS and `X-Action-Version` / `X-Blockchain-Ids` headers.
+- **Exit plan for bots.** `POST /api/exit-plan` (`GET` with `mint`, `size`, `maxLossPct`; MCP `plan_exit`) composes the capacity decision, the slice ladder with Jupiter quotes, the insights above, the impact coefficient, the UTC timing profile, the stampede level and the Exit Score into one response with `verdict`, `confidence`, `blockers` and Blink links. Exit Watch webhooks (`webhookUrl` on `POST /api/watches`, signed-in owners only) post HMAC-SHA256-signed JSON when the verdict, Exit Score band or stampede level changes or the P10 falls more than 25%, with three attempts (0 s, 30 s, 5 min). Contract: `docs/api-contract-v2.md`.
 
 ## Method
 
@@ -100,6 +111,7 @@ Recorded volume includes both trade directions and supplies a scheduling budget.
 - **Sell-side participation hint.** The P10 budget counts both directions. The hint converts the chosen participation rate into its share of sell-side flow: each 1% of two-way volume equals `1 / sellShare` percent of observed sells. It explains the headline rather than changing the P10 formula.
 - **Token card.** GeckoTerminal trust score, holder count, top-10 holder share, and whether the mint and freeze authorities are still active.
 - **Concentration.** Each tracked pool's share of 28-day volume over commonly observed hours, the largest share, and the Herfindahl index of those shares.
+- **Top traders, holder trend, impact and stampede** (Analyst key). All-time top traders with `sellDominance` and `botLike`, the 7-day holder trend, the realized impact coefficient and the stampede level, as specified in `docs/api-contract-v2.md` and derived in `docs/methodology.md`. Without the key these groups are `null` with a reason naming the Analyst key.
 
 Warnings are rule-based and each one states its consequence for an exit.
 
@@ -111,7 +123,10 @@ Warnings are rule-based and each one states its consequence for an exit.
 | `sell_share_high` | warn | Sells exceed 60% of observed volume in the covered window. |
 | `top10_holders_high` | warn | The top 10 holders control more than 50% of supply. |
 | `single_pool_dominant` | warn | The largest tracked pool carried more than 70% of 28-day volume. |
-| `flow_window_short` | info | The trade feeds cover less than 24 hours. |
+| `SELL_DOMINANCE_HIGH` | warn | One wallet made more than 40% of the sells among the token's all-time top traders. |
+| `HOLDERS_FALLING` | warn | Holders fell 5% or more over 7 days. |
+| `FLOW_COVERAGE_PARTIAL` | info | The 24-hour trade window is not fully covered; `flow24h.coverage.note` states the real window. |
+| `flow_window_short` | info | The public trade feed covers less than 24 hours. |
 | `feed_partial` | info | Some tracked pool feeds were unavailable. |
 | `feed_unavailable` | info | No trade feed or no market data was available. |
 

@@ -138,7 +138,7 @@ test('block warnings, thin capacity and missing sources turn into blocked or tig
   assert.match(tight.confidence.reasons.join(' '), /Jupiter is rate limited/);
   assert.equal(tight.reasons.ladder, 'Jupiter is rate limited.');
   assert.equal(tight.reasons.flow24h, 'Feeds down.');
-  assert.match(tight.reasons.impact, /impact/i);
+  assert.equal(tight.reasons.impact, 'No feed.');
   assert.match(tight.reasons.stampede, /unavailable/);
   assert.equal(tight.exitScore.contributions.find(item => item.factor === 'impact').points, 0);
 

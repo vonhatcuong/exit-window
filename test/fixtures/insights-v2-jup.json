@@ -1,0 +1,614 @@
+{
+  "capturedAt": "2026-12-04T01:52:02.824Z",
+  "provider": "CoinGecko API · Pro",
+  "attribution": {
+    "text": "Data by CoinGecko",
+    "url": "https://www.coingecko.com/en/api"
+  },
+  "flow24h": {
+    "buyUsd": 186632.94024330413,
+    "sellUsd": 189589.76682198112,
+    "sellShare": 0.5039296226984034,
+    "trades": 4672,
+    "anomalousExcluded": 0,
+    "windowStart": "2026-12-04T00:05:53.000Z",
+    "windowEnd": "2026-12-04T01:52:02.824Z",
+    "coverage": {
+      "requested": "24h",
+      "complete": false,
+      "tradesFetched": 4672,
+      "pools": 4,
+      "note": "Fetched the last 4,672 trades, covering 00:05–01:52 UTC."
+    },
+    "buckets": [
+      {
+        "hourStart": "2026-12-03T02:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T03:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T04:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T05:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T06:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T07:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T08:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T09:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T10:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T11:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T12:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T13:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T14:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T15:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T16:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T17:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T18:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T19:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T20:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T21:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T22:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-03T23:00:00.000Z",
+        "buyUsd": 0,
+        "sellUsd": 0,
+        "trades": 0
+      },
+      {
+        "hourStart": "2026-12-04T00:00:00.000Z",
+        "buyUsd": 118942.36385564446,
+        "sellUsd": 133401.68117725194,
+        "trades": 2844
+      },
+      {
+        "hourStart": "2026-12-04T01:00:00.000Z",
+        "buyUsd": 67690.57638765957,
+        "sellUsd": 56188.085644729406,
+        "trades": 1828
+      }
+    ]
+  },
+  "largeSells": [
+    {
+      "usd": 39092.395702599,
+      "at": "2026-12-04T00:59:18.000Z",
+      "tx": "2bXX17u1nFViB8xTABVTUdJwMd2JZen7cwgzKdEKyXRBEzdzdqdqXoCgKHtV1YmzbtGJREE7x3mK4N6SBh6zgy7A",
+      "pool": "Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW",
+      "dex": "ZeroFi",
+      "trader": "EYnzxBr42eQG9uPn2bqa18mFU5ViWeXRxjtfFboYFGNL"
+    },
+    {
+      "usd": 36841.9942634991,
+      "at": "2026-12-04T00:39:12.000Z",
+      "tx": "3WNtZFiZuM6gtBbf9EyHQbNowvKy4oj16KbJrQ1nnPS3Mcs9TkrEqiYwrgELzSaUtY29BsuXi5JvXNhsAHoKgHZN",
+      "pool": "Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW",
+      "dex": "ZeroFi",
+      "trader": "E4KNYA8VJrE5fYc5WmFPiH4NL8FrxYGFWfqoJ1RBV3jn"
+    },
+    {
+      "usd": 27108.759981994,
+      "at": "2026-12-04T00:10:26.000Z",
+      "tx": "5snVhKyjgY5SngSjM2CkoLaJSwq5NUX5YsgNy7Uh51P5zRqYDZ6Y52zpw5QezhcfTBDw5FcA9Wv7DEFW2QcbWBpj",
+      "pool": "Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW",
+      "dex": "ZeroFi",
+      "trader": "DXd5WAtzRECvGE8nGxkKJmgriaFtt1UfDr5GUkL6Sv1o"
+    },
+    {
+      "usd": 9535.8007017881,
+      "at": "2026-12-04T01:37:31.000Z",
+      "tx": "37znYXVefz92A5gF63BrNAEqwPYjoVECgRhT5cT7H2Y7w9WzZqgbdxgTW85NMYTeHxKKReGyoUvhaGpytDYHZXNm",
+      "pool": "Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW",
+      "dex": "ZeroFi",
+      "trader": "2hLxcyi8AfeuXsQRG3NQrTymLP9m8kyzr4qUFeG3tt8P"
+    },
+    {
+      "usd": 9535.8007017881,
+      "at": "2026-12-04T01:37:31.000Z",
+      "tx": "37znYXVefz92A5gF63BrNAEqwPYjoVECgRhT5cT7H2Y7w9WzZqgbdxgTW85NMYTeHxKKReGyoUvhaGpytDYHZXNm",
+      "pool": "Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW",
+      "dex": "ZeroFi",
+      "trader": "2hLxcyi8AfeuXsQRG3NQrTymLP9m8kyzr4qUFeG3tt8P"
+    }
+  ],
+  "topTraders": {
+    "scope": "all-time",
+    "items": [
+      {
+        "address": "BTRmtKFCu7QSVNHQJiHbn5xVurtPJv6zuDZZmQAYCivf",
+        "realizedPnlUsd": 183134958.39333487,
+        "unrealizedPnlUsd": 0,
+        "buyCount": 132977,
+        "sellCount": 374148,
+        "buyUsd": 91862429.24374174,
+        "sellUsd": 274997387.6370766,
+        "avgBuyPriceUsd": 1.1012003328094893,
+        "avgSellPriceUsd": 1.0338550775098196,
+        "explorerUrl": "https://solscan.io/account/BTRmtKFCu7QSVNHQJiHbn5xVurtPJv6zuDZZmQAYCivf",
+        "botLike": true
+      },
+      {
+        "address": "AmTRLjX9T8KktBBnw1F78DyDb17fr6L8BNpEgCPGs5eM",
+        "realizedPnlUsd": 61149785.71019343,
+        "unrealizedPnlUsd": 0,
+        "buyCount": 40842,
+        "sellCount": 81459,
+        "buyUsd": 28109900.02446249,
+        "sellUsd": 89259685.73465593,
+        "avgBuyPriceUsd": 0.9570034257538129,
+        "avgSellPriceUsd": 0.9386051179429278,
+        "explorerUrl": "https://solscan.io/account/AmTRLjX9T8KktBBnw1F78DyDb17fr6L8BNpEgCPGs5eM",
+        "botLike": true
+      },
+      {
+        "address": "5BMVZjXKnPonffYUjHBeTnG947y8ohwLYK7Wss8MjpWs",
+        "realizedPnlUsd": 47435060.97418692,
+        "unrealizedPnlUsd": 0,
+        "buyCount": 10053,
+        "sellCount": 39004,
+        "buyUsd": 15793800.32043489,
+        "sellUsd": 63228861.29462181,
+        "avgBuyPriceUsd": 1.076189578963714,
+        "avgSellPriceUsd": 1.0603921104210186,
+        "explorerUrl": "https://solscan.io/account/5BMVZjXKnPonffYUjHBeTnG947y8ohwLYK7Wss8MjpWs",
+        "botLike": true
+      },
+      {
+        "address": "4GQeEya6ZTwvXre4Br6ZfDyfe2WQMkcDz2QbkJZazVqS",
+        "realizedPnlUsd": 37131552.45094935,
+        "unrealizedPnlUsd": 0,
+        "buyCount": 12634,
+        "sellCount": 69677,
+        "buyUsd": 10117941.607019266,
+        "sellUsd": 47249494.05796862,
+        "avgBuyPriceUsd": 0.5271069742467225,
+        "avgSellPriceUsd": 0.4035852532688942,
+        "explorerUrl": "https://solscan.io/account/4GQeEya6ZTwvXre4Br6ZfDyfe2WQMkcDz2QbkJZazVqS",
+        "botLike": true
+      },
+      {
+        "address": "3LkGTjNsF2zWc2ddBPHYyEJJZKqbdHJDgfjztxnjwL5R",
+        "realizedPnlUsd": 35691698.18274313,
+        "unrealizedPnlUsd": 0,
+        "buyCount": 15170,
+        "sellCount": 44413,
+        "buyUsd": 10225736.1503064,
+        "sellUsd": 45917434.333049536,
+        "avgBuyPriceUsd": 0.9871522893949899,
+        "avgSellPriceUsd": 1.0031439824487185,
+        "explorerUrl": "https://solscan.io/account/3LkGTjNsF2zWc2ddBPHYyEJJZKqbdHJDgfjztxnjwL5R",
+        "botLike": true
+      },
+      {
+        "address": "Hq8MmCBFavX2GooSCk9XFp4Whue3wmC3jaZqk1zDgSXx",
+        "realizedPnlUsd": 30586161.078456227,
+        "unrealizedPnlUsd": 0,
+        "buyCount": 50187,
+        "sellCount": 56644,
+        "buyUsd": 35710762.40252735,
+        "sellUsd": 66296923.48098357,
+        "avgBuyPriceUsd": 0.8322393044384158,
+        "avgSellPriceUsd": 0.8810905151970968,
+        "explorerUrl": "https://solscan.io/account/Hq8MmCBFavX2GooSCk9XFp4Whue3wmC3jaZqk1zDgSXx",
+        "botLike": true
+      },
+      {
+        "address": "DkaA821Ptwfskum5Q3XfeES5TYcstaz4jqbyfwE5g3nS",
+        "realizedPnlUsd": 30240586.196213093,
+        "unrealizedPnlUsd": 0,
+        "buyCount": 136663,
+        "sellCount": 168500,
+        "buyUsd": 81065241.85414211,
+        "sellUsd": 111305828.05035521,
+        "avgBuyPriceUsd": 0.6247732067776284,
+        "avgSellPriceUsd": 0.7704430554361493,
+        "explorerUrl": "https://solscan.io/account/DkaA821Ptwfskum5Q3XfeES5TYcstaz4jqbyfwE5g3nS",
+        "botLike": true
+      },
+      {
+        "address": "BEmUSjqs7mpgaSXw6QdrePfTsD8aQHbdtnqUxa63La6E",
+        "realizedPnlUsd": 28741358.166355763,
+        "unrealizedPnlUsd": 0,
+        "buyCount": 661195,
+        "sellCount": 788352,
+        "buyUsd": 75196434.89335394,
+        "sellUsd": 103937793.0597097,
+        "avgBuyPriceUsd": 0.9024253949010206,
+        "avgSellPriceUsd": 0.8518162331155205,
+        "explorerUrl": "https://solscan.io/account/BEmUSjqs7mpgaSXw6QdrePfTsD8aQHbdtnqUxa63La6E",
+        "botLike": true
+      },
+      {
+        "address": "1MzeQWk2QHC4o61BMNw1nfMyRfSoRed5C2hq9fGaShX",
+        "realizedPnlUsd": 26815505.02864363,
+        "unrealizedPnlUsd": 0,
+        "buyCount": 17537,
+        "sellCount": 58391,
+        "buyUsd": 11262054.303541547,
+        "sellUsd": 38077559.33218518,
+        "avgBuyPriceUsd": 1.0449790459329904,
+        "avgSellPriceUsd": 0.9944395115221702,
+        "explorerUrl": "https://solscan.io/account/1MzeQWk2QHC4o61BMNw1nfMyRfSoRed5C2hq9fGaShX",
+        "botLike": true
+      },
+      {
+        "address": "7rhxnLV8C77o6d8oz26AgK8x8m5ePsdeRawjqvojbjnQ",
+        "realizedPnlUsd": 20033345.707388446,
+        "unrealizedPnlUsd": -29133584.921161547,
+        "buyCount": 271474,
+        "sellCount": 208793,
+        "buyUsd": 345734726.766946,
+        "sellUsd": 322003472.42696303,
+        "avgBuyPriceUsd": 0.7151336810555663,
+        "avgSellPriceUsd": 0.7625771828854271,
+        "explorerUrl": "https://solscan.io/account/7rhxnLV8C77o6d8oz26AgK8x8m5ePsdeRawjqvojbjnQ",
+        "botLike": true
+      }
+    ],
+    "sellDominance": {
+      "top1": 0.27704598975014333,
+      "top3": 0.6094143208340972
+    }
+  },
+  "holdersTrend": {
+    "days": 7,
+    "current": 825264,
+    "start": 827494,
+    "change": -2230,
+    "changePct": -0.3,
+    "direction": "flat",
+    "points": [
+      [
+        "2026-11-27T02:27:53.649Z",
+        827494
+      ],
+      [
+        "2026-11-27T08:00:50.646Z",
+        827512
+      ],
+      [
+        "2026-11-28T01:45:23.999Z",
+        827569
+      ],
+      [
+        "2026-11-29T15:18:16.449Z",
+        827662
+      ],
+      [
+        "2026-11-29T23:07:59.900Z",
+        827622
+      ],
+      [
+        "2026-11-30T09:01:02.782Z",
+        827632
+      ],
+      [
+        "2026-12-01T00:43:48.372Z",
+        827221
+      ],
+      [
+        "2026-12-01T08:50:32.933Z",
+        825237
+      ],
+      [
+        "2026-12-01T10:20:27.270Z",
+        825233
+      ],
+      [
+        "2026-12-01T11:44:07.476Z",
+        825212
+      ],
+      [
+        "2026-12-01T13:25:26.844Z",
+        825212
+      ],
+      [
+        "2026-12-01T14:57:59.303Z",
+        825182
+      ],
+      [
+        "2026-12-01T16:33:03.808Z",
+        825181
+      ],
+      [
+        "2026-12-01T18:28:51.114Z",
+        825164
+      ],
+      [
+        "2026-12-01T19:50:13.412Z",
+        825164
+      ],
+      [
+        "2026-12-01T21:32:23.215Z",
+        825169
+      ],
+      [
+        "2026-12-01T23:03:56.064Z",
+        825177
+      ],
+      [
+        "2026-12-02T00:37:36.911Z",
+        825187
+      ],
+      [
+        "2026-12-02T02:28:16.837Z",
+        825193
+      ],
+      [
+        "2026-12-02T03:59:53.710Z",
+        825204
+      ],
+      [
+        "2026-12-02T05:28:48.037Z",
+        825202
+      ],
+      [
+        "2026-12-02T07:07:13.609Z",
+        825188
+      ],
+      [
+        "2026-12-02T08:29:05.369Z",
+        825179
+      ],
+      [
+        "2026-12-02T09:51:17.063Z",
+        825167
+      ],
+      [
+        "2026-12-02T11:36:51.228Z",
+        825170
+      ],
+      [
+        "2026-12-02T12:55:56.074Z",
+        825188
+      ],
+      [
+        "2026-12-02T14:31:13.918Z",
+        825169
+      ],
+      [
+        "2026-12-02T15:57:13.509Z",
+        825155
+      ],
+      [
+        "2026-12-02T17:26:45.334Z",
+        825157
+      ],
+      [
+        "2026-12-02T19:11:15.236Z",
+        825180
+      ],
+      [
+        "2026-12-02T20:35:33.972Z",
+        825193
+      ],
+      [
+        "2026-12-02T22:13:37.768Z",
+        825231
+      ],
+      [
+        "2026-12-03T00:08:55.962Z",
+        825228
+      ],
+      [
+        "2026-12-03T01:43:40.735Z",
+        825263
+      ],
+      [
+        "2026-12-03T03:07:08.536Z",
+        825279
+      ],
+      [
+        "2026-12-03T04:48:57.780Z",
+        825272
+      ],
+      [
+        "2026-12-03T06:16:55.167Z",
+        825279
+      ],
+      [
+        "2026-12-03T08:04:44.529Z",
+        825272
+      ],
+      [
+        "2026-12-03T09:24:23.437Z",
+        825261
+      ],
+      [
+        "2026-12-03T10:41:15.755Z",
+        825240
+      ],
+      [
+        "2026-12-03T12:21:35.051Z",
+        825214
+      ],
+      [
+        "2026-12-03T13:45:17.208Z",
+        825247
+      ],
+      [
+        "2026-12-03T15:11:07.992Z",
+        825267
+      ],
+      [
+        "2026-12-03T16:55:18.741Z",
+        825263
+      ],
+      [
+        "2026-12-03T18:15:58.055Z",
+        825256
+      ],
+      [
+        "2026-12-03T19:51:28.734Z",
+        825240
+      ],
+      [
+        "2026-12-03T21:14:27.456Z",
+        825254
+      ],
+      [
+        "2026-12-03T22:34:00.158Z",
+        825229
+      ],
+      [
+        "2026-12-04T00:13:56.268Z",
+        825254
+      ],
+      [
+        "2026-12-04T01:36:56.808Z",
+        825264
+      ]
+    ]
+  },
+  "impact": {
+    "lambdaPctPerKUsd": 0.009465,
+    "r2": 0.0492,
+    "sampleMinutes": 109,
+    "method": "minute-regression-v1",
+    "capacityForBudgetUsd": null,
+    "curve": [
+      {
+        "sellUsd": 1000,
+        "expectedImpactPct": 0.0095
+      },
+      {
+        "sellUsd": 5000,
+        "expectedImpactPct": 0.0473
+      },
+      {
+        "sellUsd": 25000,
+        "expectedImpactPct": 0.2366
+      }
+    ],
+    "quoteGapPct": null
+  },
+  "stampede": null,
+  "token": {
+    "gtScore": 89.6103896103896,
+    "holders": 825254,
+    "mintAuthority": false,
+    "freezeAuthority": false,
+    "top10HolderPct": 64.6451
+  },
+  "concentration": {
+    "largestPoolShare": 0.666700220567739,
+    "hhi": 0.5042354049160892
+  },
+  "sellSideParticipationHint": {
+    "value": 1.98,
+    "text": "Sells were 50% of observed volume, so each 1% participation in two-way volume is about 2.0% of sell-side flow. The P10 budget still counts both directions."
+  },
+  "warnings": [
+    {
+      "code": "FLOW_COVERAGE_PARTIAL",
+      "severity": "info",
+      "text": "Fetched the last 4,672 trades, covering 00:05–01:52 UTC. Flow figures describe that window, not a full day."
+    },
+    {
+      "code": "top10_holders_high",
+      "severity": "warn",
+      "text": "The top 10 holders control 65% of supply, so one holder can absorb the liquidity your exit needs."
+    }
+  ],
+  "reasons": {
+    "stampede": "Stampede needs 3 hourly buckets with at least 5 trades; 1 were available."
+  }
+}

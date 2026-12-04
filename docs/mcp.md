@@ -47,7 +47,28 @@ codex mcp add exit-window-http --url https://your-app.example/mcp --bearer-token
 | `size_exit_position` | `token`, `participationPct`, `horizonHours`, `lossBudgetUsd`, `costBps`, optional `positionUsd` | Baseline and outage position limits, size estimate using volume alone, observed pass rates for the proposed size, and a summary of the P10 outage replay. |
 | `quote_exit_route` | `token`, `positionUsd` | Immediate Jupiter estimate in USDC, input units, route venues, and quote timestamp. |
 | `quote_exit_ladder` | `token`, `positionUsd` | Jupiter estimates at a smaller reference size, the target size, and a larger sampled size. Each row includes the quote or its failure, timestamp, route, and price-per-token gap to the reference. |
+| `plan_exit` | `token`, `positionUsd`, optional `maxLossPct` (0.5–20, default 3) | One call for a bot: `verdict` (`fits`, `tight`, `blocked`) with text, `capacity` (now, 24-hour P10 with and without the largest pool, the 1-hour P10 pair, loss budget), a Jupiter slice `ladder`, the full `insights` object, `impact` (realized coefficient, curve, capacity for the loss budget, gap to the quote), `timing` (capacity by UTC hour, best windows, worst hours, next best start), `stampede`, `exitScore` (0–100, band, per-factor contributions, Live Proof calibration), `blockers`, `confidence` and Blink / dial.to / watch links. |
+| `wallet_execution_report` | `wallet`, optional `token`, optional `days` (1–90, default 30) | The wallet's sells on Solana priced against the same-minute pool close: per-trade slippage and hidden cost, totals with the worst fill, per-token groups, a four-slice ladder comparison at today's Jupiter quotes, and honest coverage. Needs the Analyst key on the server. |
 | `token_exit_insights` | `token` | Recent buy and sell flow with the exact covered window, the five largest recent sells, token authorities and holder concentration, pool volume concentration, a sell-side participation hint, and rule-based warnings with `info`, `warn` or `block` severity. Groups that a source cannot supply are `null` with a reason. |
+
+Start with `plan_exit`; the other tools break its parts out. Formulas and weights are in `docs/methodology.md`; the response shape is `docs/api-contract-v2.md`. Example:
+
+```json
+{
+  "token": "JUP",
+  "positionUsd": 5000,
+  "maxLossPct": 3
+}
+```
+
+To review a wallet's past exits:
+
+```json
+{
+  "wallet": "HJET2UTj71Maj2vW2hPr5DSD3hXLeEFXrHUTJ92Ukrv5",
+  "days": 7
+}
+```
 
 Use a preset symbol or an SPL mint. Position size accepts $100 to $10 million. Participation accepts 1 to 20 percent. The tested horizons are 1, 6, 24 and 72 hours.
 

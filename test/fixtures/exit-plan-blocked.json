@@ -1,0 +1,980 @@
+{
+  "asOf": "2026-12-04T01:52:13.638Z",
+  "provider": "CoinGecko API · Pro",
+  "attribution": {
+    "text": "Data by CoinGecko",
+    "url": "https://www.coingecko.com/en/api"
+  },
+  "mint": "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe",
+  "token": {
+    "symbol": "ANT",
+    "name": "Anthropic - Backpack Securities",
+    "image": null
+  },
+  "sizeUsd": 5000,
+  "maxLossPct": 3,
+  "verdict": "blocked",
+  "verdictText": "Blocked: The mint authority is still active, so supply can be inflated while you exit.",
+  "capacity": {
+    "nowUsd": 27955.35,
+    "p10Usd": 0,
+    "p10OutageUsd": 0,
+    "horizonHours": 24,
+    "hourlyP10Usd": 0,
+    "hourlyP10OutageUsd": 0,
+    "windowDays": 28,
+    "participationShare": 0.05,
+    "lossBudgetUsd": 150
+  },
+  "ladder": {
+    "source": "Jupiter Swap V2",
+    "slices": [
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      },
+      {
+        "sizeUsd": 250,
+        "outUsd": 250.55,
+        "priceImpactPct": -0.22,
+        "gapBps": 0
+      }
+    ],
+    "totalOutUsd": 5011,
+    "avgImpactPct": -0.22,
+    "recommendedSliceUsd": 250,
+    "quotedAt": "2026-12-04T01:52:23.689Z"
+  },
+  "insights": {
+    "capturedAt": "2026-12-04T01:52:13.638Z",
+    "provider": "CoinGecko API · Pro",
+    "attribution": {
+      "text": "Data by CoinGecko",
+      "url": "https://www.coingecko.com/en/api"
+    },
+    "flow24h": {
+      "buyUsd": 577334.9851585309,
+      "sellUsd": 598319.9967855329,
+      "sellShare": 0.5089248172079794,
+      "trades": 2723,
+      "anomalousExcluded": 0,
+      "windowStart": "2026-12-04T01:18:26.000Z",
+      "windowEnd": "2026-12-04T01:52:13.638Z",
+      "coverage": {
+        "requested": "24h",
+        "complete": false,
+        "tradesFetched": 2723,
+        "pools": 4,
+        "note": "Fetched the last 2,723 trades, covering 01:18–01:52 UTC."
+      },
+      "buckets": [
+        {
+          "hourStart": "2026-12-03T02:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T03:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T04:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T05:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T06:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T07:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T08:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T09:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T10:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T11:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T12:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T13:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T14:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T15:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T16:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T17:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T18:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T19:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T20:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T21:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T22:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-03T23:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-04T00:00:00.000Z",
+          "buyUsd": 0,
+          "sellUsd": 0,
+          "trades": 0
+        },
+        {
+          "hourStart": "2026-12-04T01:00:00.000Z",
+          "buyUsd": 577334.9851585309,
+          "sellUsd": 598319.9967855329,
+          "trades": 2723
+        }
+      ]
+    },
+    "largeSells": [
+      {
+        "usd": 6571.264597460269,
+        "at": "2026-12-04T01:28:06.000Z",
+        "tx": "5f7HaZwUXSELZMFc9xTAi2eTW9tX8fRu4VmByoEBV3NyE6SZv94tfXny3WJFd7Bug7pfLvsZHjgfPPRWTQHC2zG6",
+        "pool": "FJs4LN9SpSUW5gdePMbBitncsLfh7ZvE7r4XaVUQ7LXt",
+        "dex": "Meteora",
+        "trader": "CJLfxQxrbsExRwWKv7GPZ3g8h1wTDHDoY47xSt7NJzHY"
+      },
+      {
+        "usd": 6515.468929864902,
+        "at": "2026-12-04T01:19:36.000Z",
+        "tx": "2XkNV6qJLVq4y4rd19NS7wBcAixpaFk9GYmtW2EFK1xgnLLzDb1K846QxLqZmGx9k3vaVKMkh1BQkVQxEAkoHzqk",
+        "pool": "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
+        "dex": "Raydium CLMM",
+        "trader": "HCZfdVF4Z3AUU1tJSqW6uwBmX5ruGGT1bKAY4uHh3QcY"
+      },
+      {
+        "usd": 5288.654513337348,
+        "at": "2026-12-04T01:39:24.000Z",
+        "tx": "2tK6H6kZQwaFLDVo3wH9wj2717HiBruakYimWErP8b6SDcEyWjerR2h5aYpQJr3iCSK3uyuAuMXRJfaWVxB4cPrk",
+        "pool": "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
+        "dex": "Raydium CLMM",
+        "trader": "HCZfdVF4Z3AUU1tJSqW6uwBmX5ruGGT1bKAY4uHh3QcY"
+      },
+      {
+        "usd": 4491.9898115377155,
+        "at": "2026-12-04T01:19:14.000Z",
+        "tx": "AuqbiY4bduaxnjEHJ4juUD4aX77q1thUERtaBP7RjBHasDrzDNNtueNENygfVjLH9JZPTvUagqtU3Do6Vsog16m",
+        "pool": "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
+        "dex": "Raydium CLMM",
+        "trader": "HYe4vSaEGqQKnDrxWDrk3o5H2gznv7qtij5G6NNG8WHd"
+      },
+      {
+        "usd": 4323.259884618142,
+        "at": "2026-12-04T01:21:32.000Z",
+        "tx": "34NWJdTdgs8atfGhdrNHMEeBV83q2xoYxssBDRpxvUqtRH7ShRLXEDWS57oEvyzbRXTK1gMojwDaaNatgH7GH2vz",
+        "pool": "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
+        "dex": "Raydium CLMM",
+        "trader": "HCZfdVF4Z3AUU1tJSqW6uwBmX5ruGGT1bKAY4uHh3QcY"
+      }
+    ],
+    "topTraders": {
+      "scope": "all-time",
+      "items": [
+        {
+          "address": "BJ5Ru4ouroWjXStKVaERihwpboUkzwtXvH9HgHJrH5pf",
+          "realizedPnlUsd": 3452582.2568865716,
+          "unrealizedPnlUsd": 0,
+          "buyCount": 241,
+          "sellCount": 5879,
+          "buyUsd": 89325.85735274044,
+          "sellUsd": 3541908.1142393122,
+          "avgBuyPriceUsd": 107.25462948861787,
+          "avgSellPriceUsd": 88.55391041647371,
+          "explorerUrl": "https://solscan.io/account/BJ5Ru4ouroWjXStKVaERihwpboUkzwtXvH9HgHJrH5pf",
+          "botLike": false
+        },
+        {
+          "address": "HCZfdVF4Z3AUU1tJSqW6uwBmX5ruGGT1bKAY4uHh3QcY",
+          "realizedPnlUsd": 1870326.6694204833,
+          "unrealizedPnlUsd": 0,
+          "buyCount": 11564,
+          "sellCount": 15399,
+          "buyUsd": 10858612.929034473,
+          "sellUsd": 12728939.598454958,
+          "avgBuyPriceUsd": 101.41694545428403,
+          "avgSellPriceUsd": 101.71540109129555,
+          "explorerUrl": "https://solscan.io/account/HCZfdVF4Z3AUU1tJSqW6uwBmX5ruGGT1bKAY4uHh3QcY",
+          "botLike": true
+        },
+        {
+          "address": "4aWgCnEDx7YnriGShBxSRRNjy6RN8wZrMQGHgzA8sH4M",
+          "realizedPnlUsd": 1403223.1436449124,
+          "unrealizedPnlUsd": 0,
+          "buyCount": 2415,
+          "sellCount": 5622,
+          "buyUsd": 649950.0686603539,
+          "sellUsd": 2053173.2123052664,
+          "avgBuyPriceUsd": 94.27214842506274,
+          "avgSellPriceUsd": 87.61545959754908,
+          "explorerUrl": "https://solscan.io/account/4aWgCnEDx7YnriGShBxSRRNjy6RN8wZrMQGHgzA8sH4M",
+          "botLike": false
+        },
+        {
+          "address": "8StkTM9BXnsWwWcbihCL8pUn9xBePvjQfXHqTkNjuyGD",
+          "realizedPnlUsd": 1196544.9418389858,
+          "unrealizedPnlUsd": 0,
+          "buyCount": 2838,
+          "sellCount": 7801,
+          "buyUsd": 826611.5967325238,
+          "sellUsd": 2023156.5385715095,
+          "avgBuyPriceUsd": 91.47030379007288,
+          "avgSellPriceUsd": 94.87335515024495,
+          "explorerUrl": "https://solscan.io/account/8StkTM9BXnsWwWcbihCL8pUn9xBePvjQfXHqTkNjuyGD",
+          "botLike": true
+        },
+        {
+          "address": "HTE2Wriii7AWJpBcUiEmBHndotMMQdtqpHJ1LHwetXT1",
+          "realizedPnlUsd": 863000.0239507935,
+          "unrealizedPnlUsd": 0,
+          "buyCount": 3973,
+          "sellCount": 4930,
+          "buyUsd": 1531745.5996982832,
+          "sellUsd": 2394745.6236490766,
+          "avgBuyPriceUsd": 93.25887233717035,
+          "avgSellPriceUsd": 88.30137122881489,
+          "explorerUrl": "https://solscan.io/account/HTE2Wriii7AWJpBcUiEmBHndotMMQdtqpHJ1LHwetXT1",
+          "botLike": true
+        },
+        {
+          "address": "9FMUjZHCJEeoz1Au9RB7RsgCEeaDfQ164TToKfixCSHi",
+          "realizedPnlUsd": 730056.1253983262,
+          "unrealizedPnlUsd": 0,
+          "buyCount": 11987,
+          "sellCount": 14543,
+          "buyUsd": 3682927.5714958347,
+          "sellUsd": 4412983.6968941605,
+          "avgBuyPriceUsd": 89.46504910348351,
+          "avgSellPriceUsd": 89.69075856292727,
+          "explorerUrl": "https://solscan.io/account/9FMUjZHCJEeoz1Au9RB7RsgCEeaDfQ164TToKfixCSHi",
+          "botLike": true
+        },
+        {
+          "address": "679TYW8bafZJfXVWHtw3BnpWvY7PfDutW59CkviU2543",
+          "realizedPnlUsd": 518992.2464612581,
+          "unrealizedPnlUsd": 0,
+          "buyCount": 5,
+          "sellCount": 24,
+          "buyUsd": 83472.0945211086,
+          "sellUsd": 602464.3409823667,
+          "avgBuyPriceUsd": 97.66407564393812,
+          "avgSellPriceUsd": 94.92366125804011,
+          "explorerUrl": "https://solscan.io/account/679TYW8bafZJfXVWHtw3BnpWvY7PfDutW59CkviU2543",
+          "botLike": false
+        },
+        {
+          "address": "BGDVVqgbEX5E1xnk7rQCBz7Kewra3AuYinsckZSRANUY",
+          "realizedPnlUsd": 444107.4641113837,
+          "unrealizedPnlUsd": 0,
+          "buyCount": 155,
+          "sellCount": 789,
+          "buyUsd": 85876.8209746513,
+          "sellUsd": 529984.285086035,
+          "avgBuyPriceUsd": 90.47406946169018,
+          "avgSellPriceUsd": 91.43412549038155,
+          "explorerUrl": "https://solscan.io/account/BGDVVqgbEX5E1xnk7rQCBz7Kewra3AuYinsckZSRANUY",
+          "botLike": false
+        },
+        {
+          "address": "CJLfxQxrbsExRwWKv7GPZ3g8h1wTDHDoY47xSt7NJzHY",
+          "realizedPnlUsd": 384183.9125584688,
+          "unrealizedPnlUsd": 1460249.198665034,
+          "buyCount": 13115,
+          "sellCount": 3139,
+          "buyUsd": 10527902.273740375,
+          "sellUsd": 3679514.049612678,
+          "avgBuyPriceUsd": 103.18124109664384,
+          "avgSellPriceUsd": 115.2105587244622,
+          "explorerUrl": "https://solscan.io/account/CJLfxQxrbsExRwWKv7GPZ3g8h1wTDHDoY47xSt7NJzHY",
+          "botLike": true
+        },
+        {
+          "address": "HVyzfES78ewe2VQxxqCNZVR5RkMmXVfiuDbUAd2pWFPx",
+          "realizedPnlUsd": 361156.7840579214,
+          "unrealizedPnlUsd": 0,
+          "buyCount": 0,
+          "sellCount": 80,
+          "buyUsd": 0,
+          "sellUsd": 361156.7840579214,
+          "avgBuyPriceUsd": 0,
+          "avgSellPriceUsd": 106.47656146217047,
+          "explorerUrl": "https://solscan.io/account/HVyzfES78ewe2VQxxqCNZVR5RkMmXVfiuDbUAd2pWFPx",
+          "botLike": false
+        }
+      ],
+      "sellDominance": {
+        "top1": 0.39374317202168146,
+        "top3": 0.6440676949438167
+      }
+    },
+    "holdersTrend": {
+      "days": 7,
+      "current": 24199,
+      "start": 17117,
+      "change": 7082,
+      "changePct": 41.4,
+      "direction": "up",
+      "points": [
+        [
+          "2026-11-27T02:51:20.972Z",
+          17117
+        ],
+        [
+          "2026-11-27T10:24:30.836Z",
+          17185
+        ],
+        [
+          "2026-11-27T15:59:36.498Z",
+          17230
+        ],
+        [
+          "2026-11-28T02:19:35.713Z",
+          17315
+        ],
+        [
+          "2026-11-29T14:58:26.849Z",
+          17917
+        ],
+        [
+          "2026-11-29T18:43:43.503Z",
+          19108
+        ],
+        [
+          "2026-11-30T01:04:39.897Z",
+          19059
+        ],
+        [
+          "2026-11-30T08:38:06.555Z",
+          19059
+        ],
+        [
+          "2026-12-01T01:15:00.434Z",
+          20624
+        ],
+        [
+          "2026-12-01T09:12:17.222Z",
+          20032
+        ],
+        [
+          "2026-12-01T10:33:54.068Z",
+          20024
+        ],
+        [
+          "2026-12-01T12:16:57.162Z",
+          20004
+        ],
+        [
+          "2026-12-01T13:59:07.657Z",
+          20030
+        ],
+        [
+          "2026-12-01T15:45:30.666Z",
+          20030
+        ],
+        [
+          "2026-12-01T17:14:54.986Z",
+          20093
+        ],
+        [
+          "2026-12-01T18:49:05.615Z",
+          20175
+        ],
+        [
+          "2026-12-01T20:27:02.907Z",
+          20169
+        ],
+        [
+          "2026-12-01T21:52:32.646Z",
+          20204
+        ],
+        [
+          "2026-12-01T23:50:45.501Z",
+          20167
+        ],
+        [
+          "2026-12-02T01:36:42.092Z",
+          20134
+        ],
+        [
+          "2026-12-02T03:23:26.782Z",
+          20118
+        ],
+        [
+          "2026-12-02T04:49:53.554Z",
+          20122
+        ],
+        [
+          "2026-12-02T06:35:17.404Z",
+          20114
+        ],
+        [
+          "2026-12-02T08:14:33.502Z",
+          20144
+        ],
+        [
+          "2026-12-02T09:53:12.770Z",
+          20158
+        ],
+        [
+          "2026-12-02T11:20:27.777Z",
+          20178
+        ],
+        [
+          "2026-12-02T13:02:49.859Z",
+          20285
+        ],
+        [
+          "2026-12-02T14:45:20.807Z",
+          20304
+        ],
+        [
+          "2026-12-02T16:23:27.760Z",
+          21421
+        ],
+        [
+          "2026-12-02T17:44:12.538Z",
+          21346
+        ],
+        [
+          "2026-12-02T19:23:32.424Z",
+          21278
+        ],
+        [
+          "2026-12-02T21:08:33.779Z",
+          21374
+        ],
+        [
+          "2026-12-02T22:54:30.175Z",
+          21955
+        ],
+        [
+          "2026-12-03T00:28:49.798Z",
+          22348
+        ],
+        [
+          "2026-12-03T02:10:59.207Z",
+          22306
+        ],
+        [
+          "2026-12-03T03:44:38.737Z",
+          22537
+        ],
+        [
+          "2026-12-03T05:08:31.802Z",
+          23198
+        ],
+        [
+          "2026-12-03T07:01:38.996Z",
+          23678
+        ],
+        [
+          "2026-12-03T08:35:15.226Z",
+          23678
+        ],
+        [
+          "2026-12-03T10:14:21.147Z",
+          23797
+        ],
+        [
+          "2026-12-03T11:34:58.382Z",
+          23797
+        ],
+        [
+          "2026-12-03T13:13:05.902Z",
+          23892
+        ],
+        [
+          "2026-12-03T14:48:53.212Z",
+          23923
+        ],
+        [
+          "2026-12-03T16:26:50.849Z",
+          23925
+        ],
+        [
+          "2026-12-03T17:48:24.876Z",
+          24151
+        ],
+        [
+          "2026-12-03T19:24:57.007Z",
+          24127
+        ],
+        [
+          "2026-12-03T21:00:46.518Z",
+          24137
+        ],
+        [
+          "2026-12-03T22:42:19.612Z",
+          24177
+        ],
+        [
+          "2026-12-04T00:04:55.380Z",
+          24181
+        ],
+        [
+          "2026-12-04T01:43:38.815Z",
+          24199
+        ]
+      ]
+    },
+    "impact": null,
+    "stampede": null,
+    "token": {
+      "gtScore": 76.62337662337663,
+      "holders": 24201,
+      "mintAuthority": true,
+      "freezeAuthority": true,
+      "top10HolderPct": 0
+    },
+    "concentration": {
+      "largestPoolShare": 0.4315627290698721,
+      "hhi": 0.32487743582258327
+    },
+    "sellSideParticipationHint": {
+      "value": 1.96,
+      "text": "Sells were 51% of observed volume, so each 1% participation in two-way volume is about 2.0% of sell-side flow. The P10 budget still counts both directions."
+    },
+    "warnings": [
+      {
+        "code": "FLOW_COVERAGE_PARTIAL",
+        "severity": "info",
+        "text": "Fetched the last 2,723 trades, covering 01:18–01:52 UTC. Flow figures describe that window, not a full day."
+      },
+      {
+        "code": "mint_authority_active",
+        "severity": "block",
+        "text": "The mint authority is still active, so supply can be inflated while you exit."
+      },
+      {
+        "code": "freeze_authority_active",
+        "severity": "block",
+        "text": "The freeze authority is still active, so token accounts can be frozen mid-exit."
+      }
+    ],
+    "reasons": {
+      "impact": "Impact needs at least 60 net-selling minutes with a price print; 42 were available.",
+      "stampede": "Stampede needs 3 hourly buckets with at least 5 trades; 0 were available."
+    }
+  },
+  "impact": null,
+  "timing": {
+    "basis": "28d hourly pool history, UTC hour of day",
+    "profile": [
+      {
+        "hourUtc": 0,
+        "medianCapacityUsd": 521.75,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 1,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 2,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 3,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 4,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 5,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 6,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 7,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 8,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 9,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 10,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 11,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 12,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 13,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 14,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 15,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 16,
+        "medianCapacityUsd": 0,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 17,
+        "medianCapacityUsd": 1158.75,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 18,
+        "medianCapacityUsd": 234.78,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 19,
+        "medianCapacityUsd": 277.79,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 20,
+        "medianCapacityUsd": 699.48,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 21,
+        "medianCapacityUsd": 290.6,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 22,
+        "medianCapacityUsd": 275.45,
+        "p10CapacityUsd": 0
+      },
+      {
+        "hourUtc": 23,
+        "medianCapacityUsd": 229.52,
+        "p10CapacityUsd": 0
+      }
+    ],
+    "bestWindows": [
+      {
+        "startUtc": 0,
+        "endUtc": 0,
+        "p10CapacityUsd": 0
+      }
+    ],
+    "worstHours": [
+      0,
+      1,
+      2
+    ],
+    "nextBestStart": "2026-12-04T01:00:00.000Z"
+  },
+  "stampede": null,
+  "exitScore": {
+    "value": 24,
+    "band": "shut",
+    "contributions": [
+      {
+        "factor": "size_vs_p10",
+        "points": 0,
+        "max": 35,
+        "text": "$5,000 exceeds a P10 capacity of $0."
+      },
+      {
+        "factor": "impact",
+        "points": 0,
+        "max": 20,
+        "text": "The impact coefficient is unavailable, so slippage is not scored."
+      },
+      {
+        "factor": "dominance",
+        "points": 10,
+        "max": 15,
+        "text": "One wallet made 39% of top-trader sells."
+      },
+      {
+        "factor": "holders",
+        "points": 10,
+        "max": 10,
+        "text": "Holders up (41.4%) over 7 days."
+      },
+      {
+        "factor": "concentration",
+        "points": 10,
+        "max": 10,
+        "text": "Largest pool holds 43% of volume."
+      },
+      {
+        "factor": "stampede",
+        "points": 0,
+        "max": 10,
+        "text": "Stampede pressure is unavailable."
+      }
+    ],
+    "calibration": {
+      "source": "Live Proof",
+      "samples": 0,
+      "withinBandShare": null,
+      "note": "Share of real purchases that fit under the outage P10 and whose immediate Jupiter sell-back quote stayed within 1% of their mark."
+    }
+  },
+  "blockers": [
+    {
+      "code": "FLOW_COVERAGE_PARTIAL",
+      "severity": "info",
+      "text": "Fetched the last 2,723 trades, covering 01:18–01:52 UTC. Flow figures describe that window, not a full day."
+    },
+    {
+      "code": "mint_authority_active",
+      "severity": "block",
+      "text": "The mint authority is still active, so supply can be inflated while you exit."
+    },
+    {
+      "code": "freeze_authority_active",
+      "severity": "block",
+      "text": "The freeze authority is still active, so token accounts can be frozen mid-exit."
+    }
+  ],
+  "confidence": {
+    "level": "medium",
+    "reasons": [
+      "28 days of hourly pool history",
+      "flow window partial (Fetched the last 2,723 trades, covering 01:18–01:52 UTC.)",
+      "Jupiter quotes fresh",
+      "4 pools tracked"
+    ]
+  },
+  "actions": {
+    "blink": "http://127.0.0.1:3031/actions/exit?mint=ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe&usd=250",
+    "dialTo": "https://dial.to/?action=solana-action%3Ahttp%3A%2F%2F127.0.0.1%3A3031%2Factions%2Fexit%3Fmint%3DANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe%26usd%3D250",
+    "watch": "http://127.0.0.1:3031/markets/ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe#watch-panel"
+  },
+  "reasons": {
+    "impact": "Impact needs at least 60 net-selling minutes with a price print; 42 were available.",
+    "stampede": "Stampede needs 3 hourly buckets with at least 5 trades; 0 were available."
+  }
+}
