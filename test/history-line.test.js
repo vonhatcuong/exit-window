@@ -5,7 +5,7 @@ import { historyLine } from '../public/history-line.js';
 const now = Date.parse('2026-12-16T12:00:00Z');
 const ago = ms => new Date(now - ms).toISOString();
 const HOUR = 3_600_000;
-const summary = ({ tracked = false, prices = 0, pricesFirst = null, trades = 0, tradesFirst = null, quotes = 0 }) => ({
+const summary = ({ tracked = true, prices = 0, pricesFirst = null, trades = 0, tradesFirst = null, quotes = 0 }) => ({
   tracked,
   data: {
     prices: { rows: prices, first: pricesFirst, last: null },
@@ -33,12 +33,12 @@ test('under 48 hours the span is in hours', () => {
 });
 
 test('a tracked token under an hour old says so', () => {
-  assert.equal(historyLine(summary({ tracked: true, prices: 1, pricesFirst: ago(4 * 60_000), quotes: 3 }), now),
-    'History: under an hour · 0 trades · 3 quotes');
+  assert.equal(historyLine(summary({ prices: 1, pricesFirst: ago(4 * 60_000), quotes: 3 }), now), 'History: under an hour · 0 trades · 3 quotes');
 });
 
-test('a token opened for the first time, which the collector has not picked up, says its history starts now', () => {
-  assert.equal(historyLine(summary({ prices: 1, pricesFirst: ago(2000) }), now), 'Not tracked yet — history starts now');
-  assert.equal(historyLine(summary({ prices: 5, pricesFirst: ago(3 * HOUR) }), now), 'History: 3 hours · 0 trades · 0 quotes',
-    'an untracked token keeps what earlier requests stored');
+test('a token the collector does not track says its history starts now, whatever earlier requests stored', () => {
+  assert.equal(historyLine(summary({ tracked: false, prices: 1, pricesFirst: ago(2000), trades: 2400, tradesFirst: ago(23 * HOUR) }), now),
+    'Not tracked yet — history starts now');
+  assert.equal(historyLine(summary({ tracked: false, prices: 2, pricesFirst: ago(12 * 24 * HOUR), trades: 4800, tradesFirst: ago(13 * 24 * HOUR) }), now),
+    'Not tracked yet — history starts now');
 });

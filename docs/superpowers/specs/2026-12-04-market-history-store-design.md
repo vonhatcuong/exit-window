@@ -61,7 +61,7 @@ One new file, `market-history.sqlite`, next to `watches.sqlite` in the `/data` v
 | Jupiter quotes: raw token amount, units, output, venues, and USD size and mark when known | Jupiter order | never reused (the ladder keeps its own 20 s cache) | forever |
 | Exit plans: inputs, verdict, score, capacity, ladder, impact, timing, stampede, blockers, confidence | this server | — | forever, one per token, size and budget per 15 min |
 
-Trades are deduplicated with the rule the code already uses (transaction, direction, USD value). Each pool
+Trades are deduplicated by transaction, direction and token amount. (The rule the code used within one response — transaction, direction, USD value — does not hold across fetches: measured on 04/12/2026, the provider re-priced 58 of about 78,000 stored swaps between fetches, which stored each twice.) Each pool
 keeps one covered time range; a read inside that range is answered from the table, a read outside it fetches
 the difference first. If a delta fetch hits its page cap before reaching the stored range, the gap is recorded
 honestly: the covered range restarts at the oldest trade fetched, and the existing coverage note

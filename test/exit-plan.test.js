@@ -187,3 +187,15 @@ test('GET and POST /api/exit-plan validate input, round the size and pass the pu
     app.close();
   }
 });
+
+test('a stored market served as a snapshot gets no plan, so no verdict is issued or recorded on old data', async t => {
+  const { setPlanRecorder } = await import('../lib/exit-plan.js');
+  const recorded = [];
+  setPlanRecorder(plan => recorded.push(plan));
+  t.after(() => setPlanRecorder(null));
+  await assert.rejects(
+    buildExitPlan(jup.mint, { sizeUsd: 1000 }, deps({ loadMarket: async () => ({ ...marketFixture(), isSnapshot: true }) })),
+    { status: 503, message: 'Live market data is unavailable, so no verdict is issued on the saved snapshot. Try again in a minute.' },
+  );
+  assert.equal(recorded.length, 0);
+});

@@ -205,7 +205,7 @@ test('stale coverage fetches only the delta', async t => {
   state.feeds.get(poolA).push(swap(t0 + 20 * MIN));
   const result = await data.getPoolTradesRange(poolA, window(clock.time));
   assert.equal(calls.range.length, 2);
-  assert.equal(calls.range[1].from, t0 - 60_000);
+  assert.equal(calls.range[1].from, t0 - 5 * MIN, 'the delta re-reads five minutes, for trades indexed late');
   assert.equal(calls.range[1].to, clock.time);
   assert.deepEqual([result.trades.length, result.pages, result.exhausted], [2, 1, true]);
   assert.deepEqual(store.coverage(poolA), { from: t0 - 24 * HOUR_MS, to: clock.time });

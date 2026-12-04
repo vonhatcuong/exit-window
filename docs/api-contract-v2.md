@@ -233,5 +233,5 @@ Every market, trade and token answer is read from the history store (`market-his
 ```
 
   `trackedReason` is `preset`, `watch`, `requested` or `null`. `first` and `last` are `null` when `rows` is 0. A server without a store answers `503`.
-- `isSnapshot: true` on a market means a refresh was rate limited (`429`) or failed upstream (`502`) and the stored market, at most 48 hours old, was returned. Its verdict status is `refresh_data`.
+- `isSnapshot: true` on a market means a refresh was rate limited (`429`) or failed upstream (`502`) and the stored market, at most 48 hours old, was returned. Its assessment status is `refresh_data`; `/api/exit-plan`, `/api/sample`, `plan_exit` and `/actions/exit` answer `503` until live data returns.
 - The collector (`HISTORY_COLLECT=1`) and the tracked set are described in the README.

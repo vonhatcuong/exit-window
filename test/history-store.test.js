@@ -59,7 +59,7 @@ test('candles upsert and report the fetched hour', t => {
 
 test('the same swap is stored once and a row without a transaction is not stored', t => {
   const store = open(t);
-  const rows = [trade(t0, '100.5', 'a'), trade(t0, '100.5', 'a'), trade(t0, '7.25', 'a'), { ...trade(t0 + 1000), tx_hash: null }];
+  const rows = [trade(t0, '100.5', 'a'), trade(t0, '100.5', 'a'), { ...trade(t0, '7.25', 'a'), from_token_amount: '29' }, { ...trade(t0 + 1000), tx_hash: null }];
   assert.equal(store.saveTrades(pool, rows, { covers: false }), 2);
   assert.equal(store.saveTrades(pool, [trade(t0, '100.5', 'a')], { covers: false }), 0);
   assert.equal(store.trades(pool, { from: 0, to: t0 + DAY }).length, 2);
@@ -212,4 +212,14 @@ test('the trade_rows view shows stored trades with full addresses for analysis',
   // Addresses repeat on every trade, so each is stored once and referenced by number.
   const columns = db.prepare('PRAGMA table_info(trades)').all().map(column => column.name);
   assert.ok(!columns.includes('pool') && !columns.includes('from_token_address') && !columns.includes('tx_from_address'));
+});
+
+test('a swap fetched again with a re-priced USD value is still one row', t => {
+  const store = open(t);
+  const at = Date.parse('2026-12-04T10:00:00Z');
+  const range = { from: at - 3_600_000, to: at + 60_000, exhausted: true, covers: true };
+  assert.equal(store.saveTrades('pool-a', [trade(at, '6852.885478642', 'txA')], range), 1);
+  assert.equal(store.saveTrades('pool-a', [trade(at, '6852.957628611', 'txA')], range), 0, 'same transaction, direction and token amount');
+  assert.equal(store.saveTrades('pool-a', [{ ...trade(at, '12.5', 'txA'), from_token_amount: '50' }], range), 1, 'a second swap of another size in that transaction');
+  assert.deepEqual(store.trades('pool-a', { from: at - 3_600_000, to: at + 60_000 }).map(row => row.volume_in_usd).sort(), ['12.5', '6852.885478642']);
 });

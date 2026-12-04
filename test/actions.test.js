@@ -114,3 +114,10 @@ test('/actions routes answer with the Solana Actions headers, CORS preflight and
     app.close();
   }
 });
+
+test('a Blink is refused while the market is a saved snapshot', async () => {
+  const stale = deps({ loadMarket: async () => ({ ...marketFixture(), isSnapshot: true }) });
+  const expected = { status: 503, message: 'Live market data is unavailable, so this sell is paused. Try again in a minute.' };
+  await assert.rejects(actionMetadata(jup.mint, null, stale), expected);
+  await assert.rejects(actionTransaction(jup.mint, '400', account, stale), expected);
+});

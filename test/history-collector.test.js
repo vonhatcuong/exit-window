@@ -165,3 +165,33 @@ test('the timer runs a cycle only when the collector is enabled', async t => {
   await new Promise(resolve => setTimeout(resolve, 200));
   assert.ok(on.calls.token.length >= 3);
 });
+
+test('a trade range that fails after its first page keeps the fetched pages and every request is counted', async t => {
+  const { getPoolTradesRange } = await import('../lib/data.js');
+  const before = process.env.COINGECKO_PRO_API_KEY;
+  process.env.COINGECKO_PRO_API_KEY = 'test-key';
+  t.after(() => {
+    if (before === undefined) delete process.env.COINGECKO_PRO_API_KEY;
+    else process.env.COINGECKO_PRO_API_KEY = before;
+  });
+  let requests = 0;
+  let failFrom = 3;
+  t.mock.method(globalThis, 'fetch', async () => {
+    requests++;
+    if (requests >= failFrom) return new Response('{}', { status: 429 });
+    return Response.json({
+      data: [{ attributes: { tx_hash: `tx${requests}`, from_token_address: 'a', volume_in_usd: '10', block_timestamp: '2026-12-04T10:00:00Z' } }],
+      meta: { next_cursor: `c${requests}` },
+    });
+  });
+  let counted = 0;
+  const upstream = countingUpstream({ getPoolTradesRange }, n => { counted += n; });
+  const range = { from: Date.parse('2026-12-03T10:00:00Z'), to: Date.parse('2026-12-04T10:05:00Z'), maxPages: 150 };
+  const partial = await upstream.getPoolTradesRange('pool-a', range);
+  assert.deepEqual([partial.trades.length, partial.pages, partial.exhausted], [2, 3, false]);
+  assert.equal(counted, 3);
+  requests = 0;
+  failFrom = 1;
+  await assert.rejects(upstream.getPoolTradesRange('pool-a', range), { status: 429 });
+  assert.equal(counted, 4, 'a range that fails on its first page costs one request');
+});
