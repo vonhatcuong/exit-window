@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dev · Exit plan fixtures</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-view="market">
+  <main class="page">
+    <section class="proof-intro">
+      <p class="proof-live"><i aria-hidden="true"></i>Dev fixtures</p>
+      <h1>Exit plan story, rendered from contract v2 fixtures</h1>
+      <p class="muted">Static page for layout work: <code>exitPlanJup</code> (fits), <code>exitPlanBlocked</code> (blocked, timing null) and the two insights fixtures. Nothing here calls the network. The real pages are <a href="/">/</a>, <a href="/markets/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN?fixture=1">/markets/:mint?fixture=1</a>, <a href="/wallet?fixture=1&amp;wallet=HJETrR2gYz7kN4mP6qS8tU1vW3xY5zA7bC9dE2fG4hJ6">/wallet?fixture=1</a> and <a href="/bots">/bots</a>.</p>
+    </section>
+    <div id="plans"></div>
+  </main>
+  <template id="plan-template">
+    <h2 class="dev-heading" data-slot="heading"></h2>
+    <section class="verdict-banner" data-slot="verdict">
+      <div class="verdict-pill"><span>Verdict</span><strong data-verdict-label>—</strong></div>
+      <div class="verdict-copy">
+        <h2 data-verdict-text></h2>
+        <div class="verdict-meta"><span class="verdict-confidence" data-verdict-confidence hidden></span><span data-verdict-asof></span><a class="attribution-inline" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko</a></div>
+      </div>
+      <div class="verdict-size"><label>Exit size</label><div class="dollar-input"><span aria-hidden="true">$</span><input type="text" value="5,000" aria-label="Exit size in USD" readonly><span aria-hidden="true">USD</span></div></div>
+    </section>
+    <div class="workspace-grid dev-grid">
+      <aside class="plan-column">
+        <section class="panel story-panel"><div class="story-head"><div><h2>Exit Score</h2><p class="muted">Six factors, fixed weights, every point explained.</p></div><span class="data-range">0–100</span></div><div class="story-body" data-slot="score"></div></section>
+        <section class="panel blockers" style="margin-top: 12px"><div class="blockers-head"><h2>Exit blockers</h2><span class="data-range" data-slot="blockers-count"></span></div><ul class="blockers-list" data-slot="blockers-list"></ul><p class="muted" data-slot="blockers-empty" hidden></p></section>
+        <section class="panel story-panel" style="margin-top: 12px"><div class="story-head"><div><h2>Act on it</h2></div></div><div class="actions-row" data-slot="actions"></div></section>
+      </aside>
+      <section class="market-evidence">
+        <div class="story-grid">
+          <section class="panel story-panel"><div class="story-head"><div><h2>Capacity</h2><p class="muted">Hourly sell budget now, at P10, and at P10 with the largest pool offline.</p></div></div><div class="story-body" data-slot="capacity"></div></section>
+          <section class="panel story-panel"><div class="story-head"><div><h2>Timing</h2><p class="muted">P10 capacity by UTC hour.</p></div></div><div class="story-body" data-slot="timing"></div></section>
+          <section class="panel story-panel wide"><div class="story-head"><div><h2>Realized impact curve</h2><p class="muted">Price move per dollar sold, with the Jupiter quote on the same curve.</p></div></div><div class="story-body" data-slot="impact"></div></section>
+          <section class="panel story-panel wide"><div class="story-head"><div><h2>Quoted vs modelled</h2></div></div><div class="story-body workflow-table" data-slot="ladder"></div></section>
+        </div>
+        <section class="panel insights"><div class="pool-head"><div><h2>Exit insights</h2><p class="muted" data-slot="caption"></p></div><span class="data-range" data-slot="stamp">—</span></div><div class="insights-grid" data-slot="insights"></div></section>
+      </section>
+    </div>
+  </template>
+  <script type="module">
+    import { exitPlanJup, exitPlanBlocked } from '/dev-fixtures.js';
+    import { exitPlanView } from '/exit-plan-view.js';
+    import { renderCapacity, renderImpactCurve, renderLadderGap, renderScore, renderTiming, renderVerdict } from '/exit-plan-render.js';
+    import { renderInsights } from '/insights.js';
+    import { attachTerms } from '/terms.js';
+
+    const template = document.getElementById('plan-template');
+    const root = document.getElementById('plans');
+    for (const [heading, plan] of [['exitPlanJup · verdict fits', exitPlanJup], ['exitPlanBlocked · verdict blocked, timing null, partial coverage', exitPlanBlocked]]) {
+      const fragment = template.content.cloneNode(true);
+      const slot = name => fragment.querySelector(`[data-slot="${name}"]`);
+      slot('heading').textContent = heading;
+      const view = exitPlanView(plan, { origin: location.origin, now: Date.parse(plan.asOf) });
+      renderVerdict(slot('verdict'), view.verdict);
+      renderScore(slot('score'), view.score, { compactMode: true });
+      renderCapacity(slot('capacity'), view.capacity);
+      renderTiming(slot('timing'), view.timing);
+      renderImpactCurve(slot('impact'), view.impact);
+      renderLadderGap(slot('ladder'), view.ladder, view.impact);
+      const blink = document.createElement('div');
+      blink.className = 'action-card';
+      blink.dataset.disabled = String(!view.blink.enabled);
+      blink.innerHTML = `<h3><span class="blink-mark" aria-hidden="true">◆</span> </h3><p class="muted"></p><a class="button small" target="_blank" rel="noopener">Open Blink</a>`;
+      blink.querySelector('h3').append(view.blink.label);
+      blink.querySelector('p').textContent = view.blink.reason ?? 'Opens dial.to; Jupiter builds the transaction, your wallet signs it.';
+      blink.querySelector('a').href = view.blink.url ?? '#';
+      slot('actions').append(blink);
+      const wrapper = document.createElement('div');
+      wrapper.append(fragment);
+      root.append(wrapper);
+      const panel = wrapper.querySelector('.insights');
+      renderInsights({
+        panel, grid: wrapper.querySelector('[data-slot="insights"]'), stamp: wrapper.querySelector('[data-slot="stamp"]'), caption: wrapper.querySelector('[data-slot="caption"]'),
+        blockers: wrapper.querySelector('.blockers'), blockersList: wrapper.querySelector('[data-slot="blockers-list"]'),
+        blockersCount: wrapper.querySelector('[data-slot="blockers-count"]'), blockersEmpty: wrapper.querySelector('[data-slot="blockers-empty"]'),
+        sellShare: document.createElement('p'),
+      }, plan.insights);
+    }
+    attachTerms();
+  </script>
+</body>
+</html>

@@ -162,6 +162,8 @@ export function createApp({
     let file = pathname.slice(1);
     if (pathname === '/' || marketMint(pathname)) file = 'index.html';
     if (pathname === '/live-proof' || pathname === '/live-proof/') file = 'live-proof.html';
+    if (pathname === '/wallet' || pathname === '/wallet/') file = 'wallet.html';
+    if (pathname === '/bots' || pathname === '/bots/') file = 'bots.html';
     const type = contentTypes[extname(file)];
     if (!type || !/^[a-z0-9.-]+$/i.test(file)) {
       response.writeHead(404).end('Not found');

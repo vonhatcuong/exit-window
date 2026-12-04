@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101119">
+  <title>For bots · Exit Window</title>
+  <meta name="description" content="Integrate Exit Window into a trading bot: exit-plan API, MCP tools, signed webhooks and the Solana Blink.">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/bots.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Exit Window home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Exit<span>Window</span></a>
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="/">Markets</a>
+        <a href="/wallet">Wallet report</a>
+        <a href="/bots" aria-current="page">For bots</a>
+        <a href="/live-proof" class="market-proof-link">Live proof</a>
+      </nav>
+      <div class="header-actions"><span class="network"><i></i> Solana mainnet</span></div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="proof-intro" aria-labelledby="bots-title">
+      <p class="kicker"><i aria-hidden="true"></i>Integration guide</p>
+      <h1 id="bots-title">Exit Window for bots</h1>
+      <p class="muted">One call returns the verdict, the Exit Score with its contributions, capacity now / P10 / P10 with the largest pool offline, the realized impact curve, the timing profile, the stampede level, a Jupiter ladder and the blockers. The same object comes back over HTTP and MCP, and the webhook fires when it changes.</p>
+    </section>
+
+    <div class="doc-layout">
+      <nav class="doc-nav" aria-label="On this page">
+        <a href="#quick-start">Quick start</a>
+        <a href="#try-it">Try it live</a>
+        <a href="#endpoints">Endpoints</a>
+        <a href="#exit-plan">plan_exit response</a>
+        <a href="#execution-report">Execution report</a>
+        <a href="#mcp">MCP setup</a>
+        <a href="#webhook">Webhook</a>
+        <a href="#blink">Blink</a>
+        <a href="#limits">Limits &amp; attribution</a>
+      </nav>
+      <div class="doc-main">
+        <section class="panel doc-section" id="quick-start" aria-labelledby="quick-start-title">
+          <h2 id="quick-start-title">Quick start</h2>
+          <p class="muted">Ask for a plan before you enter and again before you exit. Threshold on <code>verdict</code>, <code>exitScore.band</code> and <code>stampede.level</code>; size slices from <code>ladder.recommendedSliceUsd</code>; schedule with <code>timing.nextBestStart</code>.</p>
+          <div id="quick-start-code"></div>
+        </section>
+
+        <section class="panel doc-section" id="try-it" aria-labelledby="try-it-title">
+          <h2 id="try-it-title">Try it live</h2>
+          <p class="muted">Calls <code>GET /api/exit-plan</code> on this deployment and pretty-prints the JSON. Read-only; no wallet involved.</p>
+          <form class="try-box" id="try-form" novalidate>
+            <label for="try-mint">Mint<input id="try-mint" type="text" spellcheck="false" autocomplete="off" maxlength="44" value="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"></label>
+            <label for="try-size">Size USD<input id="try-size" type="number" min="100" max="10000000" step="any" inputmode="decimal" value="5000"></label>
+            <label for="try-loss">Max loss %<input id="try-loss" type="number" min="0.5" max="20" step="0.5" inputmode="decimal" value="3"></label>
+            <button class="button primary" type="submit" id="try-run">Run</button>
+          </form>
+          <p class="muted try-status" id="try-status" role="status"></p>
+          <div id="try-output" class="try-output"></div>
+        </section>
+
+        <section class="panel doc-section" id="endpoints" aria-labelledby="endpoints-title">
+          <h2 id="endpoints-title">Endpoints</h2>
+          <p class="muted">All JSON. Percent shares are 0–1; fields ending in <code>Pct</code> are 0–100. Missing data is <code>null</code> with a human reason in <code>reasons.&lt;field&gt;</code>. Every provider-sourced object carries <code>capturedAt</code>, and responses carry <code>provider</code> and <code>attribution</code>.</p>
+          <div class="table-wrap">
+            <table class="doc-table" id="endpoint-table">
+              <thead><tr><th scope="col">Route</th><th scope="col">Purpose</th><th scope="col">Key fields</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel doc-section" id="exit-plan" aria-labelledby="exit-plan-title">
+          <h2 id="exit-plan-title">plan_exit · request and response</h2>
+          <p class="muted">Recorded response for a $5,000 JUP plan (insights abbreviated). <code>exitScore.contributions</code> always sums to <code>value</code>; a factor without data contributes 0 and adds <code>reasons.&lt;factor&gt;</code>.</p>
+          <div class="doc-two" id="exit-plan-code"></div>
+        </section>
+
+        <section class="panel doc-section" id="execution-report" aria-labelledby="report-title">
+          <h2 id="report-title">Execution-quality report</h2>
+          <p class="muted">Scores every sell of a wallet against the close of the minute candle of the pool it filled in. <code>slippagePct = (ref − fill) / ref × 100</code>; <code>hiddenCostUsd = max(0, slippagePct / 100 × fillUsd)</code>. Also the MCP tool <code>wallet_execution_report</code>.</p>
+          <div class="doc-two" id="report-code"></div>
+        </section>
+
+        <section class="panel doc-section" id="mcp" aria-labelledby="mcp-title">
+          <h2 id="mcp-title">MCP setup</h2>
+          <p class="muted">Streamable HTTP at <code>/mcp</code>. Tools: <code>plan_exit</code>, <code>wallet_execution_report</code>, <code>assess_exit_position</code>, <code>size_exit_position</code>, <code>quote_exit_ladder</code>, <code>token_exit_insights</code>, <code>read_exit_watch</code>. Remote deployments can require <code>Authorization: Bearer</code>.</p>
+          <div class="tab-row" role="tablist" aria-label="MCP client" id="mcp-tabs">
+            <button type="button" role="tab" aria-selected="true" data-client="claude">Claude Code</button>
+            <button type="button" role="tab" aria-selected="false" data-client="codex">Codex</button>
+            <button type="button" role="tab" aria-selected="false" data-client="cursor">Cursor</button>
+          </div>
+          <div id="mcp-code" role="tabpanel"></div>
+        </section>
+
+        <section class="panel doc-section" id="webhook" aria-labelledby="webhook-title">
+          <h2 id="webhook-title">Webhook</h2>
+          <p class="muted">Create a watch with <code>webhookUrl</code> (https only). The response carries <code>webhook.secret</code> once. Exit Window POSTs when <code>verdict</code>, <code>exitScore.band</code>, <code>stampede.level</code> or <code>capacity.p10Usd</code> changes, with a 5 s timeout and three attempts (0 s, 30 s, 5 min). <code>POST /api/watches/:id/test-webhook</code> sends an <code>event: "test"</code> payload.</p>
+          <div class="doc-two" id="webhook-code"></div>
+        </section>
+
+        <section class="panel doc-section" id="blink" aria-labelledby="blink-title">
+          <h2 id="blink-title">Solana Blink</h2>
+          <p class="muted"><code>/actions/exit</code> follows the Solana Actions spec (<code>actions.json</code>, CORS and <code>X-Action-Version</code> headers). GET returns three buttons (recommended slice, half, custom); POST with your <code>account</code> returns a Jupiter-built transaction for your wallet to sign. Exit Window never holds keys. <code>usd</code> is capped at 4× the recommended slice and $50,000, and the action refuses while a <code>block</code> warning is active.</p>
+          <div id="blink-code"></div>
+        </section>
+
+        <section class="panel doc-section" id="limits" aria-labelledby="limits-title">
+          <h2 id="limits-title">Rate limits and attribution</h2>
+          <dl>
+            <dt>Rate limit</dt>
+            <dd>Per client IP on <code>/api/*</code> and <code>/watch*</code>: a burst of 30 requests, refilling at one request every two seconds. Over the limit you get <code>429</code> with <code>retry-after</code> in seconds. Upstream limits (CoinGecko, Jupiter) surface the same way with their own <code>retryAfter</code>.</dd>
+            <dt>Caching</dt>
+            <dd>Market history, insights and plans are cached per mint for a few minutes; <code>asOf</code> and <code>capturedAt</code> tell you what you got. Poll no faster than once a minute per mint; use the webhook instead of polling where you can.</dd>
+            <dt>Attribution</dt>
+            <dd>Every response includes <code>attribution: { text: "Data by CoinGecko", url }</code>. If you display the numbers, show that text with the link, as this site does. Quotes and transactions come from Jupiter.</dd>
+            <dt>What this is not</dt>
+            <dd>Analysis and read-only quotes. Nothing here signs or sends a transaction; the Blink returns a transaction for your wallet to review.</dd>
+          </dl>
+        </section>
+      </div>
+    </div>
+
+    <footer>
+      <a class="attribution" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">
+        <img alt="" width="22" height="22" src="/geckoterminal.svg">
+        <span><strong>Data by CoinGecko</strong> · quotes and transactions by Jupiter</span>
+      </a>
+      <a class="button quiet small" href="/">Open a market</a>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import { compact, count, money, node, percent, shortAddress, stampUtc } from './format.js';
+import { flowBucketsView, holdersView, stampedeView, topTradersView } from './exit-plan-view.js';
 
 export const SEVERITY_ORDER = { block: 0, warn: 1, info: 2 };
 const SEVERITY_LABEL = { block: 'Blocker', warn: 'Warning', info: 'Note' };
@@ -26,9 +27,12 @@ export function insightsView(insights) {
     .map(item => ({ code: item.code ?? '', severity: SEVERITY_ORDER[item.severity] === undefined ? 'info' : item.severity, text: item.text }))
     .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
   const sellShare = flow && finite(flow.sellShare) ? Math.min(1, Math.max(0, flow.sellShare)) : null;
+  const buckets = flowBucketsView(flow);
   return {
     capturedAt: insights.capturedAt ?? null,
     provider: insights.provider ?? null,
+    attribution: insights.attribution && typeof insights.attribution.url === 'string' ? insights.attribution : null,
+    windowTitle: buckets.ok ? buckets.title.replace('Sell flow · ', '') : null,
     warnings,
     blockers: warnings.filter(item => item.severity === 'block').length,
     sellShare: sellShare === null ? null : {
@@ -44,11 +48,15 @@ export function insightsView(insights) {
       trades: finite(flow.trades) ? flow.trades : null,
       anomalousExcluded: finite(flow.anomalousExcluded) ? flow.anomalousExcluded : 0,
       window: flow.windowStart && flow.windowEnd ? `${stampUtc(flow.windowStart)} – ${stampUtc(flow.windowEnd)}` : null,
+      buckets,
     } : { ok: false, reason: reasons.flow24h ?? null },
+    topTraders: topTradersView(insights.topTraders, reasons),
+    holders: holdersView(insights.holdersTrend, reasons),
+    stampede: stampedeView(insights.stampede, reasons),
     largeSells: sells ? {
       ok: true,
       items: sells.filter(item => item && finite(item.usd)).map(item => ({
-        usd: item.usd, at: item.at ?? null, tx: item.tx ?? null, pool: item.pool ?? null, dex: item.dex ?? null,
+        usd: item.usd, at: item.at ?? null, tx: item.tx ?? null, pool: item.pool ?? null, dex: item.dex ?? null, trader: item.trader ?? null,
       })),
     } : { ok: false, reason: reasons.largeSells ?? null },
     token: token ? {
@@ -72,7 +80,7 @@ export function insightsView(insights) {
   };
 }
 
-function card(title, caption) {
+export function card(title, caption) {
   const section = node('article', 'insight-card');
   const head = node('div', 'insight-head');
   head.append(node('h3', '', title));
@@ -81,7 +89,7 @@ function card(title, caption) {
   return section;
 }
 
-function unavailable(title, reason) {
+export function unavailable(title, reason) {
   const section = card(title);
   section.dataset.state = 'empty';
   section.append(node('p', 'insight-empty', NOT_ENOUGH), node('p', 'muted', reason ?? 'The data provider did not return this section.'));
@@ -97,9 +105,43 @@ function metric(label, value, tone) {
   return item;
 }
 
+function flowStrip(buckets) {
+  const strip = node('div', 'flow-strip');
+  strip.setAttribute('role', 'img');
+  strip.setAttribute('aria-label', `Hourly buys and sells, ${buckets.bars.length} buckets${buckets.windowLabel ? `, ${buckets.windowLabel}` : ''}.`);
+  for (const bar of buckets.bars) {
+    const column = node('div', 'flow-hour');
+    if (bar.empty) column.dataset.empty = 'true';
+    column.title = bar.title;
+    const buy = node('i', 'flow-buy');
+    buy.style.height = `${bar.buyShare * 100}%`;
+    const sell = node('i', 'flow-sold');
+    sell.style.height = `${bar.sellShare * 100}%`;
+    column.append(sell, buy);
+    strip.append(column);
+  }
+  return strip;
+}
+
 function flowCard(flow, hint, onUseHint) {
-  if (!flow.ok) return unavailable('24h flow', flow.reason);
-  const section = card('24h flow', flow.window);
+  const title = flow.ok && flow.buckets.ok ? flow.buckets.title : 'Sell flow';
+  if (!flow.ok) return unavailable(title, flow.reason);
+  const section = card(title, flow.window);
+  section.classList.add('insight-wide');
+  if (flow.buckets.ok && flow.buckets.complete === false) {
+    const note = node('p', 'coverage-note');
+    note.append(node('strong', '', 'Partial coverage. '), document.createTextNode(flow.buckets.coverageNote ?? ''));
+    section.append(note);
+  }
+  if (flow.buckets.ok && flow.buckets.bars.length) {
+    section.append(flowStrip(flow.buckets));
+    const axis = node('div', 'flow-axis');
+    axis.setAttribute('aria-hidden', 'true');
+    const first = flow.buckets.bars[0];
+    const last = flow.buckets.bars.at(-1);
+    axis.append(node('span', '', `${first.label} UTC`), node('span', 'flow-axis-legend', 'buys · sells'), node('span', '', `${last.label} UTC`));
+    section.append(axis);
+  }
   const bar = node('div', 'flow-bar');
   bar.setAttribute('role', 'img');
   bar.setAttribute('aria-label', `Buys ${money(flow.buyUsd)}, sells ${money(flow.sellUsd)}.`);
@@ -115,7 +157,10 @@ function flowCard(flow, hint, onUseHint) {
     metric('Trades', count(flow.trades)),
   );
   section.append(metrics);
-  if (flow.anomalousExcluded) section.append(node('p', 'muted', `${count(flow.anomalousExcluded)} anomalous trades excluded by GeckoTerminal.`));
+  const notes = [];
+  if (flow.buckets.ok && flow.buckets.pools !== null) notes.push(`${count(flow.buckets.pools)} pool${flow.buckets.pools === 1 ? '' : 's'} · ${count(flow.buckets.tradesFetched ?? flow.trades)} trades fetched`);
+  if (flow.anomalousExcluded) notes.push(`${count(flow.anomalousExcluded)} anomalous trades excluded`);
+  if (notes.length) section.append(node('p', 'muted', `${notes.join(' · ')}.`));
   if (hint) {
     const line = node('p', 'insight-hint');
     line.append(node('span', '', hint.text));
@@ -130,9 +175,10 @@ function flowCard(flow, hint, onUseHint) {
   return section;
 }
 
-function largeSellsCard(sells) {
-  if (!sells.ok) return unavailable('Largest sells · 24h', sells.reason);
-  const section = card('Largest sells · 24h', `${sells.items.length} shown`);
+function largeSellsCard(sells, windowTitle) {
+  const title = `Largest sells · ${windowTitle ?? 'window'}`;
+  if (!sells.ok) return unavailable(title, sells.reason);
+  const section = card(title, `${sells.items.length} shown`);
   if (!sells.items.length) {
     section.append(node('p', 'muted', 'No large sells in the window.'));
     return section;
@@ -142,7 +188,7 @@ function largeSellsCard(sells) {
   for (const item of sells.items) {
     const li = node('li');
     const amount = node('strong', '', money(item.usd));
-    const detail = node('span', 'muted', `${item.dex ?? 'Pool'}${item.pool ? ` ${shortAddress(item.pool)}` : ''} · ${stampUtc(item.at)}`);
+    const detail = node('span', 'muted', `${item.dex ?? 'Pool'}${item.pool ? ` ${shortAddress(item.pool)}` : ''}${item.trader ? ` · ${shortAddress(item.trader)}` : ''} · ${stampUtc(item.at)}`);
     const bar = node('i', 'sell-bar');
     bar.style.width = `${(item.usd / top) * 100}%`;
     bar.setAttribute('aria-hidden', 'true');
@@ -190,6 +236,121 @@ function concentrationCard(concentration) {
   return section;
 }
 
+function stampedeCard(stampede) {
+  if (!stampede.ok) return unavailable('Stampede detector', stampede.reason);
+  const section = card('Stampede detector', 'this hour vs the covered window');
+  const meter = node('div', 'stampede-meter');
+  meter.setAttribute('role', 'img');
+  meter.setAttribute('aria-label', `Stampede level ${stampede.label}, score ${stampede.scoreText} of 1.`);
+  meter.dataset.level = stampede.level;
+  for (const [key, label] of [['calm', 'Calm'], ['elevated', 'Elevated'], ['stampede', 'Stampede']]) {
+    const segment = node('span', 'stampede-segment', label);
+    segment.dataset.level = key;
+    if (key === stampede.level) segment.dataset.active = 'true';
+    meter.append(segment);
+  }
+  if (stampede.score !== null) {
+    const needle = node('i', 'stampede-needle');
+    needle.style.left = `${stampede.score * 100}%`;
+    meter.append(needle);
+  }
+  const head = node('div', 'stampede-head');
+  const level = node('strong', 'stampede-level', stampede.label);
+  level.dataset.tone = stampede.tone;
+  head.append(level, node('span', 'muted', `score ${stampede.scoreText}${stampede.zText ? ` · ${stampede.zText}` : ''}`));
+  section.append(head, meter);
+  const metrics = node('div', 'insight-metrics');
+  metrics.append(
+    metric('Sell share now', percent(stampede.currentHourSellShare), stampede.currentHourSellShare !== null && stampede.baselineSellShare !== null && stampede.currentHourSellShare > stampede.baselineSellShare + 0.05 ? 'warn' : ''),
+    metric('Baseline', percent(stampede.baselineSellShare)),
+    metric('Large sells', stampede.cluster ? `${count(stampede.cluster.count)} / ${stampede.cluster.windowMinutes ?? '—'} min` : '—', stampede.cluster?.over ? 'warn' : ''),
+  );
+  section.append(metrics);
+  const signals = node('ul', 'signal-list');
+  for (const signal of stampede.signals) {
+    const li = node('li');
+    li.dataset.active = String(signal.active);
+    li.append(node('span', 'signal-dot'), node('strong', '', signal.label), node('span', 'muted', signal.text));
+    li.title = signal.code;
+    signals.append(li);
+  }
+  if (stampede.signals.length) section.append(signals);
+  return section;
+}
+
+function topTradersCard(traders) {
+  if (!traders.ok) return unavailable('Top traders', traders.reason);
+  const section = card('Top traders', traders.scope ?? undefined);
+  if (traders.dominanceText) {
+    const line = node('p', 'dominance-line');
+    line.dataset.tone = traders.high ? 'warn' : '';
+    line.append(node('strong', '', traders.dominanceText), node('span', 'muted', traders.bots ? ` · ${traders.bots} bot-like` : ''));
+    section.append(line);
+  }
+  const list = node('ol', 'trader-list');
+  for (const item of traders.items) {
+    const li = node('li');
+    const link = node('a', 'trader-address', item.short);
+    link.href = item.explorerUrl;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.title = item.address;
+    const head = node('div', 'trader-head');
+    head.append(node('span', 'trader-rank', `#${item.rank}`), link);
+    if (item.botLike) head.append(node('span', 'tag tag-bot', 'bot-like'));
+    head.append(node('strong', 'trader-sold', compact(item.sellUsd)));
+    const bar = node('div', 'trader-bar');
+    bar.setAttribute('aria-hidden', 'true');
+    const fill = node('i');
+    fill.style.width = `${item.sellShare * 100}%`;
+    bar.append(fill);
+    li.append(head, bar, node('p', 'muted', `${percent(item.sellShare)} of listed sells · ${item.detail}`));
+    list.append(li);
+  }
+  section.append(list);
+  section.append(node('p', 'muted', 'Bot-like: 10k+ swaps, or 2k+ with sells roughly matching buys. Figures are GeckoTerminal all-time totals, not the last 24 hours.'));
+  return section;
+}
+
+function holdersCard(holders) {
+  if (!holders.ok) return unavailable('Holders trend', holders.reason);
+  const section = card('Holders trend', holders.days ? `${holders.days} days` : undefined);
+  const head = node('div', 'holders-head');
+  const value = node('strong', 'holders-current', count(holders.current));
+  const change = node('span', 'holders-change', holders.changeText);
+  change.dataset.tone = holders.tone;
+  head.append(value, change);
+  section.append(head);
+  if (holders.sparkline) {
+    const graphic = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    graphic.setAttribute('viewBox', holders.sparkline.viewBox);
+    graphic.setAttribute('class', 'holders-spark');
+    graphic.setAttribute('role', 'img');
+    graphic.setAttribute('aria-label', `Holders ${count(holders.start)} to ${count(holders.current)} over ${holders.days ?? '—'} days (${holders.changeText}).`);
+    graphic.setAttribute('preserveAspectRatio', 'none');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', holders.sparkline.path);
+    path.dataset.tone = holders.tone;
+    graphic.append(path);
+    section.append(graphic);
+  }
+  section.append(node('p', 'muted', `${holders.label}${holders.change !== null ? ` · ${holders.change > 0 ? '+' : ''}${count(holders.change)} wallets` : ''}. Warning at −5%.`));
+  return section;
+}
+
+/** The seven insight cards in story order; reused by the market page, the home tour and the dev page. */
+export function insightCards(view, { onUseHint } = {}) {
+  return [
+    flowCard(view.flow, view.hint, onUseHint),
+    stampedeCard(view.stampede),
+    topTradersCard(view.topTraders),
+    holdersCard(view.holders),
+    largeSellsCard(view.largeSells, view.windowTitle),
+    tokenCard(view.token),
+    concentrationCard(view.concentration),
+  ];
+}
+
 /**
  * Renders the insights panel, the Exit blockers card and the sell-share hint. Passing `undefined`
  * or `null` hides all three, which is the state until the backend ships `market.insights`.
@@ -204,12 +365,15 @@ export function renderInsights(targets, insights, { onUseHint } = {}) {
 
   stamp.textContent = view.capturedAt ? `Captured ${stampUtc(view.capturedAt)}` : 'Capture time unknown';
   if (view.provider) stamp.title = view.provider;
-  grid.replaceChildren(
-    flowCard(view.flow, view.hint, onUseHint),
-    largeSellsCard(view.largeSells),
-    tokenCard(view.token),
-    concentrationCard(view.concentration),
-  );
+  grid.replaceChildren(...insightCards(view, { onUseHint }));
+  if (targets.caption) targets.caption.textContent = `Sell-side flow, stampede signals, top traders, holders and token controls${view.windowTitle ? ` · ${view.windowTitle} window` : ''}.`;
+  if (targets.attribution) {
+    targets.attribution.hidden = !view.attribution;
+    if (view.attribution) {
+      targets.attribution.href = view.attribution.url;
+      targets.attribution.textContent = view.attribution.text;
+    }
+  }
 
   if (view.sellShare) {
     sellShare.replaceChildren(node('strong', '', view.sellShare.text),
@@ -226,7 +390,7 @@ export function renderInsights(targets, insights, { onUseHint } = {}) {
   blockersCount.textContent = view.warnings.length ? `${view.blockers ? `${view.blockers} blocking` : 'none blocking'}` : 'clear';
   blockersCount.dataset.tone = view.blockers ? 'block' : view.warnings.length ? 'warn' : 'good';
   blockersEmpty.hidden = view.warnings.length > 0;
-  blockersEmpty.textContent = 'No blockers flagged from the last 24 hours of trades and token controls.';
+  blockersEmpty.textContent = `No blockers flagged from the ${view.windowTitle ?? 'covered'} window of trades and token controls.`;
   blockers.dataset.level = view.blockers ? 'block' : view.warnings.length ? 'warn' : 'clear';
   return view;
 }

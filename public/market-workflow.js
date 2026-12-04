@@ -54,6 +54,7 @@ export function createMarketWorkflow() {
   let legacySite;
   let canImport = false;
   let connectedWatch;
+  let webhookWatch;
 
   function watchHeaders() {
     return session ? { authorization: `Bearer ${session.access_token}` } : {};
@@ -221,8 +222,24 @@ export function createMarketWorkflow() {
     }
   }
 
+  function clearWebhookSecret() {
+    webhookWatch = undefined;
+    el('webhook-secret').value = '';
+    el('webhook-secret-box').hidden = true;
+  }
+
+  function showWebhookSecret(watch, secret) {
+    webhookWatch = watch;
+    el('webhook-secret').value = secret;
+    el('webhook-status').textContent = `Secret for the webhook at ${watch.webhook?.url ?? 'your URL'}. Verify x-exit-window-signature as HMAC-SHA256 of the raw body with it.`;
+    const box = el('webhook-secret-box');
+    box.hidden = false;
+    box.focus();
+  }
+
   function clearWatchConnection() {
     connectedWatch = undefined;
+    clearWebhookSecret();
     el('watch-key').value = '';
     el('watch-key-value').hidden = true;
     el('watch-key-status').textContent = '';
@@ -270,6 +287,14 @@ export function createMarketWorkflow() {
         );
         article.append(checks, node('p', `Checked ${timestamp(check.checkedAt)}${watch.active ? ` · Next check ${timestamp(watch.nextCheckAt)}` : ''}`, 'muted workflow-note'));
       } else article.append(node('p', 'Waiting for the first check.', 'muted workflow-note'));
+      if (watch.webhook?.url) {
+        const status = watch.webhook.lastStatus;
+        const line = node('p', undefined, 'muted workflow-note webhook-line');
+        line.append(node('strong', 'Webhook '), node('code', watch.webhook.url),
+          document.createTextNode(watch.webhook.lastDeliveryAt
+            ? ` · last delivery ${timestamp(watch.webhook.lastDeliveryAt)}${status != null ? ` · ${status}` : ''}` : ' · no delivery yet'));
+        article.append(line);
+      }
       if (watch.events.length) {
         const log = node('details', undefined, 'workflow-note');
         log.append(node('summary', `Recent alerts and recoveries (${watch.events.length})`));
@@ -410,10 +435,18 @@ export function createMarketWorkflow() {
     if (!context || context.size === null || watchSaving) return;
     const { mint, size, share } = context;
     const tolerance = el('watch-tolerance');
+    const webhookInput = el('watch-webhook-url');
+    const webhookUrl = webhookInput.value.trim();
+    if (webhookUrl && !/^https:\/\/\S{4,}$/.test(webhookUrl)) {
+      el('watch-status').textContent = 'The webhook URL must start with https://.';
+      webhookInput.focus();
+      return;
+    }
     const plan = {
       mint, positionUsd: size, participationPct: Math.round(share * 100),
       horizonHours: Number(el('watch-horizon').value),
       maxGapBps: tolerance.value ? Math.round(tolerance.valueAsNumber * 100) : null,
+      ...(webhookUrl ? { webhookUrl } : {}),
     };
     watchSaving = true;
     el('save-watch').disabled = true;
@@ -435,7 +468,10 @@ export function createMarketWorkflow() {
       const result = await post('/api/watches', plan, watchHeaders());
       if (context?.mint !== mint || owner !== session?.user.id) return;
       showWatchConnection(result.watch, result.key);
-      el('watch-status').textContent = 'Watch started. The first check runs in the background.';
+      if (result.webhook?.secret) showWebhookSecret({ ...result.watch, webhook: result.webhook }, result.webhook.secret);
+      el('watch-status').textContent = webhookUrl && !result.webhook?.secret
+        ? 'Watch started. The server did not return a webhook secret; webhooks may not be enabled on this deployment.'
+        : 'Watch started. The first check runs in the background.';
       await refreshWatches();
     } catch (error) {
       if (context?.mint === mint) el('watch-status').textContent = error.message;
@@ -511,6 +547,35 @@ export function createMarketWorkflow() {
       await refreshWatches();
     } catch (error) {
       el('account-status').textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  el('copy-webhook-secret').addEventListener('click', async () => {
+    const field = el('webhook-secret');
+    try {
+      await navigator.clipboard.writeText(field.value);
+      el('webhook-status').textContent = 'Webhook secret copied.';
+    } catch {
+      field.select();
+    }
+  });
+
+  el('test-webhook').addEventListener('click', async event => {
+    const watch = webhookWatch;
+    if (!watch) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    el('webhook-status').textContent = 'Sending test event…';
+    try {
+      const result = await post(`/api/watches/${watch.id}/test-webhook`, {}, watchHeaders());
+      if (webhookWatch?.id !== watch.id) return;
+      el('webhook-status').textContent = result?.status != null
+        ? `Test delivered · HTTP ${result.status}${result.deliveredAt ? ` · ${timestamp(result.deliveredAt)}` : ''}.`
+        : 'Test event sent. Check your endpoint for an x-exit-window-event: test request.';
+    } catch (error) {
+      if (webhookWatch?.id === watch.id) el('webhook-status').textContent = error.message;
     } finally {
       button.disabled = false;
     }
