@@ -6,6 +6,10 @@ import { createMarketWorkflow } from './market-workflow.js';
 import { attachTerms } from './terms.js';
 import { renderInsights } from './insights.js';
 import { renderProofStrip } from './live-proof-summary.js';
+import { exitPlanView } from './exit-plan-view.js';
+import { renderCapacity, renderImpactCurve, renderLadderGap, renderScore, renderTiming, renderVerdict } from './exit-plan-render.js';
+import { buildTourSkeleton, describeTourSource, renderBotsStrip, renderTour } from './home.js';
+import { percent as percentText } from './format.js';
 
 const el = id => document.getElementById(id);
 const select = el('market');
@@ -47,7 +51,137 @@ const insightTargets = {
   panel: el('insights-panel'), grid: el('insights-grid'), stamp: el('insights-stamp'),
   blockers: el('blockers-panel'), blockersList: el('blockers-list'), blockersCount: el('blockers-count'),
   blockersEmpty: el('blockers-empty'), sellShare: el('sell-share-hint'),
+  caption: el('insights-caption'), attribution: el('insights-attribution'),
 };
+const FIXTURE_MODE = new URLSearchParams(location.search).get('fixture') === '1';
+const verdictSize = el('verdict-size-input');
+let planRequest;
+let planKey = '';
+let planTimer;
+let proofPayload = null;
+
+/* ---------- Home / market view switch ---------- */
+function setView(view) {
+  document.body.dataset.view = view;
+  el('nav-markets').setAttribute('aria-current', 'page');
+  if (view === 'home') {
+    document.title = 'Exit Window · Know your exit before you enter';
+    el('watch-nav').hidden = true;
+  }
+}
+
+function placeProofStrip() {
+  const strip = el('proof-strip');
+  const slot = document.querySelector('.tour-card[data-tour="proof"] .tour-body');
+  if (document.body.dataset.view === 'home' && slot && strip.parentElement !== slot) slot.replaceChildren(strip);
+  if (document.body.dataset.view === 'market' && strip.parentElement !== el('verdict-skeleton').parentElement) {
+    el('verdict-skeleton').before(strip);
+  }
+}
+
+async function loadHome() {
+  setView('home');
+  const grid = el('tour-grid');
+  const badge = el('tour-badge');
+  buildTourSkeleton(grid);
+  renderBotsStrip(el('bots-strip-grid'), location.origin);
+  let plan = null;
+  let live = false;
+  try {
+    const response = await fetch(`/api/exit-plan?${new URLSearchParams({ mint: MARKETS[0].mint, size: 5000 })}`);
+    if (response.ok) {
+      plan = await response.json();
+      live = true;
+    }
+  } catch { /* fall through to the recorded plan */ }
+  if (!plan) ({ exitPlanJup: plan } = await import('./dev-fixtures.js'));
+  if (document.body.dataset.view !== 'home') return;
+  renderTour(grid, plan, { origin: location.origin, proofStrip: el('proof-strip') });
+  if (proofPayload) renderProofStrip(el('proof-strip'), proofPayload);
+  const source = describeTourSource(plan, live);
+  el('tour-caption').textContent = source.caption;
+  badge.dataset.live = String(live);
+  badge.lastElementChild.textContent = source.badge;
+}
+
+/* ---------- Exit plan (verdict, score, capacity, timing, impact, ladder gap, blink) ---------- */
+function setPlanAvailable(available) {
+  for (const section of document.querySelectorAll('[data-needs="exit-plan"]')) section.hidden = !available;
+  el('verdict-skeleton').hidden = true;
+  el('actions-panel').hidden = !data;
+}
+
+function renderPlan(plan, { sample = false } = {}) {
+  const view = exitPlanView(plan, { origin: location.origin });
+  if (!view) return setPlanAvailable(false);
+  setPlanAvailable(true);
+  renderVerdict(el('verdict-banner'), view.verdict, { sizeInput: verdictSize });
+  el('verdict-sample').hidden = !sample;
+  el('verdict-attribution').href = view.attribution.url;
+  el('verdict-attribution').textContent = view.attribution.text;
+  renderScore(el('score-body'), view.score, { compactMode: true });
+  renderCapacity(el('capacity-body'), view.capacity);
+  el('capacity-range').textContent = view.capacity.ok
+    ? `${view.capacity.windowDays ?? '—'}d · ${percentText(view.capacity.participationShare)} participation` : '—';
+  renderTiming(el('timing-body'), view.timing);
+  renderImpactCurve(el('impact-body'), view.impact);
+  el('impact-range').textContent = view.impact.ok && view.impact.method ? view.impact.method : 'minute regression';
+  renderLadderGap(el('ladder-model-body'), view.ladder, view.impact);
+  el('ladder-model').hidden = !view.ladder.ok;
+  const blink = el('blink-card');
+  blink.hidden = false;
+  blink.dataset.disabled = String(!view.blink.enabled);
+  el('blink-label').textContent = view.blink.label;
+  el('blink-caption').textContent = view.blink.reason ?? 'Opens dial.to; Jupiter builds the transaction, your wallet signs it.';
+  const link = el('blink-link');
+  if (view.blink.enabled) {
+    link.href = view.blink.url;
+    link.removeAttribute('aria-disabled');
+    link.tabIndex = 0;
+  } else {
+    link.href = '#';
+    link.setAttribute('aria-disabled', 'true');
+    link.tabIndex = -1;
+  }
+}
+
+async function loadExitPlan(mint, size) {
+  planRequest?.abort();
+  const controller = new AbortController();
+  planRequest = controller;
+  el('verdict-skeleton').hidden = !el('verdict-banner').hidden;
+  try {
+    const response = await fetch(`/api/exit-plan?${new URLSearchParams({ mint, size })}`, { signal: controller.signal });
+    if (controller.signal.aborted) return;
+    if (response.status === 404 && FIXTURE_MODE) {
+      const { exitPlanJup } = await import('./dev-fixtures.js');
+      renderPlan({ ...exitPlanJup, mint, sizeUsd: size }, { sample: true });
+      return;
+    }
+    if (!response.ok) {
+      setPlanAvailable(false);
+      return;
+    }
+    renderPlan(await response.json());
+  } catch (error) {
+    if (!controller.signal.aborted) setPlanAvailable(false);
+  } finally {
+    if (planRequest === controller) {
+      planRequest = undefined;
+      el('verdict-skeleton').hidden = true;
+    }
+  }
+}
+
+function schedulePlan() {
+  const { size } = settings();
+  if (!data || size === null) return;
+  const key = `${data.token.mint}:${size}`;
+  if (key === planKey) return;
+  planKey = key;
+  clearTimeout(planTimer);
+  planTimer = setTimeout(() => loadExitPlan(data.token.mint, size), 350);
+}
 
 function setLoading(loading) {
   el('check-exit').dataset.loading = String(loading);
@@ -127,11 +261,18 @@ async function loadMarket(mint, navigate = false) {
     history.pushState(null, '', marketPath(mint));
   }
   requestedMint = mint;
+  setView('market');
+  placeProofStrip();
   marketRequest?.abort();
   const controller = new AbortController();
   marketRequest = controller;
   resetQuote();
   data = null;
+  planKey = '';
+  planRequest?.abort();
+  clearTimeout(planTimer);
+  setPlanAvailable(false);
+  el('verdict-skeleton').hidden = false;
   workflow.clear();
   sizingResult = null;
   chartScenarios = null;
@@ -163,7 +304,7 @@ async function loadMarket(mint, navigate = false) {
     if (controller.signal.aborted) return;
     data = payload;
     const usingCoinGecko = data.provider.startsWith('CoinGecko');
-    el('source-name').textContent = usingCoinGecko ? 'CoinGecko API' : 'GeckoTerminal';
+    el('source-name').textContent = usingCoinGecko ? 'Data by CoinGecko' : 'On-chain data from GeckoTerminal';
     el('source-link').href = usingCoinGecko ? 'https://www.coingecko.com/en/api' : 'https://www.geckoterminal.com/';
     el('source-link').title = data.provider;
     el('pair').textContent = `${data.token.symbol} / USDC`;
@@ -171,11 +312,16 @@ async function loadMarket(mint, navigate = false) {
     el('date-range').title = `Last completed candle ended ${formatTime(data.latestHourEnd)}`;
     el('results').hidden = false;
     setLoading(false);
+    if (FIXTURE_MODE && data.insights?.topTraders === undefined) {
+      const { insightsV2Jup } = await import('./dev-fixtures.js');
+      data.insights = insightsV2Jup;
+    }
     renderInsights(insightTargets, data.insights, { onUseHint: applyParticipation });
     render();
   } catch (error) {
     if (controller.signal.aborted) return;
     setLoading(false);
+    el('verdict-skeleton').hidden = true;
     status.classList.add('error');
     status.textContent = error.message;
     el('retry-market').hidden = false;
@@ -379,6 +525,8 @@ function render() {
   renderDecision(config, scenarios);
   renderSizing(config, scenarios.history);
   renderPools(result, config.removeTop);
+  if (document.activeElement !== verdictSize && config.size !== null) verdictSize.value = formatter.format(config.size);
+  schedulePlan();
 }
 
 function repaint(activeIndex = null) {
@@ -456,7 +604,9 @@ async function loadProofStrip() {
   try {
     const response = await fetch('/api/live-proof', { cache: 'no-store' });
     if (!response.ok) throw new Error('Live proof unavailable');
-    renderProofStrip(strip, await response.json());
+    proofPayload = await response.json();
+    renderProofStrip(strip, proofPayload);
+    placeProofStrip();
   } catch {
     strip.hidden = true;
   }
@@ -466,6 +616,48 @@ setInterval(() => {
   if (document.visibilityState === 'visible') loadProofStrip();
 }, 60_000);
 el('close-method').addEventListener('click', () => dialog.close());
+el('method-footer').addEventListener('click', () => dialog.showModal());
+
+verdictSize.addEventListener('input', () => {
+  sizeInput.value = verdictSize.value;
+  resetQuote();
+  render();
+});
+verdictSize.addEventListener('blur', () => {
+  const { size } = settings();
+  if (size !== null) verdictSize.value = formatter.format(size);
+});
+el('webhook-open').addEventListener('click', () => {
+  setTimeout(() => el('watch-webhook-url').focus({ preventScroll: true }), 0);
+});
+
+/* ---------- Home hero form ---------- */
+const heroMarket = el('hero-market');
+for (const market of MARKETS) heroMarket.add(new Option(`${market.symbol} · ${market.name}`, market.mint));
+heroMarket.add(new Option('Custom token mint', 'custom'));
+heroMarket.addEventListener('change', () => {
+  el('hero-custom').hidden = heroMarket.value !== 'custom';
+  if (heroMarket.value === 'custom') el('hero-mint').focus();
+});
+el('hero-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const raw = el('hero-size').value.trim();
+  const valid = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(raw);
+  const amount = valid ? Number(raw.replaceAll(',', '')) : 0;
+  const ok = amount >= 100 && amount <= 10_000_000;
+  el('hero-size-error').hidden = ok;
+  el('hero-size').setAttribute('aria-invalid', String(!ok));
+  if (!ok) return el('hero-size').focus();
+  const mint = heroMarket.value === 'custom' ? el('hero-mint').value.trim() : heroMarket.value;
+  if (!SOLANA_MINT_PATTERN.test(mint) || mint === USDC) return el('hero-mint').focus();
+  sizeInput.value = formatter.format(amount);
+  const preset = MARKETS.some(market => market.mint === mint);
+  select.value = preset ? mint : 'custom';
+  el('custom-form').hidden = preset;
+  if (!preset) el('mint').value = mint;
+  loadMarket(mint, true);
+  scrollTo({ top: 0, behavior: 'auto' });
+});
 
 el('export').addEventListener('click', () => {
   const config = settings();
@@ -522,8 +714,14 @@ el('quote-button').addEventListener('click', async () => {
 });
 
 function openCurrentMarket() {
-  const mint = marketMint(location.pathname) ?? MARKETS[0].mint;
-  if (location.pathname === '/') history.replaceState(null, '', marketPath(mint));
+  const mint = marketMint(location.pathname);
+  if (!mint) {
+    marketRequest?.abort();
+    planRequest?.abort();
+    requestedMint = undefined;
+    loadHome();
+    return;
+  }
   const preset = MARKETS.some(market => market.mint === mint);
   select.value = preset ? mint : 'custom';
   el('custom-form').hidden = preset;

@@ -37,3 +37,24 @@ export function node(tag, className, text) {
   if (text !== undefined && text !== null) element.textContent = text;
   return element;
 }
+
+/** Percentage points that are already 0–100, such as `priceImpactPct`: "0.06%". */
+export const points = (value, digits = 2) => value == null || !Number.isFinite(value) ? '—' : `${value.toFixed(digits)}%`;
+/** Signed percentage points: "+0.07 pts" / "−0.30 pts". */
+export const signedPoints = (value, digits = 2) => {
+  if (value == null || !Number.isFinite(value)) return '—';
+  const text = Math.abs(value).toFixed(digits);
+  return `${value > 0 ? '+' : value < 0 ? '−' : ''}${text} pts`;
+};
+/** "13:00" for a UTC hour of day. */
+export const hourUtc = hour => Number.isInteger(hour) && hour >= 0 && hour < 24 ? `${String(hour).padStart(2, '0')}:00` : '—';
+/** "in 12h 10m", "in 25m" or "now" for an ISO instant relative to `now`. */
+export function relativeFuture(iso, now = Date.now()) {
+  const target = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(target)) return '—';
+  const minutes = Math.round((target - now) / 60_000);
+  if (minutes <= 0) return 'now';
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return hours ? `in ${hours}h${rest ? ` ${rest}m` : ''}` : `in ${rest}m`;
+}

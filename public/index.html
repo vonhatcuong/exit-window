@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Stress-test a Solana position against real on-chain trading volume before you exit.">
+  <meta name="description" content="Know your exit before you enter: Exit Score, stressed capacity, realized impact and timing for Solana tokens, built for bot traders on CoinGecko data.">
   <meta name="theme-color" content="#101119">
   <title>Exit Window · Solana exit planning</title>
   <link rel="stylesheet" href="/styles.css">
@@ -14,9 +14,11 @@
     <div class="topbar-inner">
       <a class="brand" href="/" aria-label="Exit Window home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Exit<span>Window</span></a>
       <nav class="header-nav" aria-label="Main navigation">
-        <a href="#market" class="header-market-link">Markets</a>
+        <a href="/" id="nav-markets">Markets</a>
         <a href="#watch-panel" id="watch-nav" hidden>Exit Watch</a>
-        <a href="/live-proof" class="market-proof-link">Live Proof</a>
+        <a href="/wallet">Wallet report</a>
+        <a href="/bots">For bots</a>
+        <a href="/live-proof" class="market-proof-link">Live proof</a>
       </nav>
       <div class="header-actions">
         <span class="network"><i></i> Solana mainnet</span>
@@ -37,7 +39,43 @@
     </div>
   </header>
   <main class="page">
-    <section class="market-strip" aria-label="Market">
+    <section class="hero home-only" aria-labelledby="hero-title">
+      <div>
+        <p class="kicker"><i aria-hidden="true"></i>Solana exit planning for bots</p>
+        <h1 id="hero-title">Know your <em>exit</em> before you enter.</h1>
+        <p class="hero-lead">Exit Window turns CoinGecko trade data into one answer a bot can act on: how much of this token you can sell, at what cost, in which hour, before the crowd moves. Every number carries its window, its sample and its calibration.</p>
+        <ul class="hero-points">
+          <li><strong>Exit Score</strong> 0–100 with every factor shown</li>
+          <li><strong>P10 capacity</strong> with the largest pool offline</li>
+          <li><strong>Realized impact</strong> vs the Jupiter quote</li>
+          <li><strong>Webhook · MCP · Blink</strong> for your bot</li>
+        </ul>
+      </div>
+      <form class="hero-form" id="hero-form" novalidate aria-labelledby="hero-form-title">
+        <h2 id="hero-form-title">Plan an exit</h2>
+        <div class="field">
+          <label for="hero-size">Position</label>
+          <div class="dollar-input">
+            <span aria-hidden="true">$</span>
+            <input id="hero-size" type="text" inputmode="decimal" autocomplete="off" value="5,000" aria-describedby="hero-size-error">
+            <span aria-hidden="true">USD</span>
+          </div>
+          <p class="message error" id="hero-size-error" hidden>Enter an amount from $100 to $10,000,000.</p>
+        </div>
+        <div class="field">
+          <label for="hero-market">Token</label>
+          <div class="select-wrap"><select id="hero-market"></select></div>
+          <div class="mint-input" id="hero-custom" hidden>
+            <label for="hero-mint" class="sr-only">Solana token mint address</label>
+            <input id="hero-mint" type="text" autocomplete="off" spellcheck="false" maxlength="44" placeholder="Solana mint address">
+          </div>
+        </div>
+        <button class="button primary" type="submit">Check my exit</button>
+        <p class="muted">Jupiter quotes are read-only. Nothing is signed or sent from this page.</p>
+      </form>
+    </section>
+
+    <section class="market-strip market-only" aria-label="Market">
       <div class="market-overview" id="market-overview" hidden>
         <div class="market-identity">
           <div class="market-emblem" aria-hidden="true"><span id="market-emblem"></span><img id="market-image" alt="" width="40" height="40" hidden></div>
@@ -82,7 +120,52 @@
       <ul class="proof-latest" id="proof-latest" aria-label="Latest check per market"></ul>
     </section>
 
-    <div class="workspace-grid">
+    <section class="tour home-only" aria-labelledby="tour-title">
+      <div class="tour-intro">
+        <div>
+          <h2 id="tour-title">What a bot sees in one call</h2>
+          <p class="muted" id="tour-caption">The same models that power <code>POST /api/exit-plan</code>, rendered for a $5,000 JUP exit.</p>
+        </div>
+        <span class="sample-badge" id="tour-badge"><i aria-hidden="true"></i><span>Loading…</span></span>
+      </div>
+      <div class="tour-grid" id="tour-grid"></div>
+    </section>
+
+    <section class="bots-strip home-only" aria-labelledby="bots-strip-title">
+      <div class="bots-strip-head">
+        <div>
+          <p class="kicker"><i aria-hidden="true"></i>Built for bots</p>
+          <h2 id="bots-strip-title">One call, one webhook, one Blink</h2>
+          <p class="muted">HTTP and MCP return the same JSON. The webhook fires only when the verdict, the score band, the stampede level or P10 capacity change.</p>
+        </div>
+        <a class="button quiet small" href="/bots">Integration guide</a>
+      </div>
+      <div class="bots-grid" id="bots-strip-grid"></div>
+    </section>
+
+    <div class="verdict-skeleton skeleton market-only" id="verdict-skeleton" aria-hidden="true" hidden><i></i></div>
+    <section class="verdict-banner market-only" id="verdict-banner" aria-labelledby="verdict-heading" aria-live="polite" data-needs="exit-plan" hidden>
+      <div class="verdict-pill"><span>Verdict</span><strong data-verdict-label>—</strong></div>
+      <div class="verdict-copy">
+        <h2 id="verdict-heading" data-verdict-text></h2>
+        <div class="verdict-meta">
+          <span class="verdict-confidence" data-verdict-confidence hidden></span>
+          <span data-verdict-asof></span>
+          <span id="verdict-sample" hidden>sample data</span>
+          <a class="attribution-inline" id="verdict-attribution" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko</a>
+        </div>
+      </div>
+      <div class="verdict-size">
+        <label for="verdict-size-input">Exit size</label>
+        <div class="dollar-input">
+          <span aria-hidden="true">$</span>
+          <input id="verdict-size-input" type="text" inputmode="decimal" autocomplete="off" value="5,000" aria-label="Exit size in USD">
+          <span aria-hidden="true">USD</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace-grid market-only">
       <aside class="plan-column" aria-labelledby="position-title">
         <div class="panel controls">
           <form id="exit-plan" novalidate>
@@ -144,6 +227,28 @@
             <button id="export" class="button quiet export-button" type="button" disabled>Download analysis <span aria-hidden="true">↓</span></button>
           </details>
         </div>
+        <section class="panel story-panel" id="score-panel" aria-labelledby="score-title" data-needs="exit-plan" style="margin-top: 12px" hidden>
+          <div class="story-head">
+            <div><h2 id="score-title">Exit Score</h2><p class="muted">Six factors, fixed weights, every point explained.</p></div>
+            <span class="data-range">0–100</span>
+          </div>
+          <div class="story-body" id="score-body"></div>
+        </section>
+        <section class="panel story-panel" id="actions-panel" aria-labelledby="actions-title" style="margin-top: 12px" hidden>
+          <div class="story-head"><div><h2 id="actions-title">Act on it</h2><p class="muted">Sell one slice with your own wallet, or let your bot watch.</p></div></div>
+          <div class="actions-row">
+            <div class="action-card" id="blink-card" data-needs="exit-plan" hidden>
+              <h3><span class="blink-mark" aria-hidden="true">◆</span> <span id="blink-label">Sell one slice via Blink</span></h3>
+              <p class="muted" id="blink-caption">Opens dial.to; Jupiter builds the transaction, your wallet signs it.</p>
+              <a class="button small" id="blink-link" href="#" target="_blank" rel="noopener">Open Blink</a>
+            </div>
+            <div class="action-card" id="webhook-card">
+              <h3>Watch with webhook</h3>
+              <p class="muted">HMAC-signed POST when the verdict, band, stampede level or P10 changes.</p>
+              <a class="button small" id="webhook-open" href="#watch-panel">Set up</a>
+            </div>
+          </div>
+        </section>
         <section class="panel blockers" id="blockers-panel" aria-labelledby="blockers-title" hidden>
           <div class="blockers-head"><h2 id="blockers-title">Exit blockers</h2><span class="data-range" id="blockers-count"></span></div>
           <ul class="blockers-list" id="blockers-list"></ul>
@@ -156,6 +261,29 @@
       </aside>
 
       <section class="market-evidence" aria-label="Market evidence">
+        <div class="story-grid" id="story-grid" data-needs="exit-plan" hidden>
+          <section class="panel story-panel" aria-labelledby="capacity-title">
+            <div class="story-head">
+              <div><h2 id="capacity-title">Capacity</h2><p class="muted">Hourly sell budget now, at P10, and at P10 with the largest pool offline.</p></div>
+              <span class="data-range" id="capacity-range">—</span>
+            </div>
+            <div class="story-body" id="capacity-body"></div>
+          </section>
+          <section class="panel story-panel" aria-labelledby="timing-title">
+            <div class="story-head">
+              <div><h2 id="timing-title">Timing</h2><p class="muted">P10 capacity by UTC hour. Green hours beat the daily median; red hours are the ones to avoid.</p></div>
+              <span class="data-range">UTC hour of day</span>
+            </div>
+            <div class="story-body" id="timing-body"></div>
+          </section>
+          <section class="panel story-panel wide" aria-labelledby="impact-title">
+            <div class="story-head">
+              <div><h2 id="impact-title">Realized impact curve</h2><p class="muted">Price move per dollar sold, regressed from the covered minutes, with the Jupiter quote for the recommended slice placed on the same curve.</p></div>
+              <span class="data-range" id="impact-range">minute regression</span>
+            </div>
+            <div class="story-body" id="impact-body"></div>
+          </section>
+        </div>
         <div class="evidence-tabs" role="tablist" aria-label="Market evidence">
           <button type="button" id="capacity-tab" role="tab" aria-controls="capacity-view" aria-selected="true">Capacity</button>
           <button type="button" id="quotes-tab" role="tab" aria-controls="quotes-view" aria-selected="false" tabindex="-1">Live quotes</button>
@@ -217,9 +345,9 @@
             <div class="pool-head">
               <div>
                 <h2 id="insights-title">Exit insights</h2>
-                <p class="muted" id="insights-caption">Sell-side flow, large sells and token controls from the last 24 hours.</p>
+                <p class="muted" id="insights-caption">Sell-side flow, stampede signals, top traders, holders and token controls.</p>
               </div>
-              <span class="data-range" id="insights-stamp">—</span>
+              <span style="display: grid; gap: 6px; justify-items: end"><span class="data-range" id="insights-stamp">—</span><a class="attribution-inline" id="insights-attribution" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener" hidden>Data by CoinGecko</a></span>
             </div>
             <div class="insights-grid" id="insights-grid"></div>
           </section>
@@ -250,6 +378,10 @@
                 <thead><tr><th scope="col">Order size</th><th scope="col">Estimated USDC</th><th scope="col">Quote gap <span data-term="quote-gap"></span></th><th scope="col">Route</th><th scope="col">Quote time</th></tr></thead>
                 <tbody id="ladder-rows"></tbody>
               </table>
+            </div>
+            <div class="ladder-model" id="ladder-model" data-needs="exit-plan" hidden>
+              <h3 class="code-title">Quoted vs modelled impact <span>Jupiter slice quotes against the realized curve</span></h3>
+              <div class="workflow-table" id="ladder-model-body"></div>
             </div>
           </section>
         </div>
@@ -333,8 +465,19 @@
           <input id="watch-tolerance" type="number" min="0" max="50" step=".01" inputmode="decimal" value="1">
         </label>
         <button type="submit" class="button primary" id="save-watch">Start watching</button>
+        <div class="watch-webhook">
+          <label for="watch-webhook-url"><span>Webhook URL <span class="muted" style="font-weight: 500">(optional, https)</span></span>
+            <input id="watch-webhook-url" type="url" inputmode="url" placeholder="https://bot.example.com/exit-window" maxlength="500" pattern="https://.*" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
       </form>
+      <div class="webhook-meta"><span>Headers <code>x-exit-window-signature: sha256=&lt;hmac&gt;</code> · <code>x-exit-window-event</code></span><span>3 attempts · 5 s timeout</span><a href="/bots#webhook">Payload and verification</a></div>
       <p class="muted workflow-note">Leave the quote gap blank for capacity-only monitoring.</p>
+      <section class="secret-box" id="webhook-secret-box" aria-label="Webhook secret" tabindex="-1" hidden>
+        <label for="webhook-secret">Webhook secret · shown once</label>
+        <div class="watch-key-input"><input id="webhook-secret" type="text" autocomplete="off" spellcheck="false" readonly><button class="button small" id="copy-webhook-secret" type="button">Copy secret</button><button class="button quiet small" id="test-webhook" type="button">Send test</button></div>
+        <p class="muted webhook-status" id="webhook-status" role="status">Verify <code>x-exit-window-signature</code> as HMAC-SHA256 of the raw body with this secret.</p>
+      </section>
       <p class="muted workflow-note" id="watch-status" role="status"></p>
       <div id="watch-key-panel" class="watch-key-panel" tabindex="-1" hidden>
         <h3 id="watch-key-title">Connect agent</h3>
@@ -356,12 +499,12 @@
     </section>
 
     <footer>
-      <a class="attribution" id="source-link" href="https://www.geckoterminal.com/" target="_blank" rel="noopener">
+      <a class="attribution" id="source-link" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">
         <img alt="" width="22" height="22" src="/geckoterminal.svg">
-        <span>On-chain data from <strong id="source-name">GeckoTerminal</strong></span>
+        <span><strong id="source-name">Data by CoinGecko</strong> · quotes by Jupiter</span>
       </a>
-      <a class="button quiet small" href="/live-proof">Live Proof</a>
-      <button type="button" class="button quiet small" id="share-market" hidden>Copy market link</button>
+      <span class="footer-links"><button type="button" class="button quiet small" id="method-footer">Methodology</button> <a class="button quiet small" href="/live-proof">Live proof</a> <a class="button quiet small" href="/bots">For bots</a></span>
+      <button type="button" class="button quiet small market-only" id="share-market" hidden>Copy market link</button>
     </footer>
   </main>
 
