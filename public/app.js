@@ -12,6 +12,7 @@ import { renderProofStrip } from './live-proof-summary.js';
 import { exitPlanView } from './exit-plan-view.js';
 import { renderCapacity, renderImpactCurve, renderLadderGap, renderScore, renderTiming, renderVerdict } from './exit-plan-render.js';
 import { money, percent as percentText, points } from './format.js';
+import { historyLine } from './history-line.js';
 
 const el = id => document.getElementById(id);
 const select = el('market');
@@ -242,6 +243,21 @@ function emptyPools(message) {
   el('pool-rows').replaceChildren(row);
 }
 
+// How much history is stored for this token. The line is extra: any failure hides it.
+async function showHistory(mint, signal) {
+  const line = el('history-line');
+  try {
+    const response = await api(`/api/history?${new URLSearchParams({ mint })}`, { signal });
+    if (!response.ok) throw new Error('History is unavailable.');
+    const summary = await response.json();
+    if (signal.aborted) return;
+    line.textContent = historyLine(summary);
+    line.hidden = false;
+  } catch {
+    if (!signal.aborted) line.hidden = true;
+  }
+}
+
 async function loadMarket(mint, navigate = false) {
   if (navigate && SOLANA_MINT_PATTERN.test(mint) && mint !== USDC && marketMint(location.pathname) !== mint) {
     history.pushState(null, '', marketPath(mint, currentFeature));
@@ -273,6 +289,7 @@ async function loadMarket(mint, navigate = false) {
   el('check-exit').disabled = true;
   setLoading(true);
   renderInsights(insightTargets, null);
+  el('history-line').hidden = true;
   el('retry-market').hidden = true;
   el('export').disabled = true;
   el('quote-button').disabled = true;
@@ -306,6 +323,7 @@ async function loadMarket(mint, navigate = false) {
     renderInsights(insightTargets, data.insights, { onUseHint: applyParticipation });
     render();
     updateTitle();
+    void showHistory(mint, controller.signal);
   } catch (error) {
     if (controller.signal.aborted) return;
     setLoading(false);

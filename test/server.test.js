@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { connect } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { PublicError } from '../lib/data.js';
@@ -39,16 +36,12 @@ async function withApp(run, options = {}) {
 }
 
 test('a malformed request target gets 400 and the real server process stays alive', async t => {
-  const cacheDir = mkdtempSync(join(tmpdir(), 'exit-window-cache-'));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: root,
-    env: { ...process.env, PORT: '0', WATCH_DB_PATH: ':memory:', MARKET_CACHE_DIR: cacheDir, POOL_PROOF_ENABLED: '0' },
+    env: { ...process.env, PORT: '0', WATCH_DB_PATH: ':memory:', POOL_PROOF_ENABLED: '0' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-  t.after(() => {
-    child.kill();
-    rmSync(cacheDir, { force: true, recursive: true });
-  });
+  t.after(() => child.kill());
   let logs = '';
   child.stderr.on('data', chunk => { logs += chunk; });
   const port = await new Promise((resolve, reject) => {

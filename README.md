@@ -41,7 +41,10 @@ Old links keep working: `/markets/<mint>` and `/wallet` answer `302` to their `/
 | --- | --- |
 | [`server.js`](server.js) | Serves the web app and exposes the market and quote endpoints. |
 | [`lib/accounts.js`](lib/accounts.js) and [`lib/account-http.js`](lib/account-http.js) | Store per-account plan defaults and API keys (hashed), and resolve a bearer credential to an account. |
-| [`lib/data.js`](lib/data.js) | Fetches CoinGecko and Jupiter data, selects direct Solana pools, and caches market snapshots and upstream failures. |
+| [`lib/data.js`](lib/data.js) | Fetches CoinGecko and Jupiter data, selects direct Solana pools, and caches upstream failures. |
+| [`lib/history-store.js`](lib/history-store.js) | The market history database: prices, pool lists, hourly candles, trades, token snapshots, Jupiter quotes and exit plans. |
+| [`lib/history-data.js`](lib/history-data.js) and [`lib/loaders.js`](lib/loaders.js) | Answer every market, trade and token request from the store, fetching only what is missing or stale. |
+| [`lib/history-collector.js`](lib/history-collector.js) | Refreshes the tracked tokens every 15 minutes so their history has no gaps. |
 | [`lib/insights.js`](lib/insights.js) | Builds exit insights from pool trade feeds, token info and pool concentration, and the Analyst-plan discovery list. |
 | [`lib/rate-limit.js`](lib/rate-limit.js) | Per-address token bucket for the API and watch routes. |
 | [`public/model.js`](public/model.js) | Calculates rolling capacity, P10, and the largest-pool outage scenario. |
@@ -99,7 +102,7 @@ Exit Window exposes read-only tools for Solana market discovery, historical capa
 - [Pool OHLCV](https://docs.coingecko.com/reference/pool-ohlcv-contract-address) at minute resolution (`ohlcv/minute?token=<mint>`) supplies the reference price for each scored sell: the close of the minute candle, in the pool where the sell filled. Candles are cached per pool and 1,000-minute chunk; a report reads at most 40 chunks.
 - [Multiple Tokens Data](https://docs.coingecko.com/reference/tokens-data-contract-addresses) (`tokens/multi`) resolves symbols for the tokens in a wallet report, 30 mints per request, cached per mint.
 - Derived models, not passthrough: the impact coefficient (minute regression of |return| on net sell USD), the UTC timing profile, the stampede detector and the 0–100 Exit Score are computed from those endpoints with fixed, documented formulas. See `docs/methodology.md`.
-- Provider credentials stay on the server. Token marks, markets and insights are cached for ten minutes. A fresh market page costs 6 requests (token, pool list, 4 hourly candle series) plus 5 for insights (4 trade feeds, token info) on the public API; with the Analyst key insights cost up to 32 trade-range pages plus top traders and the holder chart, and `/api/exit-plan` adds two Jupiter quotes. Upstream failures, including 429, are cached for 45 seconds, or for the upstream `Retry-After` up to five minutes, so a failing provider is not retried on every page load. If a refresh fails, the app can display an explicitly dated, previously verified market snapshot for up to 48 hours.
+- Provider credentials stay on the server. Market data is written to the history store first and every page, API route, MCP tool, watch check and Live Proof scan reads it from there: prices and pool lists are refreshed after ten minutes, hourly candles when the hour turns, trades after ten minutes (only the new ones are fetched), token info and holders after an hour. A fresh market page costs 6 requests (token, pool list, 4 hourly candle series) plus 5 for insights (4 trade feeds, token info) on the public API; with the Analyst key insights cost up to 32 trade-range pages plus top traders and the holder chart, and `/api/exit-plan` adds two Jupiter quotes. Upstream failures, including 429, are cached for 45 seconds, or for the upstream `Retry-After` up to five minutes, so a failing provider is not retried on every page load. If a refresh is rate limited or the provider is down, the app shows the stored market, dated and marked as a snapshot, for up to 48 hours; a snapshot never produces a verdict, a watch alert or a Blink.
 
 On-chain data by CoinGecko API or its public GeckoTerminal API, as identified in the app. [Attribution guide](https://brand.coingecko.com/resources/attribution-guide)
 
@@ -156,9 +159,9 @@ Missing prices or volumes exclude the affected windows. A result needs at least 
 
 ## Deployment
 
-Use a Node.js 24 web service with `npm ci` as the install command and `npm start` as the start command. The server honors `PORT` and binds to `0.0.0.0`. Configure CoinGecko and Jupiter credentials as server secrets. The optional `MARKET_CACHE_DIR` points to a writable directory for recent market snapshots. To expose MCP remotely, serve `/mcp` over HTTPS and configure `MCP_BEARER_TOKEN` in the service.
+Use a Node.js 24 web service with `npm ci` as the install command and `npm start` as the start command. The server honors `PORT` and binds to `0.0.0.0`. Configure CoinGecko and Jupiter credentials as server secrets. To expose MCP remotely, serve `/mcp` over HTTPS and configure `MCP_BEARER_TOKEN` in the service.
 
-Exit Watch uses SQLite and a background worker inside the Node service. Set `WATCH_DB_PATH` on a persistent volume to retain plans and history across deployments. A key issued by a watch can authenticate its scoped `/mcp` connection over HTTPS. Use the global MCP bearer for the general tools.
+Exit Watch uses SQLite and a background worker inside the Node service. Set `WATCH_DB_PATH` on a persistent volume to retain plans and history across deployments. The market history store, `market-history.sqlite`, is kept in the same directory. Set `HISTORY_COLLECT=1` to run the collector: every 15 minutes it refreshes up to 12 tokens (the built-in markets, then watched tokens, then tokens requested with an account in the last 7 days), records Jupiter quotes at $1,000, $10,000 and $100,000 and a standard exit plan, and stays under 11,000 CoinGecko calls a day. Trades and hourly snapshots are kept for 90 days, everything else for good; a token as busy as JUP adds about 19 MB a day. `GET /api/history?mint=` reports what is stored for a token. A key issued by a watch can authenticate its scoped `/mcp` connection over HTTPS. Use the global MCP bearer for the general tools.
 
 ### Abuse limits
 

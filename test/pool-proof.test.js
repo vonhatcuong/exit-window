@@ -89,3 +89,15 @@ test('proof history survives restart and ignores duplicate checks in the same sa
     reopened.close();
   }
 });
+
+test('the scan loop reads the market through the loaders it is given', async () => {
+  const { startPoolProof } = await import('../lib/pool-proof.js');
+  const seen = [];
+  const proof = startPoolProof({
+    enabled: true, history: openPoolProofHistory(':memory:'),
+    loaders: { loadMarket: async mint => { seen.push(mint); return null; } },
+  });
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.deepEqual(seen, [MARKETS[0].mint]);
+  assert.equal(proof.read().markets[0].issue, 'Market history is unavailable.');
+});

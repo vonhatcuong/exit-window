@@ -200,3 +200,112 @@ test('the MCP endpoint tracks requests for an account key or in open mode, never
   await call();
   assert.deepEqual(seen, [touch, undefined, touch]);
 });
+
+// --- the wired runtime -----------------------------------------------------------------------------------
+
+const { buildRuntime } = await import('../server.js');
+const { assembleMarket, PublicError } = await import('../lib/data.js');
+
+async function withRuntime(t, run) {
+  const history = openHistoryStore(':memory:');
+  const accounts = openAccountStore(':memory:');
+  const clock = { time: Date.parse('2026-12-04T10:05:00Z') };
+  const calls = { token: 0, pools: 0, candles: 0, latest: 0 };
+  const state = { tokenError: null };
+  const upstream = {
+    assembleMarket,
+    providerLabel: () => 'CoinGecko API · Pro',
+    fetchToken: async mint => {
+      calls.token++;
+      if (state.tokenError) throw state.tokenError;
+      return { mint, symbol: 'JUP', name: 'Jupiter', image: null, decimals: 6, price: 0.25 };
+    },
+    fetchPools: async () => {
+      calls.pools++;
+      return [{ address: 'pool-a', dex: 'Orca', tvl: 1_000_000, reported24hVolume: 500_000, createdAt: null }];
+    },
+    fetchCandles: async (address, mint, at) => {
+      calls.candles++;
+      return new Map(Array.from({ length: 48 }, (_, index) => [at - (index + 1) * HOUR, { volume: 20_000, closeUsd: 0.25 }]));
+    },
+    getPoolTrades: async () => {
+      calls.latest++;
+      return [];
+    },
+    getTokenInfo: async mint => ({ address: mint }),
+    getTopHolders: async () => [],
+    getQuoteForTokenAmount: async () => ({ outputUsdc: 99.9, receivedAt: new Date(clock.time).toISOString(), venues: ['Orca'] }),
+  };
+  const { app } = buildRuntime({
+    history, upstream, now: () => clock.time,
+    watches: openWatchStore(':memory:'), accounts, watchAuth: null, poolProof: { read: () => ({ rows: [] }) },
+  });
+  const server = createServer(app.handle).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    app.close();
+    history.close();
+  });
+  await run({ base: `http://127.0.0.1:${server.address().port}`, history, clock, calls, state });
+}
+
+test('the running app answers market, quote and ladder requests through the store', async t => {
+  await withRuntime(t, async ({ base, history, clock, calls }) => {
+    const first = await (await fetch(`${base}/api/market?mint=${jup}`)).json();
+    assert.equal(first.pools.length, 1);
+    assert.equal(first.insights.provider, 'CoinGecko API · Pro');
+    clock.time += 6000;
+    const second = await (await fetch(`${base}/api/market?mint=${jup}`)).json();
+    assert.deepEqual(second.pools, first.pools);
+    assert.deepEqual([calls.token, calls.pools, calls.candles], [1, 1, 1]);
+    assert.equal(history.summary(jup).data.candles.rows, 48);
+    assert.equal(history.summary(jup).data.snapshots.rows, 2, 'insights stored token info and top holders');
+    const quote = await (await fetch(`${base}/api/quote?mint=${jup}&size=100`)).json();
+    assert.deepEqual([quote.units, quote.mark], [400, 0.25]);
+    const ladder = await (await fetch(`${base}/api/ladder?mint=${jup}&size=1000`)).json();
+    assert.equal(ladder.samples.length, 3);
+    assert.equal(calls.token, 1, 'quotes price from the stored mark');
+  });
+});
+
+test('a rate limit after a stored market answers with the stored market marked as a snapshot', async t => {
+  await withRuntime(t, async ({ base, clock, state }) => {
+    await fetch(`${base}/api/market?mint=${jup}`);
+    clock.time += 11 * 60_000;
+    state.tokenError = new PublicError('CoinGecko API · Pro is rate limited. Try again in a minute.', 429);
+    const response = await fetch(`${base}/api/market?mint=${jup}`);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).isSnapshot, true);
+  });
+  await withRuntime(t, async ({ base, state }) => {
+    state.tokenError = new PublicError('CoinGecko API · Pro is rate limited. Try again in a minute.', 429);
+    assert.equal((await fetch(`${base}/api/market?mint=${wif}`)).status, 429, 'nothing stored: the error surfaces');
+  });
+});
+
+test('the MCP endpoint, the watch worker and Live Proof get the same store-backed loaders as the routes', async t => {
+  const history = openHistoryStore(':memory:');
+  t.after(() => history.close());
+  let marked = 0;
+  const marker = async () => {
+    marked++;
+    throw new PublicError('No market in this test.', 422);
+  };
+  const { app, loaders } = buildRuntime({
+    history, watches: openWatchStore(':memory:'), accounts: openAccountStore(':memory:'), watchAuth: null, poolProof: { read: () => ({ rows: [] }) },
+  });
+  t.after(() => app.close());
+  assert.equal(app.mcpOptions().loadMarket, loaders.loadMarket);
+  assert.equal(app.mcpOptions().loadInsights, loaders.loadInsights);
+  assert.equal(app.mcpOptions().loadLadder, loaders.loadLadder);
+  assert.equal(app.mcpOptions().loadQuote, loaders.loadQuote);
+  const custom = buildRuntime({
+    history, loadMarket: marker, watches: openWatchStore(':memory:'), accounts: openAccountStore(':memory:'), watchAuth: null, poolProof: { read: () => ({ rows: [] }) },
+  });
+  t.after(() => custom.app.close());
+  assert.equal(custom.app.mcpOptions().loadMarket, marker);
+  const checked = await custom.app.evaluateWatch({ mint: jup, positionUsd: 1000, participationPct: 10, horizonHours: 24, maxGapBps: null });
+  assert.equal(marked, 2, 'the watch check loads the market for its capacity rule and for its plan');
+  assert.equal(checked.capacity.reason, 'No market in this test.');
+});

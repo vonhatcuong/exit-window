@@ -207,3 +207,31 @@ Applies when the server has Supabase sign-in configured. Without it the server r
 - `GET /api/settings` → `{ "settings": { "defaultSizeUsd": 5000, "maxLossPct": 3, "participationPct": 5, "horizonHours": 24, "webhookUrl": "" } }`. `PUT /api/settings` takes any subset of those fields (size 100–10,000,000; loss 0.5–20; participation an integer 1–20; horizon 1, 6, 24 or 72; webhook `https` or empty) and returns `{ "settings": … }` with the merged values. `PUT` needs a session; an API key gets `403`.
 - `GET /api/keys` → `{ "keys": [{ "id", "label", "hint": "ew_live_…AbCd", "createdAt", "lastUsedAt", "revokedAt"? }], "limit": 5 }`. `POST /api/keys { "label" }` → `201 { "key": { … }, "secret": "ew_live_…" }`; the secret is returned once and stored as a SHA-256 hash. A sixth active key: `409`. `POST /api/keys/<id>/revoke` → `{ "key": { … } }`, or `404` for a key of another account. All three need a session; an API key gets `403`.
 - A key and the session of the account that made it are the same owner: watches created with either show up for both. `/mcp` accepts the key as its bearer.
+
+## 10. Market history (04/12/2026)
+
+Every market, trade and token answer is read from the history store (`market-history.sqlite`, next to the watch database). A request fetches upstream only what is missing or stale, writes it, then reads it back, so response shapes in sections 1–9 are unchanged.
+
+- `GET /api/history?mint=<mint>` (account required when sign-in is configured) → what is stored for one token:
+
+```json
+{
+  "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+  "tracked": true,
+  "trackedReason": "preset",
+  "lastCollectedAt": "2026-12-04T10:15:07.000Z",
+  "data": {
+    "prices":    { "rows": 96,    "first": "2026-12-03T10:15:00.000Z", "last": "2026-12-04T10:15:00.000Z" },
+    "pools":     { "rows": 384,   "first": "…", "last": "…" },
+    "candles":   { "rows": 2688,  "first": "…", "last": "…" },
+    "trades":    { "rows": 35700, "first": "…", "last": "…" },
+    "snapshots": { "rows": 96,    "first": "…", "last": "…" },
+    "quotes":    { "rows": 288,   "first": "…", "last": "…" },
+    "plans":     { "rows": 96,    "first": "…", "last": "…" }
+  }
+}
+```
+
+  `trackedReason` is `preset`, `watch`, `requested` or `null`. `first` and `last` are `null` when `rows` is 0. A server without a store answers `503`.
+- `isSnapshot: true` on a market means a refresh was rate limited (`429`) or failed upstream (`502`) and the stored market, at most 48 hours old, was returned. Its verdict status is `refresh_data`.
+- The collector (`HISTORY_COLLECT=1`) and the tracked set are described in the README.

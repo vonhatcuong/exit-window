@@ -3,11 +3,14 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkMint, getMarket, getQuote, PublicError, roundPositionUsd, setQuoteRecorder } from './lib/data.js';
+import { createExitMcp } from './lib/mcp.js';
 import { handleMcp } from './lib/mcp-http.js';
 import { getQuoteLadder } from './lib/ladder.js';
 import { discoverLongTail, getInsights } from './lib/insights.js';
 import { buildExitPlan, checkMaxLoss, checkSize, publicBaseUrl, setPlanRecorder } from './lib/exit-plan.js';
 import { startHistoryCollector } from './lib/history-collector.js';
+import { createHistoryData } from './lib/history-data.js';
+import { createLoaders } from './lib/loaders.js';
 import { openHistoryStore } from './lib/history-store.js';
 import { createAuthenticator, DEFAULT_SETTINGS, openAccountStore } from './lib/accounts.js';
 import { handleAccount } from './lib/account-http.js';
@@ -17,6 +20,7 @@ import { clientIp, createRateLimiter } from './lib/rate-limit.js';
 import { openWatchStore } from './lib/watch-store.js';
 import { handleWatch, hasBrowserWatches, readJsonBody, sendJson, startWatchWorker } from './lib/watch-http.js';
 import { configureWatchAuth } from './lib/watch-auth.js';
+import { evaluateWatch } from './lib/watch-rules.js';
 import { startPoolProof } from './lib/pool-proof.js';
 import { MARKETS, marketRoute, movedPath } from './public/markets.js';
 
@@ -66,6 +70,11 @@ export function createApp({
   const authenticate = watchAuth ? createAuthenticator({ verifyOwner: watchAuth.verifyOwner, accounts }) : null;
   const proofRows = () => poolProof.read().rows;
   const planDependencies = { loadMarket, loadLadder, loadInsights, loadProofRows: proofRows };
+  // The MCP endpoint and the watch worker answer from the same loaders as the routes.
+  const mcpOptions = () => ({ loadMarket, loadQuote, loadLadder, loadInsights, loadProofRows: proofRows });
+  const watchCheck = plan => evaluateWatch(plan, {
+    loadMarket, loadLadder, loadPlan: (mint, input) => loadExitPlan(mint, input, planDependencies),
+  });
 
   // A token someone with an account asks about joins the collector's tracked set. Tracking never fails the request.
   function noteRequest(mint, identity) {
@@ -128,7 +137,7 @@ export function createApp({
       }
     }
     if (pathname === '/mcp') {
-      await handleMcp(request, response, undefined, watches.lookup, accounts.ownerOfKey,
+      await handleMcp(request, response, options => createExitMcp({ ...options, ...mcpOptions() }), watches.lookup, accounts.ownerOfKey,
         history ? { touch: mint => noteRequest(mint, true), countAll: !authenticate } : null);
       return;
     }
@@ -253,12 +262,26 @@ export function createApp({
   }
 
   return {
-    handle, watches, proofRows,
+    handle, watches, proofRows, mcpOptions, evaluateWatch: watchCheck,
     close: () => {
       watches.close();
       accounts.close();
     },
   };
+}
+
+// The app as it runs: every loader reads through the history store. Anything in `options` overrides a default of createApp.
+export function buildRuntime({ history, upstream, now, poolProof, ...options } = {}) {
+  const loaders = createLoaders(createHistoryData({ store: history, upstream, now }));
+  const app = createApp({
+    history,
+    loadMarket: loaders.loadMarket, loadQuote: loaders.loadQuote, loadLadder: loaders.loadLadder, loadInsights: loaders.loadInsights,
+    ...options,
+    poolProof: poolProof ?? startPoolProof({
+      loaders: { loadMarket: loaders.loadMarket, loadTrades: loaders.loadTrades, loadQuote: loaders.loadTokenQuote },
+    }),
+  });
+  return { app, loaders };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -268,8 +291,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const history = openHistoryStore();
   setQuoteRecorder(history.saveQuote);
   setPlanRecorder(history.savePlan);
-  const app = createApp({ history });
-  startWatchWorker(app.watches);
+  const { app } = buildRuntime({ history });
+  startWatchWorker(app.watches, { evaluate: app.evaluateWatch });
   startHistoryCollector({ store: history, watches: app.watches, loadProofRows: app.proofRows });
   const server = createServer(app.handle);
   server.on('error', error => {
