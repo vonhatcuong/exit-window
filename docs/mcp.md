@@ -47,8 +47,17 @@ codex mcp add exit-window-http --url https://your-app.example/mcp --bearer-token
 | `size_exit_position` | `token`, `participationPct`, `horizonHours`, `lossBudgetUsd`, `costBps`, optional `positionUsd` | Baseline and outage position limits, size estimate using volume alone, observed pass rates for the proposed size, and a summary of the P10 outage replay. |
 | `quote_exit_route` | `token`, `positionUsd` | Immediate Jupiter estimate in USDC, input units, route venues, and quote timestamp. |
 | `quote_exit_ladder` | `token`, `positionUsd` | Jupiter estimates at a smaller reference size, the target size, and a larger sampled size. Each row includes the quote or its failure, timestamp, route, and price-per-token gap to the reference. |
+| `token_exit_insights` | `token` | Recent buy and sell flow with the exact covered window, the five largest recent sells, token authorities and holder concentration, pool volume concentration, a sell-side participation hint, and rule-based warnings with `info`, `warn` or `block` severity. Groups that a source cannot supply are `null` with a reason. |
 
 Use a preset symbol or an SPL mint. Position size accepts $100 to $10 million. Participation accepts 1 to 20 percent. The tested horizons are 1, 6, 24 and 72 hours.
+
+`token_exit_insights` complements the capacity tools. Its `flow24h.windowStart` and `windowEnd` state how much time the public trade feed actually covered; on the public API this is often minutes, not a day, and the `flow_window_short` warning says so. A `block` warning (`mint_authority_active`, `freeze_authority_active`, `honeypot_flagged`) means the exit should not be relied on regardless of capacity. The thresholds are listed in the README under "Exit insights".
+
+```json
+{
+  "token": "JUP"
+}
+```
 
 Try asking your agent to assess a $5,000 JUP position over six hours at 5% participation, identify the largest-pool outage risk, and compare the historical budget with a fresh Jupiter quote. The assessment tool arguments are:
 

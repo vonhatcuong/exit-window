@@ -1,0 +1,308 @@
+{
+  "data": [
+    {
+      "id": "solana_C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+      "type": "pool",
+      "attributes": {
+        "address": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+        "name": "JUP / SOL",
+        "reserve_in_usd": "1564170.945",
+        "pool_created_at": "2024-03-19T03:11:43Z",
+        "volume_usd": {
+          "m5": "24502.6561546083",
+          "m15": "73377.2753214989",
+          "m30": "73499.0971998898",
+          "h1": "96411.3666473209",
+          "h6": "813666.820518382",
+          "h24": "1615110.26293128"
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_So11111111111111111111111111111111111111112",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "meteora",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz",
+      "type": "pool",
+      "attributes": {
+        "address": "C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz",
+        "name": "JUP / SOL",
+        "reserve_in_usd": "461822.0705",
+        "pool_created_at": "2026-05-01T00:00:03Z",
+        "volume_usd": {
+          "m5": "2350.6526359992",
+          "m15": "25518.1839331033",
+          "m30": "52618.8327994519",
+          "h1": "119801.357382792",
+          "h6": "708011.765535248",
+          "h24": "1525596.70006799"
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_So11111111111111111111111111111111111111112",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "orca",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_HfgjZDmexhFVD28Vkb1NbQwWeXP3uDcVTLPjSGHmRHhL",
+      "type": "pool",
+      "attributes": {
+        "address": "HfgjZDmexhFVD28Vkb1NbQwWeXP3uDcVTLPjSGHmRHhL",
+        "name": "JUP / USDC",
+        "reserve_in_usd": "194311.7821",
+        "pool_created_at": "2024-05-27T22:12:00Z",
+        "volume_usd": {
+          "m5": "2030.8936691862",
+          "m15": "8066.6528805374",
+          "m30": "15884.1080210455",
+          "h1": "38663.278275701",
+          "h6": "192054.91290277",
+          "h24": "345080.306932183"
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "meteora",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW",
+      "type": "pool",
+      "attributes": {
+        "address": "Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW",
+        "name": "JUP / USDC",
+        "reserve_in_usd": "67692.7099",
+        "pool_created_at": "2026-06-16T00:25:35Z",
+        "volume_usd": {
+          "m5": "1114.3767146819",
+          "m15": "47322.9912392965",
+          "m30": "49613.6842679807",
+          "h1": "67018.6285289409",
+          "h6": "232901.967520998",
+          "h24": "617978.775674555"
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "zerofi",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_2QrWsSWrGvoAqkDC5XSGqjS752RWLaopqAaGrbugSxBL",
+      "type": "pool",
+      "attributes": {
+        "address": "2QrWsSWrGvoAqkDC5XSGqjS752RWLaopqAaGrbugSxBL",
+        "name": "JUP / JitoSOL",
+        "reserve_in_usd": "340725.9584",
+        "pool_created_at": "2024-03-19T03:11:43Z",
+        "volume_usd": {
+          "m5": "0.0",
+          "m15": "0.0",
+          "m30": "0.0",
+          "h1": "16207.9047697645",
+          "h6": "65415.5100929425",
+          "h24": "98048.6955539872"
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "meteora",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_HdsFGjjY46twFKjqHqUyT2bnRS4XCo1HaExts5CSNprU",
+      "type": "pool",
+      "attributes": {
+        "address": "HdsFGjjY46twFKjqHqUyT2bnRS4XCo1HaExts5CSNprU",
+        "name": "JUP / SOL",
+        "reserve_in_usd": "178294.8029",
+        "pool_created_at": "2024-04-24T11:12:00Z",
+        "volume_usd": {
+          "m5": "136.3309960356",
+          "m15": "2407.0948557998",
+          "m30": "4164.9496767896",
+          "h1": "6347.5893883193",
+          "h6": "30289.5630812076",
+          "h24": "68322.0448094986"
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_So11111111111111111111111111111111111111112",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "meteora",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_4Ui9QdDNuUaAGqCPcDSp191QrixLzQiLxJ1Gnqvz3szP",
+      "type": "pool",
+      "attributes": {
+        "address": "4Ui9QdDNuUaAGqCPcDSp191QrixLzQiLxJ1Gnqvz3szP",
+        "name": "JUP / USDC",
+        "reserve_in_usd": "51221.6042",
+        "pool_created_at": "2026-05-01T00:00:03Z",
+        "volume_usd": {
+          "m5": "509.4098462876",
+          "m15": "2716.8211913838",
+          "m30": "6129.0005406085",
+          "h1": "15237.5095394926",
+          "h6": "87236.7285536147",
+          "h24": "214668.25259277"
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "orca",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_BhQEFZCRnWKQ21LEt4DUby7fKynfmLVJcNjfHNqjEF61",
+      "type": "pool",
+      "attributes": {
+        "address": "BhQEFZCRnWKQ21LEt4DUby7fKynfmLVJcNjfHNqjEF61",
+        "name": "JUP / USDC",
+        "reserve_in_usd": "15486.499",
+        "pool_created_at": "2024-05-21T15:22:00Z",
+        "volume_usd": {
+          "m5": "10.2018110452",
+          "m15": "127.0251154721",
+          "m30": "302.2732713526",
+          "h1": "731.2814688987",
+          "h6": "65753.4625745081",
+          "h24": "368736.8178156"
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "meteora",
+            "type": "dex"
+          }
+        }
+      }
+    }
+  ]
+}
