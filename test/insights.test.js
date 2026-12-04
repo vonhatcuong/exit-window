@@ -253,6 +253,29 @@ test('with the Analyst key, flow comes from trades/range with hourly buckets, ho
   assert.ok(!complete.warnings.some(warning => warning.code === 'FLOW_COVERAGE_PARTIAL'));
 });
 
+test('a dropped Analyst call is retried once, and a client error is not', async () => {
+  const base = analystDeps();
+  let traders = 0;
+  let holders = 0;
+  const insights = await buildInsights(jup.mint, {
+    ...base, retryDelayMs: 0,
+    loadTopTraders: async mint => {
+      if (++traders === 1) throw new PublicError('CoinGecko API · Pro could not be reached. Try again shortly.');
+      return base.loadTopTraders(mint);
+    },
+    loadHoldersChart: async () => {
+      holders++;
+      throw new PublicError('CoinGecko has no holder chart for this token.', 404);
+    },
+  });
+  assert.equal(traders, 2);
+  assert.equal(insights.topTraders.items.length, 10);
+  assert.equal(insights.reasons.topTraders, undefined);
+  assert.equal(holders, 1);
+  assert.equal(insights.holdersTrend, null);
+  assert.match(insights.reasons.holdersTrend, /no holder chart/);
+});
+
 test('large trades come from a size-floored range call that reaches the full day, and repeated swap rows count once', async () => {
   const calls = [];
   const base = analystDeps();
