@@ -4,13 +4,31 @@ import { currentSession, loginPath, onSession, ready, sessionMode, signOut, wall
  * The header every page shares. A page declares `<header class="topbar" data-nav="markets">` and this module
  * fills it in as soon as it is imported, so page scripts can rely on the header's ids.
  */
-const LINKS = [
-  { id: 'markets', href: '/app', label: 'Markets', gated: true },
-  { id: 'wallet', href: '/app/wallet', label: 'Wallet report', gated: true },
+const PUBLIC_LINKS = [
+  { id: 'tools', href: '/#features', label: 'Tools' },
   { id: 'bots', href: '/bots', label: 'For bots' },
   { id: 'proof', href: '/live-proof', label: 'Live proof' },
-  { id: 'settings', href: '/app/settings', label: 'Settings', gated: true },
 ];
+const APP_LINKS = [
+  { id: 'markets', href: '/app', label: 'Markets' },
+  { id: 'wallet', href: '/app/wallet', label: 'Wallet report' },
+  { id: 'bots', href: '/bots', label: 'For bots' },
+  { id: 'proof', href: '/live-proof', label: 'Live proof' },
+];
+
+/**
+ * A visitor sees the public pages and "Sign in". The app's pages show up once there is a session (or the
+ * server runs without accounts); settings and API keys live in the account menu, not in the bar.
+ * Before the session is known, guess from the page and from Supabase's stored session so the bar does not flip.
+ */
+function looksSignedIn() {
+  if (location.pathname.startsWith('/app')) return true;
+  try {
+    return Object.keys(localStorage).some(key => /^sb-.+-auth-token$/.test(key));
+  } catch {
+    return false;
+  }
+}
 
 function element(tag, attributes = {}, ...children) {
   const node = document.createElement(tag);
@@ -24,14 +42,8 @@ function element(tag, attributes = {}, ...children) {
 
 function build(header) {
   const brandMark = element('span', { class: 'brand-mark', 'aria-hidden': 'true' }, element('i'), element('i'), element('i'));
-  const brand = element('a', { class: 'brand', href: '/', 'aria-label': 'Exit Window home' }, brandMark, 'Exit', element('span', {}, 'Window'));
-  const nav = element('nav', { class: 'header-nav', 'aria-label': 'Main navigation' });
-  for (const link of LINKS) {
-    const anchor = element('a', { href: link.href, id: `nav-${link.id}` }, link.label);
-    if (link.gated) anchor.dataset.gated = 'true';
-    if (header.dataset.nav === link.id) anchor.setAttribute('aria-current', 'page');
-    nav.append(anchor);
-  }
+  const brand = element('a', { class: 'brand', id: 'brand-link', href: '/', 'aria-label': 'Exit Window home' }, brandMark, 'Exit', element('span', {}, 'Window'));
+  const nav = element('nav', { class: 'header-nav', id: 'header-nav', 'aria-label': 'Main navigation' });
   const actions = element('div', { class: 'header-actions' }, element('span', { class: 'network' }, element('i'), ' Solana mainnet'));
   if (document.getElementById('method-dialog')) {
     actions.append(element('button', { class: 'button quiet small', id: 'method-button', type: 'button', 'aria-label': 'Methodology' },
@@ -43,11 +55,27 @@ function build(header) {
       element('summary', { class: 'button small', id: 'account-summary' }, 'Account'),
       element('div', { class: 'account-panel' },
         element('p', { class: 'account-wallet', id: 'account-wallet' }),
-        element('a', { href: '/app/settings', id: 'account-settings' }, 'Settings and API keys'),
+        element('a', { href: '/app/settings', id: 'account-settings' }, 'Settings'),
+        element('a', { href: '/app/settings#keys', id: 'account-keys' }, 'API keys'),
         element('button', { id: 'import-watches', type: 'button', hidden: true }, 'Import browser watches'),
         element('button', { id: 'watch-sign-out', type: 'button' }, 'Sign out'))),
     element('p', { class: 'account-status', id: 'account-status', role: 'status' })));
   header.replaceChildren(element('div', { class: 'topbar-inner' }, brand, nav, actions));
+  if (header.dataset.nav === 'settings') document.getElementById('account-settings').setAttribute('aria-current', 'page');
+  paintNav(looksSignedIn());
+}
+
+function paintNav(inApp) {
+  const header = document.querySelector('header.topbar');
+  const nav = document.getElementById('header-nav');
+  if (nav.dataset.app === String(inApp)) return;
+  nav.dataset.app = String(inApp);
+  document.getElementById('brand-link').href = inApp ? '/app' : '/';
+  nav.replaceChildren(...(inApp ? APP_LINKS : PUBLIC_LINKS).map(link => {
+    const anchor = element('a', { href: link.href, id: `nav-${link.id}` }, link.label);
+    if (header.dataset.nav === link.id) anchor.setAttribute('aria-current', 'page');
+    return anchor;
+  }));
 }
 
 function paint() {
@@ -67,8 +95,8 @@ function paint() {
   if (wallet) summary.setAttribute('aria-label', `Signed in as wallet ${wallet}`);
   else summary.removeAttribute('aria-label');
   document.getElementById('account-wallet').textContent = wallet || 'Solana account';
-  // A lock marks the pages that will ask a signed-out visitor to sign in.
   document.documentElement.dataset.signedIn = String(mode === 'open' || !!session);
+  if (mode !== 'loading') paintNav(mode === 'open' || !!session);
 }
 
 function wire() {

@@ -962,12 +962,9 @@ body[data-view="market"] .home-only { display: none !important; }
 /* ---------- Accounts: gate, shared header, tools per page, landing, login, settings ---------- */
 html[data-gate="pending"] main { visibility: hidden; }
 .noscript { max-width: 60ch; margin: 40px auto; padding: 0 20px; color: var(--soft); }
-html[data-signed-in="false"] .header-nav a[data-gated]::after {
-  content: ''; display: inline-block; width: 9px; height: 10px; margin-left: 6px; vertical-align: -1px; opacity: .7; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10'%3E%3Cpath d='M2 4V3a2.5 2.5 0 0 1 5 0v1h.5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1H2Zm1 0h3V3a1.5 1.5 0 0 0-3 0v1Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10'%3E%3Cpath d='M2 4V3a2.5 2.5 0 0 1 5 0v1h.5a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1H2Zm1 0h3V3a1.5 1.5 0 0 0-3 0v1Z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
 .account-panel a { display: block; padding: 9px; border-radius: 6px; color: var(--text); font-size: .875rem; }
+.account-panel a:hover { background: var(--panel); }
+.account-panel a[aria-current="page"] { color: var(--purple); }
 .account-panel a:hover { background: var(--panel); }
 .section-intro { margin-bottom: 14px; }
 .section-intro h2 { font-size: 1.45rem; letter-spacing: -.035em; }
