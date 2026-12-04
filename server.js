@@ -2,11 +2,13 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getMarket, getQuote, PublicError, roundPositionUsd } from './lib/data.js';
+import { checkMint, getMarket, getQuote, PublicError, roundPositionUsd, setQuoteRecorder } from './lib/data.js';
 import { handleMcp } from './lib/mcp-http.js';
 import { getQuoteLadder } from './lib/ladder.js';
 import { discoverLongTail, getInsights } from './lib/insights.js';
-import { buildExitPlan, checkMaxLoss, checkSize, publicBaseUrl } from './lib/exit-plan.js';
+import { buildExitPlan, checkMaxLoss, checkSize, publicBaseUrl, setPlanRecorder } from './lib/exit-plan.js';
+import { startHistoryCollector } from './lib/history-collector.js';
+import { openHistoryStore } from './lib/history-store.js';
 import { createAuthenticator, DEFAULT_SETTINGS, openAccountStore } from './lib/accounts.js';
 import { handleAccount } from './lib/account-http.js';
 import { buildExecutionReport, checkDays, checkWallet } from './lib/execution-report.js';
@@ -47,6 +49,7 @@ export function createApp({
   watchAuth = configureWatchAuth(),
   accounts = openAccountStore(),
   poolProof = startPoolProof(),
+  history = null,
   rateLimit = {},
   loadMarket = getMarket,
   loadQuote = getQuote,
@@ -61,13 +64,25 @@ export function createApp({
   const limiter = createRateLimiter(rateLimit);
   // Without Supabase there are no accounts: the gate is off and the account routes answer 503.
   const authenticate = watchAuth ? createAuthenticator({ verifyOwner: watchAuth.verifyOwner, accounts }) : null;
-  const planDependencies = { loadMarket, loadLadder, loadInsights, loadProofRows: () => poolProof.read().rows };
+  const proofRows = () => poolProof.read().rows;
+  const planDependencies = { loadMarket, loadLadder, loadInsights, loadProofRows: proofRows };
 
-  async function exitPlan(request, url) {
+  // A token someone with an account asks about joins the collector's tracked set. Tracking never fails the request.
+  function noteRequest(mint, identity) {
+    if (!history || (authenticate && !identity)) return;
+    try {
+      history.touchRequested(checkMint(mint), Date.now());
+    } catch (error) {
+      if (!(error instanceof PublicError)) console.error('Request tracking failed:', error.name);
+    }
+  }
+
+  async function exitPlan(request, url, identity) {
     const input = request.method === 'POST'
       ? await readJsonBody(request, { invalid: 'Send { "mint", "sizeUsd", "maxLossPct" } as JSON.' })
       : { mint: url.searchParams.get('mint'), sizeUsd: url.searchParams.get('size'), maxLossPct: url.searchParams.get('maxLossPct') ?? undefined };
     if (typeof input !== 'object' || input === null) throw new PublicError('Send { "mint", "sizeUsd", "maxLossPct" } as JSON.', 400);
+    noteRequest(input.mint, identity);
     return loadExitPlan(input.mint, {
       sizeUsd: roundPositionUsd(checkSize(input.sizeUsd)), maxLossPct: checkMaxLoss(input.maxLossPct), baseUrl: publicBaseUrl(request),
     }, planDependencies);
@@ -113,7 +128,8 @@ export function createApp({
       }
     }
     if (pathname === '/mcp') {
-      await handleMcp(request, response, undefined, watches.lookup, accounts.ownerOfKey);
+      await handleMcp(request, response, undefined, watches.lookup, accounts.ownerOfKey,
+        history ? { touch: mint => noteRequest(mint, true), countAll: !authenticate } : null);
       return;
     }
     if (pathname === '/actions.json' || pathname.startsWith('/actions/')) {
@@ -141,7 +157,7 @@ export function createApp({
           return;
         }
         if (pathname === '/api/exit-plan' && request.method === 'POST') {
-          sendJson(response, 200, await exitPlan(request, url));
+          sendJson(response, 200, await exitPlan(request, url, identity));
           return;
         }
         if (request.method !== 'GET') {
@@ -150,7 +166,11 @@ export function createApp({
         }
         const mint = searchParams.get('mint');
         let payload;
-        if (pathname === '/api/exit-plan') payload = await exitPlan(request, url);
+        if (pathname === '/api/exit-plan') payload = await exitPlan(request, url, identity);
+        else if (pathname === '/api/history') {
+          if (!history) throw new PublicError('History is not configured on this server.', 503);
+          payload = history.summary(checkMint(mint));
+        }
         else if (pathname === '/api/execution-report') {
           payload = await loadExecutionReport(checkWallet(searchParams.get('wallet')), {
             mint: searchParams.get('mint') || null, days: checkDays(searchParams.get('days') ?? undefined),
@@ -168,6 +188,7 @@ export function createApp({
           }, planDependencies);
         }
         else if (pathname === '/api/market') {
+          noteRequest(mint, identity);
           // Insights run alongside the market load and never block or break it.
           const [market, insights] = await Promise.all([
             loadMarket(mint),
@@ -177,7 +198,10 @@ export function createApp({
             }),
           ]);
           payload = { ...market, insights };
-        } else if (pathname === '/api/insights') payload = await loadInsights(mint);
+        } else if (pathname === '/api/insights') {
+          noteRequest(mint, identity);
+          payload = await loadInsights(mint);
+        }
         else if (pathname === '/api/discover') payload = await loadDiscover();
         else if (pathname === '/api/quote') payload = await loadQuote(mint, roundPositionUsd(searchParams.get('size')));
         else if (pathname === '/api/ladder') payload = await loadLadder(mint, roundPositionUsd(searchParams.get('size')));
@@ -229,7 +253,7 @@ export function createApp({
   }
 
   return {
-    handle, watches,
+    handle, watches, proofRows,
     close: () => {
       watches.close();
       accounts.close();
@@ -241,8 +265,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   process.on('unhandledRejection', error => console.error('Unhandled rejection:', error));
   process.on('uncaughtException', error => console.error('Uncaught exception:', error));
   const port = Number(process.env.PORT || '3000');
-  const app = createApp();
+  const history = openHistoryStore();
+  setQuoteRecorder(history.saveQuote);
+  setPlanRecorder(history.savePlan);
+  const app = createApp({ history });
   startWatchWorker(app.watches);
+  startHistoryCollector({ store: history, watches: app.watches, loadProofRows: app.proofRows });
   const server = createServer(app.handle);
   server.on('error', error => {
     console.error('Exit Window could not start:', error.message);
