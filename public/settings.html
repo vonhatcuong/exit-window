@@ -16,7 +16,7 @@
     <section class="proof-intro" aria-labelledby="settings-title">
       <p class="kicker"><i aria-hidden="true"></i>Account</p>
       <h1 id="settings-title">Settings</h1>
-      <p class="muted">Defaults that every tool starts from, and the keys your bots use to call the API.</p>
+      <p class="muted">Set the defaults every plan starts from, and manage the API keys your bots use.</p>
     </section>
     <p class="state-message settings-notice" id="settings-notice" role="status" hidden></p>
 
@@ -29,7 +29,7 @@
       <div class="doc-main">
         <section class="panel doc-section" id="defaults" aria-labelledby="defaults-title">
           <h2 id="defaults-title">Plan defaults</h2>
-          <p class="muted">Every market opens with these values. You can still change them on the page for one plan.</p>
+          <p class="muted">Every market opens with these values. You can still change them for a single plan.</p>
           <form class="settings-form" id="settings-form" novalidate>
             <div class="field">
               <label for="set-size">Default position</label>
@@ -43,7 +43,7 @@
             <div class="field">
               <label for="set-loss">Loss budget</label>
               <div class="unit-input"><input id="set-loss" type="number" min="0.5" max="20" step="0.1" inputmode="decimal" aria-describedby="set-loss-hint"><span aria-hidden="true">%</span></div>
-              <p class="muted field-caption" id="set-loss-hint">The most a full exit may cost against the reference price. The verdict and the impact budget use it. 0.5% to 20%.</p>
+              <p class="muted field-caption" id="set-loss-hint">The most you accept losing on a full exit, against the current price. From 0.5% to 20%.</p>
             </div>
             <div class="field participation">
               <div class="label-line">
@@ -52,7 +52,7 @@
               </div>
               <input id="set-share" type="range" min="1" max="20" step="1" value="5" aria-describedby="set-share-hint">
               <div class="range-labels" aria-hidden="true"><span>1%</span><span>20%</span></div>
-              <p class="muted field-caption" id="set-share-hint">Share of recorded pool volume you assume your sells can use.</p>
+              <p class="muted field-caption" id="set-share-hint">The share of traded volume your sells can take without moving the price.</p>
             </div>
             <div class="field">
               <label for="set-hours">Exit deadline</label>
@@ -68,7 +68,7 @@
             </div>
             <div class="settings-actions settings-wide">
               <button class="button primary" type="submit" id="settings-save" disabled>Save defaults</button>
-              <button class="button quiet" type="button" id="settings-reset" disabled>Restore built-in defaults</button>
+              <button class="button quiet" type="button" id="settings-reset" disabled>Reset to standard defaults</button>
               <p class="settings-status" id="settings-status" role="status"></p>
             </div>
           </form>
@@ -76,7 +76,7 @@
 
         <section class="panel doc-section" id="keys" aria-labelledby="keys-title">
           <h2 id="keys-title">API keys</h2>
-          <p class="muted">A key lets a bot call the data API and <code>/mcp</code> as you. It is shown once and stored only as a hash. A key cannot create or revoke keys. <span id="keys-limit"></span></p>
+          <p class="muted">A key lets a bot call the data API and <code>/mcp</code> as you. You see each key once, so store it somewhere safe. A key can’t create or revoke other keys. <span id="keys-limit"></span></p>
           <form class="key-form" id="key-form" novalidate>
             <label for="key-label">Name
               <input id="key-label" type="text" maxlength="40" placeholder="market maker bot" autocomplete="off">
@@ -87,7 +87,7 @@
           <section class="secret-box" id="key-secret-box" aria-label="New API key" tabindex="-1" hidden>
             <label for="key-secret">New key · shown once</label>
             <div class="watch-key-input"><input id="key-secret" type="text" autocomplete="off" spellcheck="false" readonly><button class="button small" id="key-copy" type="button">Copy key</button></div>
-            <p class="muted" id="key-secret-note">Store it now. After you leave this page only its last four characters remain.</p>
+            <p class="muted" id="key-secret-note">Copy it now. Once you leave this page, only the last four characters are shown.</p>
           </section>
           <div class="table-wrap">
             <table class="doc-table key-table">
@@ -103,7 +103,7 @@
           <dl class="account-facts">
             <div><dt>Signed in as</dt><dd id="account-address">—</dd></div>
             <div><dt>Sign-in method</dt><dd>Solana wallet signature (Sign in with Solana)</dd></div>
-            <div><dt>Stored for you</dt><dd>These settings, your watches and the hashes of your API keys, under a hash of your account id.</dd></div>
+            <div><dt>Stored for you</dt><dd>Your settings, your watches and your API keys (stored hashed).</dd></div>
           </dl>
           <button class="button quiet" type="button" id="settings-sign-out">Sign out</button>
         </section>

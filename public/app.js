@@ -110,7 +110,7 @@ function renderPlan(plan, { sample = false } = {}) {
     ? `${view.capacity.windowDays ?? '—'}d · ${percentText(view.capacity.participationShare)} participation` : '—';
   renderTiming(el('timing-body'), view.timing);
   renderImpactCurve(el('impact-body'), view.impact);
-  el('impact-range').textContent = view.impact.ok && view.impact.method ? view.impact.method : 'minute regression';
+  el('impact-range').textContent = '1-minute data';
   renderLadderGap(el('ladder-model-body'), view.ladder, view.impact);
   renderToolLinks(view);
   el('ladder-model').hidden = !view.ladder.ok;
@@ -736,7 +736,7 @@ function showFeature(feature, { push = false } = {}) {
     section.classList.toggle('feature-off', !section.dataset.feature.split(' ').includes(currentFeature));
   }
   const copy = features.find(item => item.id === currentFeature);
-  el('feature-kicker').textContent = `Tool ${copy.step} of ${features.length} · ${copy.label}`;
+  el('feature-kicker').textContent = copy.label;
   el('feature-title').textContent = copy.question;
   el('feature-lead').textContent = copy.text;
   el('feature-nav').replaceChildren(...features.map(item => {
@@ -761,7 +761,7 @@ function renderToolLinks(view) {
     capacity: view.capacity.ok ? `${view.capacity.bars.find(bar => bar.key === 'outage')?.text ?? '—'} on a bad day` : null,
     timing: view.timing.ok && view.timing.bestWindows[0] ? `Best ${view.timing.bestWindows[0].label}` : null,
     impact: view.impact.ok && view.impact.size ? `${points(view.impact.size.impactPct)} for the full size` : null,
-    flow: view.stampede.ok ? `Stampede ${view.stampede.label.toLowerCase()}` : null,
+    flow: view.stampede.ok ? `Sell pressure: ${view.stampede.label.toLowerCase()}` : null,
     execute: view.ladder.ok && view.ladder.recommendedSliceUsd !== null ? `${money(view.ladder.recommendedSliceUsd)} per slice` : null,
   } : {};
   el('tool-link-list').replaceChildren(...features.slice(1).map(feature => {

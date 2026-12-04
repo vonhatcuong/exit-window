@@ -162,7 +162,7 @@ function flowCard(flow, hint, onUseHint) {
   );
   section.append(metrics);
   const notes = [];
-  if (flow.buckets.ok && flow.buckets.pools !== null) notes.push(`${count(flow.buckets.pools)} pool${flow.buckets.pools === 1 ? '' : 's'} · ${count(flow.buckets.tradesFetched ?? flow.trades)} trades fetched`);
+  if (flow.buckets.ok && flow.buckets.pools !== null) notes.push(`${count(flow.buckets.pools)} pool${flow.buckets.pools === 1 ? '' : 's'} · ${count(flow.buckets.tradesFetched ?? flow.trades)} trades analysed`);
   if (flow.anomalousExcluded) notes.push(`${count(flow.anomalousExcluded)} anomalous trades excluded`);
   if (notes.length) section.append(node('p', 'muted', `${notes.join(' · ')}.`));
   if (hint) {
@@ -198,7 +198,7 @@ function largeFlowCard(large) {
     metric('Large trades', count(large.trades)),
   );
   section.append(metrics);
-  section.append(node('p', 'muted', 'Large trades are few enough to fetch for the whole day, so this strip is complete even when the full trade feed is not. The size floor is 2% of the median hourly volume.'));
+  section.append(node('p', 'muted', 'Large trades are covered for the full 24 hours, even when the complete trade feed is not. A trade counts as large from 2% of the median hourly volume.'));
   return section;
 }
 
@@ -395,7 +395,7 @@ export function renderInsights(targets, insights, { onUseHint } = {}) {
   stamp.textContent = view.capturedAt ? `Captured ${stampUtc(view.capturedAt)}` : 'Capture time unknown';
   if (view.provider) stamp.title = view.provider;
   grid.replaceChildren(...insightCards(view, { onUseHint }).filter(Boolean));
-  if (targets.caption) targets.caption.textContent = `Sell-side flow, stampede signals, top traders, holders and token controls${view.windowTitle ? ` · ${view.windowTitle} window` : ''}.`;
+  if (targets.caption) targets.caption.textContent = view.windowTitle ? `Who is selling, how hard, and who holds the supply. Flow window: ${view.windowTitle}.` : 'Who is selling, how hard, and who holds the supply.';
   if (targets.attribution) {
     targets.attribution.hidden = !view.attribution;
     if (view.attribution) {
@@ -419,7 +419,7 @@ export function renderInsights(targets, insights, { onUseHint } = {}) {
   blockersCount.textContent = view.warnings.length ? `${view.blockers ? `${view.blockers} blocking` : 'none blocking'}` : 'clear';
   blockersCount.dataset.tone = view.blockers ? 'block' : view.warnings.length ? 'warn' : 'good';
   blockersEmpty.hidden = view.warnings.length > 0;
-  blockersEmpty.textContent = `No blockers flagged from the ${view.windowTitle ?? 'covered'} window of trades and token controls.`;
+  blockersEmpty.textContent = 'Nothing in recent trading or the token’s controls blocks this exit.';
   blockers.dataset.level = view.blockers ? 'block' : view.warnings.length ? 'warn' : 'clear';
   return view;
 }

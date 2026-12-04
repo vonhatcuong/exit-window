@@ -17,14 +17,14 @@ function fail(message) {
 function describeNext() {
   if (next === '/app') return;
   const target = el('login-next');
-  target.textContent = `After signing in you return to ${next.split(/[?#]/)[0]}.`;
+  target.textContent = 'You’ll go straight back to the page you asked for.';
   target.hidden = false;
 }
 
 ready().then(state => {
   if (state.mode === 'open') {
     label.textContent = 'Open the app';
-    el('login-lead').textContent = 'Accounts are not configured on this server, so the app is open without signing in.';
+    el('login-lead').textContent = 'Sign-in is turned off on this server. You can open the app directly.';
     button.disabled = false;
     button.addEventListener('click', () => location.assign(next));
     return;

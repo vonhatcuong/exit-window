@@ -6,16 +6,16 @@ import { money, node, stampUtc } from './format.js';
 /** Home page: the product tour rendered from an exit plan, and the "built for bots" snippets. */
 
 const TOUR = [
-  { id: 'score', step: 1, span: 5, title: 'Exit Score', why: 'One number a bot can threshold, with every factor and its weight shown.' },
-  { id: 'capacity', step: 2, span: 7, title: 'Capacity now · P10 · largest pool offline', why: 'How much sells in 24 hours right now, on a bad day, and on a bad day with the busiest pool gone.' },
-  { id: 'impact', step: 3, span: 7, title: 'Realized impact curve', why: 'What selling actually did to the price in the covered minutes, next to what Jupiter quotes right now.' },
-  { id: 'timing', step: 4, span: 5, title: 'Timing profile', why: 'Which UTC hours carry capacity and which to avoid, so a bot can schedule the exit.' },
-  { id: 'flow', step: 5, span: 7, title: 'Sell flow', why: 'Hourly buys against sells for the real covered window, never relabelled as 24h when it is not.' },
-  { id: 'stampede', step: 6, span: 5, title: 'Stampede detector', why: 'This hour’s sell share and large-sell cluster against the window’s distribution.' },
-  { id: 'traders', step: 7, span: 4, title: 'Top traders', why: 'Who dominates the sells and whether they trade like a bot.' },
-  { id: 'holders', step: 8, span: 4, title: 'Holders trend', why: 'Seven days of holder count; a −5% slide is a warning.' },
-  { id: 'sells', step: 9, span: 4, title: 'Largest sells', why: 'The biggest single sells in the window, each with its transaction.' },
-  { id: 'proof', step: 10, span: 12, title: 'Live Proof', why: 'Real purchases re-checked against the model, so the score has a public calibration.' },
+  { id: 'score', step: 1, span: 5, title: 'Exit Score', why: 'One number your bot can set a threshold on, with every factor and its weight shown.' },
+  { id: 'capacity', step: 2, span: 7, title: 'Exit capacity', why: 'How much you can sell in 24 hours: today, on a bad day, and on a bad day without the largest pool.' },
+  { id: 'impact', step: 3, span: 7, title: 'Realized impact curve', why: 'How far past selling moved the price, next to what Jupiter quotes right now.' },
+  { id: 'timing', step: 4, span: 5, title: 'Timing profile', why: 'The UTC hours with the most room to sell, and the hours to avoid.' },
+  { id: 'flow', step: 5, span: 7, title: 'Sell flow', why: 'Buys against sells across the latest trades, so you can see which side is in control.' },
+  { id: 'stampede', step: 6, span: 5, title: 'Stampede detector', why: 'Flags when selling in the latest hour runs well above this token’s normal.' },
+  { id: 'traders', step: 7, span: 4, title: 'Top traders', why: 'Who does most of the selling, and whether they trade like bots.' },
+  { id: 'holders', step: 8, span: 4, title: 'Holders trend', why: 'Holder count over seven days. A 5% drop raises a warning.' },
+  { id: 'sells', step: 9, span: 4, title: 'Largest sells', why: 'The largest single sells in the window, each linked to its transaction.' },
+  { id: 'proof', step: 10, span: 12, title: 'Live Proof', why: 'Real purchases, re-checked against the model every five minutes, so you can judge the score on its record.' },
 ];
 
 function tourCard(config) {
@@ -75,7 +75,7 @@ export function renderTour(grid, plan, { origin, proofStrip = null } = {}) {
   }
   const proof = body('proof');
   if (proofStrip) proof.append(proofStrip);
-  proof.append(node('p', 'muted proof-fallback', 'Live Proof sampling is not running on this deployment, so there is no calibration board to show here.'));
+  proof.append(node('p', 'muted proof-fallback', 'Live Proof isn’t running on this server, so there is no record to show yet.'));
   return view;
 }
 
@@ -83,8 +83,8 @@ export function describeTourSource(plan, live) {
   const symbol = plan?.token?.symbol ?? 'JUP';
   const size = money(plan?.sizeUsd ?? 5000);
   return {
-    caption: `The same models that power POST /api/exit-plan, rendered for a ${size} ${symbol} exit${plan?.asOf ? ` as of ${stampUtc(plan.asOf)}` : ''}.`,
-    badge: live ? `Live · ${plan?.provider ?? 'CoinGecko'}` : 'Sample · recorded plan, backend offline',
+    caption: `A ${size} ${symbol} exit, planned on live data${plan?.asOf ? ` as of ${stampUtc(plan.asOf)}` : ''}. Your bot gets the same numbers from one API call.`,
+    badge: live ? 'Live data · CoinGecko' : 'Saved example · live data unavailable',
   };
 }
 

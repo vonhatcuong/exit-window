@@ -10,8 +10,8 @@ import { currentSession, onSession, ready } from './session.js';
 /** The public landing page: what the product does, shown with a live plan for a preset market. */
 
 const EXTRA = [
-  ['Wallet report', 'What your past sells cost against the pool price in the minute before each one.', '/app/wallet'],
-  ['Settings and API keys', 'Your default size, loss budget and webhook, plus bearer keys for the API and MCP.', '/app/settings'],
+  ['Wallet report', 'What your past sells really cost, measured against the pool price one minute before each fill.', '/app/wallet'],
+  ['Settings and API keys', 'Set your default size, loss budget and webhook, and create API keys for your bots.', '/app/settings'],
 ];
 
 const el = id => document.getElementById(id);
@@ -44,7 +44,7 @@ function renderSampleCard(plan) {
   el('sample-verdict-text').textContent = view.verdict.text;
   el('sample-size').textContent = money(plan.sizeUsd);
   el('sample-score').textContent = view.score.ok ? String(view.score.value) : '—';
-  el('sample-band').textContent = view.score.ok ? `${view.score.band} · of 100` : '';
+  el('sample-band').textContent = view.score.ok ? `${view.score.band} · out of 100` : '';
   const bar = key => view.capacity.ok ? view.capacity.bars.find(item => item.key === key)?.text ?? '—' : '—';
   el('sample-now').textContent = bar('now');
   el('sample-p10').textContent = bar('outage');
@@ -86,7 +86,7 @@ async function loadSample(mint) {
   renderSampleCard(plan);
   const source = describeTourSource(plan, live);
   el('tour-caption').textContent = source.caption;
-  el('sample-source').textContent = live ? 'Public sample · refreshed with the market cache' : 'Recorded plan · the backend is offline';
+  el('sample-source').textContent = live ? 'Live market data · updated every few minutes' : 'Saved example · live data is unavailable right now';
   badge.dataset.live = String(live);
   badge.lastElementChild.textContent = source.badge;
 }
@@ -105,7 +105,7 @@ async function loadProof() {
 
 function paintAccess() {
   const signedIn = !!currentSession();
-  el('hero-open').textContent = signedIn ? 'Open the app' : 'Sign in and open the app';
+  el('hero-open').textContent = signedIn ? 'Open the app' : 'Sign in to open the app';
   el('hero-note').hidden = signedIn;
 }
 
@@ -118,6 +118,6 @@ onSession(paintAccess);
 ready().then(state => {
   if (state.mode === 'open') {
     el('hero-open').textContent = 'Open the app';
-    el('hero-note').textContent = 'Accounts are not configured on this server, so the app is open.';
+    el('hero-note').textContent = 'Sign-in is turned off on this server. Open the app directly.';
   } else paintAccess();
 }, () => {});

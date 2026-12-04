@@ -411,7 +411,7 @@ export function createMarketWorkflow() {
       showWatchConnection(result.watch, result.key);
       if (result.webhook?.secret) showWebhookSecret({ ...result.watch, webhook: result.webhook }, result.webhook.secret);
       el('watch-status').textContent = webhookUrl && !result.webhook?.secret
-        ? 'Watch started. The server did not return a webhook secret; webhooks may not be enabled on this deployment.'
+        ? 'Watch started, but no webhook secret was issued. Webhooks may be turned off on this server.'
         : 'Watch started. The first check runs in the background.';
       await refreshWatches();
     } catch (error) {

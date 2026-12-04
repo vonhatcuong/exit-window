@@ -48,7 +48,7 @@ export function verdictView(plan) {
     verdict: key,
     label: key ? VERDICTS[key].label : 'No verdict',
     tone: key ? VERDICTS[key].tone : '',
-    text: typeof plan.verdictText === 'string' && plan.verdictText ? plan.verdictText : key ? VERDICTS[key].summary : 'The backend returned no verdict for this plan.',
+    text: typeof plan.verdictText === 'string' && plan.verdictText ? plan.verdictText : key ? VERDICTS[key].summary : 'No verdict is available for this plan right now.',
     sizeUsd: finite(plan.sizeUsd) ? plan.sizeUsd : null,
     maxLossPct: finite(plan.maxLossPct) ? plan.maxLossPct : null,
     symbol: plan.token?.symbol ?? null,

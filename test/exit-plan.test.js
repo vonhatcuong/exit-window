@@ -107,7 +107,7 @@ test('a position under the outage P10 fits, gets a slice ladder, derived models,
   assert.equal(plan.exitScore.calibration.withinBandShare, 1);
   assert.deepEqual(plan.blockers, []);
   assert.equal(plan.confidence.level, 'high');
-  assert.deepEqual(plan.confidence.reasons, ['28 days of hourly pool history', 'flow window complete', 'Jupiter quotes fresh', '2 pools tracked']);
+  assert.deepEqual(plan.confidence.reasons, ['28 days of hourly pool history', 'full 24h of trade flow', 'Jupiter quotes fresh', '2 pools tracked']);
   assert.equal(plan.actions.blink, `https://exit.example/actions/exit?mint=${jup.mint}&usd=384.62`);
   assert.equal(plan.actions.dialTo, `https://dial.to/?action=${encodeURIComponent(`solana-action:${plan.actions.blink}`)}`);
   assert.equal(plan.actions.watch, `https://exit.example/app/markets/${jup.mint}/watch`);
@@ -135,7 +135,7 @@ test('block warnings, thin capacity and missing sources turn into blocked or tig
   assert.equal(tight.ladder.totalOutUsd, null);
   assert.equal(tight.impact, null);
   assert.equal(tight.confidence.level, 'low');
-  assert.match(tight.confidence.reasons.join(' '), /flow window unavailable/);
+  assert.match(tight.confidence.reasons.join(' '), /trade flow unavailable/);
   assert.match(tight.confidence.reasons.join(' '), /Jupiter is rate limited/);
   assert.equal(tight.reasons.ladder, 'Jupiter is rate limited.');
   assert.equal(tight.reasons.flow24h, 'Feeds down.');

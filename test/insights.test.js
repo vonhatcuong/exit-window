@@ -214,7 +214,7 @@ test('with the Analyst key, flow comes from trades/range with hourly buckets, ho
   // ZeroFi only has one of eight pages in the fixture, so the window is pinned to its oldest trade.
   assert.equal(flow.coverage.complete, false);
   assert.equal(flow.coverage.pools, 2);
-  assert.match(flow.coverage.note, /^Fetched the last [\d,]+ trades, covering \d\d:\d\d–\d\d:\d\d UTC\.$/);
+  assert.match(flow.coverage.note, /^Covers the latest [\d,]+ trades, \d\d:\d\d–\d\d:\d\d UTC\.$/);
   assert.equal(flow.windowStart, '2026-12-04T01:00:04.000Z');
   assert.equal(flow.buckets.length, 24);
   assert.ok(flow.buckets.every((bucket, index) => index === 0 || Date.parse(bucket.hourStart) - Date.parse(flow.buckets[index - 1].hourStart) === 3600_000));

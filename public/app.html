@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Know your exit before you enter: Exit Score, stressed capacity, realized impact and timing for Solana tokens, built for bot traders on CoinGecko data.">
+  <meta name="description" content="Plan your exit before you enter a Solana token: how much you can sell, what it will cost and when to sell. Built for trading bots, on CoinGecko data.">
   <meta name="theme-color" content="#101119">
   <title>Markets · Exit Window</title>
   <link rel="stylesheet" href="/styles.css">
@@ -17,7 +17,7 @@
       <div class="markets-intro">
         <p class="kicker"><i aria-hidden="true"></i>Markets</p>
         <h1 id="hero-title">Which exit are you planning?</h1>
-        <p class="hero-lead">Pick a token and a size. Each tool then opens on its own page for that market, and all of them share one data load.</p>
+        <p class="hero-lead">Choose a token and the size you want to sell. You get a verdict first, then eight tools to look into it.</p>
         <div class="preset-markets" id="preset-markets"></div>
       </div>
       <form class="hero-form" id="hero-form" novalidate aria-labelledby="hero-form-title">
@@ -40,14 +40,14 @@
           </div>
         </div>
         <button class="button primary" type="submit">Check my exit</button>
-        <p class="muted">Jupiter quotes are read-only. Nothing is signed or sent from this page.</p>
+        <p class="muted">Planning only. Nothing is signed or sent from this page.</p>
       </form>
     </section>
 
     <section class="tool-index home-only" aria-labelledby="tool-index-title">
       <div class="section-intro">
         <h2 id="tool-index-title">Eight tools for every market</h2>
-        <p class="muted">Open a market above, then move between the tools from the bar under its name.</p>
+        <p class="muted">Each one answers a single question about your exit.</p>
       </div>
       <ol class="feature-list" id="home-feature-list"></ol>
     </section>
@@ -137,7 +137,7 @@
                 </div>
                 <input id="share" type="range" min="1" max="20" step="1" value="5" aria-describedby="share-caption">
                 <div class="range-labels" aria-hidden="true"><span>1%</span><span>20%</span></div>
-                <p class="muted field-caption" id="share-caption">Share of recorded pool volume you assume your sell can use.</p>
+                <p class="muted field-caption" id="share-caption">The share of traded volume your sells can take without moving the price.</p>
                 <p class="field-caption sell-share" id="sell-share-hint" hidden></p>
               </div>
             </div>
@@ -215,7 +215,7 @@
         <div class="story-grid" data-feature="capacity timing impact" id="story-grid" data-needs="exit-plan" hidden>
           <section data-feature="capacity" class="panel story-panel" aria-labelledby="capacity-title">
             <div class="story-head">
-              <div><h2 id="capacity-title">Capacity</h2><p class="muted">What a 24-hour exit can sell: now, at P10, and at P10 with the largest pool offline.</p></div>
+              <div><h2 id="capacity-title">Capacity</h2><p class="muted">24-hour sell capacity at your participation rate.</p></div>
               <span class="data-range" id="capacity-range">—</span>
             </div>
             <div class="story-body" id="capacity-body"></div>
@@ -229,8 +229,8 @@
           </section>
           <section data-feature="impact" class="panel story-panel wide" aria-labelledby="impact-title">
             <div class="story-head">
-              <div><h2 id="impact-title">Realized impact curve</h2><p class="muted">Price move per dollar sold, regressed from the covered minutes, with the Jupiter quote for the recommended slice placed on the same curve.</p></div>
-              <span class="data-range" id="impact-range">minute regression</span>
+              <div><h2 id="impact-title">Realized impact curve</h2><p class="muted">Measured from recent 1-minute trading. The marker is Jupiter’s live quote for the recommended slice.</p></div>
+              <span class="data-range" id="impact-range">1-minute data</span>
             </div>
             <div class="story-body" id="impact-body"></div>
           </section>
@@ -293,7 +293,7 @@
             <div class="pool-head">
               <div>
                 <h2 id="insights-title">Exit insights</h2>
-                <p class="muted" id="insights-caption">Sell-side flow, stampede signals, top traders, holders and token controls.</p>
+                <p class="muted" id="insights-caption">Who is selling, how hard, and who holds the supply.</p>
               </div>
               <span style="display: grid; gap: 6px; justify-items: end"><span class="data-range" id="insights-stamp">—</span><a class="attribution-inline" id="insights-attribution" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener" hidden>Data by CoinGecko</a></span>
             </div>
@@ -354,7 +354,7 @@
             <header class="sizing-header">
               <div>
                 <h2 id="sizing-title">Exit Risk Replay</h2>
-                <p class="muted">Find a position size that fits your exit deadline and loss budget.</p>
+                <p class="muted">Set your loss budget, deadline and costs to see the largest position that fits.</p>
               </div>
               <span class="data-range">Hourly historical replay</span>
             </header>

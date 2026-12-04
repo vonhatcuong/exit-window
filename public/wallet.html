@@ -17,7 +17,7 @@
       <div>
         <p class="kicker"><i aria-hidden="true"></i>Execution-quality report</p>
         <h1 id="wallet-title">The hidden cost of your exits</h1>
-        <p class="muted">Every sell of a wallet, compared with the price of the pool it filled in one minute earlier. Slippage you never saw on a confirmation screen, summed per token, next to what the Exit Window ladder would have cost at today’s Jupiter quotes.</p>
+        <p class="muted">See what your past sells really cost. Each sell is compared with the pool price one minute earlier, totalled per token, and set next to what a laddered exit would cost at today’s Jupiter quotes.</p>
         <form class="wallet-form" id="wallet-form" novalidate>
           <label for="wallet-address">Wallet address
             <input id="wallet-address" type="text" autocomplete="off" spellcheck="false" maxlength="44" placeholder="Solana address (base58)" aria-describedby="wallet-error">
@@ -37,7 +37,7 @@
       <div class="cost-hero" id="cost-hero" data-tone="idle" aria-live="polite">
         <span>Hidden cost of exits</span>
         <strong id="cost-hero-value">—</strong>
-        <p id="cost-hero-text">Enter a wallet to score its sells. Reference price is the pool’s price in the minute before each sell; hidden cost = (reference − fill) ÷ reference × fill size, floored at zero.</p>
+        <p id="cost-hero-text">Enter a wallet to score its sells. Hidden cost is the gap between each fill and the pool price one minute earlier: (reference − fill) ÷ reference × fill size, never below zero.</p>
       </div>
     </section>
 

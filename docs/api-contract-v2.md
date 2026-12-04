@@ -19,7 +19,7 @@ Base: existing `GET /api/market?mint=`, `GET /api/insights?mint=`, `GET /api/lad
     // 24 hourly buckets, oldest first; hourStart ISO. Missing hours are present with zeros.
     "buckets": [ { "hourStart": "2026-12-03T00:00:00.000Z", "buyUsd": 70210.1, "sellUsd": 64011.4, "trades": 702 } ]
   },
-  // when coverage is partial: complete=false, note like "Fetched the last 2,400 trades, covering 03:10–00:43 UTC."
+  // when coverage is partial: complete=false, note like "Covers the latest 2,400 trades, 03:10–00:43 UTC."
 
   "largeSells": [ { "usd": 1023.3, "at": "2026-12-04T00:41:59Z", "tx": "3FGi…", "pool": "Hfgj…", "dex": "Meteora", "trader": "BTRm…" } ],
 
@@ -79,7 +79,7 @@ Request: `{ "mint": "JUPy…", "sizeUsd": 5000, "maxLossPct": 3 }` (`maxLossPct`
   },
   "insights": { /* section 1 object */ },
   "blockers": [ { "code": "…", "severity": "block|warn|info", "text": "…" } ],   // = insights.warnings
-  "confidence": { "level": "high", "reasons": ["28 days of hourly pool history", "flow window complete", "4 pools tracked"] },
+  "confidence": { "level": "high", "reasons": ["28 days of hourly pool history", "full 24h of trade flow", "4 pools tracked"] },
   // level: high = history ≥ 21d AND flow complete AND quotes ok; medium = one missing; low = two or more missing
   "actions": {
     "blink": "https://ahaform.tech/actions/exit?mint=JUPy…&usd=1250",

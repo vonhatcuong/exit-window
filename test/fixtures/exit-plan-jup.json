@@ -175,7 +175,7 @@
         "complete": false,
         "tradesFetched": 4672,
         "pools": 4,
-        "note": "Fetched the last 4,672 trades, covering 00:05–01:52 UTC."
+        "note": "Covers the latest 4,672 trades, 00:05–01:52 UTC."
       },
       "buckets": [
         {
@@ -757,7 +757,7 @@
       {
         "code": "FLOW_COVERAGE_PARTIAL",
         "severity": "info",
-        "text": "Fetched the last 4,672 trades, covering 00:05–01:52 UTC. Flow figures describe that window, not a full day."
+        "text": "Covers the latest 4,672 trades, 00:05–01:52 UTC. Flow figures describe that window, not a full day."
       },
       {
         "code": "top10_holders_high",
@@ -992,7 +992,7 @@
     {
       "code": "FLOW_COVERAGE_PARTIAL",
       "severity": "info",
-      "text": "Fetched the last 4,672 trades, covering 00:05–01:52 UTC. Flow figures describe that window, not a full day."
+      "text": "Covers the latest 4,672 trades, 00:05–01:52 UTC. Flow figures describe that window, not a full day."
     },
     {
       "code": "top10_holders_high",
@@ -1004,7 +1004,7 @@
     "level": "medium",
     "reasons": [
       "28 days of hourly pool history",
-      "flow window partial (Fetched the last 4,672 trades, covering 00:05–01:52 UTC.)",
+      "trade flow covers part of the day",
       "Jupiter quotes fresh",
       "4 pools tracked"
     ]

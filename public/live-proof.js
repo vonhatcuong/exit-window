@@ -29,7 +29,7 @@ function render() {
   const rows = chosen ? proof.rows.filter(row => row.mint === chosen) : proof.rows;
   const issues = proof.markets.filter(token => token.issue && (!chosen || token.mint === chosen))
     .map(token => `${token.symbol}: ${token.issue}`);
-  status.textContent = !proof.enabled ? 'Pool sampling is disabled on this deployment.'
+  status.textContent = !proof.enabled ? 'Live Proof isn’t running on this server.'
     : rows.length ? issues.join(' ') : issues.join(' ') || 'Waiting for the first eligible pool purchase.';
   el('proof-policy').textContent = `Checks about every ${proof.checkEveryMinutes} minutes · ${proof.horizonHours}h horizon · ${proof.participationPct}% participation`;
   const summary = summarizeProof(chosen ? { ...proof, rows, markets: proof.markets.filter(token => token.mint === chosen) } : proof);

@@ -87,7 +87,7 @@ function keyRow(key) {
     revoke.disabled = true;
     try {
       await send(`/api/keys/${key.id}/revoke`, 'POST');
-      status(el('keys-status'), `Revoked “${key.label}”. Requests with it now get 401.`, 'good');
+      status(el('keys-status'), `Revoked “${key.label}”. It stops working immediately.`, 'good');
       await loadKeys();
     } catch (error) {
       status(el('keys-status'), error.message, 'block');
@@ -166,9 +166,9 @@ requireSession().then(async state => {
   if (state.mode === 'open') {
     fill(BUILT_IN);
     const notice = el('settings-notice');
-    notice.textContent = 'Accounts are not configured on this server (no Supabase sign-in), so there is nowhere to save settings or keys. The app runs open with the built-in defaults.';
+    notice.textContent = 'Sign-in is turned off on this server, so settings and API keys can’t be saved. Plans use the standard defaults.';
     notice.hidden = false;
-    el('key-rows').querySelector('td').textContent = 'API keys need accounts.';
+    el('key-rows').querySelector('td').textContent = 'API keys need sign-in.';
     el('settings-sign-out').hidden = true;
     return;
   }

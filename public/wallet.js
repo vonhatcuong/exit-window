@@ -85,7 +85,7 @@ function renderReport(report) {
   const compare = el('compare-body');
   compare.replaceChildren();
   if (!view.comparison.ok) {
-    compare.append(node('p', 'insight-empty', 'Comparison unavailable'), node('p', 'muted', view.comparison.reason ?? 'The backend did not return a ladder comparison.'));
+    compare.append(node('p', 'insight-empty', 'Comparison unavailable'), node('p', 'muted', view.comparison.reason ?? 'No ladder comparison is available for this wallet.'));
   } else if (!view.comparison.items.length) {
     compare.append(node('p', 'muted', 'No token had three or more sells, so there is nothing to compare.'));
   } else {
@@ -180,7 +180,7 @@ async function load(address, days) {
     if (response.status === 404) {
       const { executionReport } = await import('./dev-fixtures.js');
       if (new URLSearchParams(location.search).get('fixture') === '1') return renderReport({ ...executionReport, wallet: address });
-      return fail('Report endpoint not available yet', 'This deployment does not serve /api/execution-report. The page renders as soon as the backend ships it; see the dev page for the layout.');
+      return fail('Wallet report unavailable', 'The wallet report isn’t available on this server right now. Try again later.');
     }
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) return fail(response.status === 429 ? 'Rate limited' : 'Report unavailable', payload.error ?? 'The request could not be completed.');

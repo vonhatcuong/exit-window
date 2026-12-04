@@ -18,7 +18,7 @@
       "complete": false,
       "tradesFetched": 2723,
       "pools": 4,
-      "note": "Fetched the last 2,723 trades, covering 01:18–01:52 UTC."
+      "note": "Covers the latest 2,723 trades, 01:18–01:52 UTC."
     },
     "buckets": [
       {
@@ -607,7 +607,7 @@
     {
       "code": "FLOW_COVERAGE_PARTIAL",
       "severity": "info",
-      "text": "Fetched the last 2,723 trades, covering 01:18–01:52 UTC. Flow figures describe that window, not a full day."
+      "text": "Covers the latest 2,723 trades, 01:18–01:52 UTC. Flow figures describe that window, not a full day."
     },
     {
       "code": "mint_authority_active",

@@ -48,7 +48,7 @@
 
         <section class="panel doc-section" id="try-it" aria-labelledby="try-it-title">
           <h2 id="try-it-title">Try it live</h2>
-          <p class="muted">Calls <code>GET /api/exit-plan</code> on this deployment with your browser session and pretty-prints the JSON. Signed out, it shows the <code>401</code> a bot gets without a key.</p>
+          <p class="muted">Runs <code>GET /api/exit-plan</code> with your signed-in session and shows the JSON. Signed out, you see the <code>401</code> a bot gets without a key.</p>
           <form class="try-box" id="try-form" novalidate>
             <label for="try-mint">Mint<input id="try-mint" type="text" spellcheck="false" autocomplete="off" maxlength="44" value="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"></label>
             <label for="try-size">Size USD<input id="try-size" type="number" min="100" max="10000000" step="any" inputmode="decimal" value="5000"></label>
@@ -84,7 +84,7 @@
 
         <section class="panel doc-section" id="mcp" aria-labelledby="mcp-title">
           <h2 id="mcp-title">MCP setup</h2>
-          <p class="muted">Streamable HTTP at <code>/mcp</code>. Tools: <code>plan_exit</code>, <code>wallet_execution_report</code>, <code>assess_exit_position</code>, <code>size_exit_position</code>, <code>quote_exit_ladder</code>, <code>token_exit_insights</code>, <code>read_exit_watch</code>. Remote deployments can require <code>Authorization: Bearer</code>.</p>
+          <p class="muted">Streamable HTTP at <code>/mcp</code>. Tools: <code>plan_exit</code>, <code>wallet_execution_report</code>, <code>assess_exit_position</code>, <code>size_exit_position</code>, <code>quote_exit_ladder</code>, <code>token_exit_insights</code>, <code>read_exit_watch</code>. Send your API key as <code>Authorization: Bearer</code>.</p>
           <div class="tab-row" role="tablist" aria-label="MCP client" id="mcp-tabs">
             <button type="button" role="tab" aria-selected="true" data-client="claude">Claude Code</button>
             <button type="button" role="tab" aria-selected="false" data-client="codex">Codex</button>

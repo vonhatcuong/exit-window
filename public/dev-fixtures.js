@@ -118,7 +118,7 @@ export const SAMPLE_INSIGHTS_V2 = {
       "complete": false,
       "tradesFetched": 4672,
       "pools": 4,
-      "note": "Fetched the last 4,672 trades, covering 00:05–01:52 UTC."
+      "note": "Covers the latest 4,672 trades, 00:05–01:52 UTC."
     },
     "buckets": [
       {
@@ -700,7 +700,7 @@ export const SAMPLE_INSIGHTS_V2 = {
     {
       "code": "FLOW_COVERAGE_PARTIAL",
       "severity": "info",
-      "text": "Fetched the last 4,672 trades, covering 00:05–01:52 UTC. Flow figures describe that window, not a full day."
+      "text": "Covers the latest 4,672 trades, 00:05–01:52 UTC. Flow figures describe that window, not a full day."
     },
     {
       "code": "top10_holders_high",
@@ -734,7 +734,7 @@ export const SAMPLE_INSIGHTS_V2_THIN = {
       "complete": false,
       "tradesFetched": 2723,
       "pools": 4,
-      "note": "Fetched the last 2,723 trades, covering 01:18–01:52 UTC."
+      "note": "Covers the latest 2,723 trades, 01:18–01:52 UTC."
     },
     "buckets": [
       {
@@ -1323,7 +1323,7 @@ export const SAMPLE_INSIGHTS_V2_THIN = {
     {
       "code": "FLOW_COVERAGE_PARTIAL",
       "severity": "info",
-      "text": "Fetched the last 2,723 trades, covering 01:18–01:52 UTC. Flow figures describe that window, not a full day."
+      "text": "Covers the latest 2,723 trades, 01:18–01:52 UTC. Flow figures describe that window, not a full day."
     },
     {
       "code": "mint_authority_active",
@@ -1527,7 +1527,7 @@ export const SAMPLE_EXIT_PLAN = {
         "complete": false,
         "tradesFetched": 4672,
         "pools": 4,
-        "note": "Fetched the last 4,672 trades, covering 00:05–01:52 UTC."
+        "note": "Covers the latest 4,672 trades, 00:05–01:52 UTC."
       },
       "buckets": [
         {
@@ -2109,7 +2109,7 @@ export const SAMPLE_EXIT_PLAN = {
       {
         "code": "FLOW_COVERAGE_PARTIAL",
         "severity": "info",
-        "text": "Fetched the last 4,672 trades, covering 00:05–01:52 UTC. Flow figures describe that window, not a full day."
+        "text": "Covers the latest 4,672 trades, 00:05–01:52 UTC. Flow figures describe that window, not a full day."
       },
       {
         "code": "top10_holders_high",
@@ -2344,7 +2344,7 @@ export const SAMPLE_EXIT_PLAN = {
     {
       "code": "FLOW_COVERAGE_PARTIAL",
       "severity": "info",
-      "text": "Fetched the last 4,672 trades, covering 00:05–01:52 UTC. Flow figures describe that window, not a full day."
+      "text": "Covers the latest 4,672 trades, 00:05–01:52 UTC. Flow figures describe that window, not a full day."
     },
     {
       "code": "top10_holders_high",
@@ -2356,7 +2356,7 @@ export const SAMPLE_EXIT_PLAN = {
     "level": "medium",
     "reasons": [
       "28 days of hourly pool history",
-      "flow window partial (Fetched the last 4,672 trades, covering 00:05–01:52 UTC.)",
+      "trade flow covers part of the day",
       "Jupiter quotes fresh",
       "4 pools tracked"
     ]
@@ -2549,7 +2549,7 @@ export const SAMPLE_EXIT_PLAN_BLOCKED = {
         "complete": false,
         "tradesFetched": 2723,
         "pools": 4,
-        "note": "Fetched the last 2,723 trades, covering 01:18–01:52 UTC."
+        "note": "Covers the latest 2,723 trades, 01:18–01:52 UTC."
       },
       "buckets": [
         {
@@ -3110,7 +3110,7 @@ export const SAMPLE_EXIT_PLAN_BLOCKED = {
       {
         "code": "FLOW_COVERAGE_PARTIAL",
         "severity": "info",
-        "text": "Fetched the last 2,723 trades, covering 01:18–01:52 UTC. Flow figures describe that window, not a full day."
+        "text": "Covers the latest 2,723 trades, 01:18–01:52 UTC. Flow figures describe that window, not a full day."
       },
       {
         "code": "mint_authority_active",
@@ -3320,7 +3320,7 @@ export const SAMPLE_EXIT_PLAN_BLOCKED = {
     {
       "code": "FLOW_COVERAGE_PARTIAL",
       "severity": "info",
-      "text": "Fetched the last 2,723 trades, covering 01:18–01:52 UTC. Flow figures describe that window, not a full day."
+      "text": "Covers the latest 2,723 trades, 01:18–01:52 UTC. Flow figures describe that window, not a full day."
     },
     {
       "code": "mint_authority_active",
@@ -3337,7 +3337,7 @@ export const SAMPLE_EXIT_PLAN_BLOCKED = {
     "level": "medium",
     "reasons": [
       "28 days of hourly pool history",
-      "flow window partial (Fetched the last 2,723 trades, covering 01:18–01:52 UTC.)",
+      "trade flow covers part of the day",
       "Jupiter quotes fresh",
       "4 pools tracked"
     ]
@@ -3764,7 +3764,7 @@ export const insightsV2Thin = {
   flow24h: {
     buyUsd: 61_204.2, sellUsd: 94_118.7, sellShare: 0.606, trades: 2_400, anomalousExcluded: 12,
     windowStart: '2026-12-03T19:10:00.000Z', windowEnd: '2026-12-04T00:43:00.000Z',
-    coverage: { requested: '24h', complete: false, tradesFetched: 2_400, pools: 1, note: 'Fetched the last 2,400 trades, covering 19:10–00:43 UTC.' },
+    coverage: { requested: '24h', complete: false, tradesFetched: 2_400, pools: 1, note: 'Covers the latest 2,400 trades, 19:10–00:43 UTC.' },
     buckets: [
       ...Array.from({ length: 18 }, (_, index) => bucket(index + 1, 0, 0, 0)),
       bucket(19, 8_204.1, 9_118.3, 310), bucket(20, 12_410.6, 17_204.9, 480), bucket(21, 14_118.2, 21_880.4, 520),
@@ -3871,7 +3871,7 @@ export const exitPlanJup = {
     calibration: { source: 'Live Proof', samples: 212, withinBandShare: 0.91, note: 'Share of real purchases whose observed impact fell inside the band the score predicted.' },
   },
   blockers: insightsV2Jup.warnings,
-  confidence: { level: 'high', reasons: ['28 days of hourly pool history', 'flow window complete', '4 pools tracked'] },
+  confidence: { level: 'high', reasons: ['28 days of hourly pool history', 'full 24h of trade flow', '4 pools tracked'] },
   actions: {
     blink: `https://ahaform.tech/actions/exit?mint=${JUP_MINT}&usd=1250`,
     dialTo: `https://dial.to/?action=solana-action:${encodeURIComponent(`https://ahaform.tech/actions/exit?mint=${JUP_MINT}&usd=1250`)}`,
@@ -3915,7 +3915,7 @@ export const exitPlanBlocked = {
     calibration: { source: 'Live Proof', samples: 212, withinBandShare: 0.91, note: 'Share of real purchases whose observed impact fell inside the band the score predicted.' },
   },
   blockers: insightsV2Thin.warnings,
-  confidence: { level: 'low', reasons: ['6 days of hourly pool history', 'flow window partial (19:10–00:43 UTC)', '1 pool tracked'] },
+  confidence: { level: 'low', reasons: ['6 days of hourly pool history', 'trade flow covers part of the day', '1 pool tracked'] },
   actions: {
     blink: `https://ahaform.tech/actions/exit?mint=${WOJ_MINT}&usd=250`,
     dialTo: `https://dial.to/?action=solana-action:${encodeURIComponent(`https://ahaform.tech/actions/exit?mint=${WOJ_MINT}&usd=250`)}`,

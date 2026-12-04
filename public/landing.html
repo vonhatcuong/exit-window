@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Know your exit before you enter: Exit Score, stressed capacity, realized impact and timing for Solana tokens, built for bot traders on CoinGecko data.">
+  <meta name="description" content="Plan your exit before you enter a Solana token: how much you can sell, what it will cost and when to sell. Built for trading bots, on CoinGecko data.">
   <meta name="theme-color" content="#101119">
   <title>Exit Window · Know your exit before you enter</title>
   <link rel="stylesheet" href="/styles.css">
@@ -14,14 +14,14 @@
   <main class="page landing">
     <section class="hero" aria-labelledby="hero-title">
       <div>
-        <p class="kicker"><i aria-hidden="true"></i>Solana exit planning for bots</p>
+        <p class="kicker"><i aria-hidden="true"></i>Exit planning for Solana trading bots</p>
         <h1 id="hero-title">Know your <em>exit</em> before you enter.</h1>
-        <p class="hero-lead">Exit Window turns CoinGecko trade data into one answer a bot can act on: how much of a token you can sell, at what cost, in which hour, before the crowd moves. Every number carries its window, its sample size and its uncertainty.</p>
+        <p class="hero-lead">Exit Window tells you how much of a token you can sell, what it will cost and which hour to sell in, before the crowd moves. One call gives your bot a verdict it can act on, built on live CoinGecko market data.</p>
         <div class="hero-cta">
           <a class="button primary" id="hero-open" href="/app">Open the app</a>
           <a class="button quiet" href="#sample">See a live plan</a>
         </div>
-        <p class="hero-note" id="hero-note">Sign in with a Solana wallet. Signing proves ownership of the address; it cannot move funds.</p>
+        <p class="hero-note" id="hero-note">Sign in with your Solana wallet. Signing only proves the wallet is yours. It can’t move funds.</p>
       </div>
       <aside class="sample-card" id="sample-card" aria-labelledby="sample-card-title" aria-busy="true">
         <header>
@@ -34,17 +34,17 @@
         </div>
         <dl class="sample-metrics">
           <div><dt>Exit Score</dt><dd id="sample-score">—</dd><dd class="sample-sub" id="sample-band"></dd></div>
-          <div><dt>Sells now, 24h</dt><dd id="sample-now">—</dd><dd class="sample-sub">trailing 24h × 5%</dd></div>
-          <div><dt>On a bad day</dt><dd id="sample-p10">—</dd><dd class="sample-sub">P10, largest pool offline</dd></div>
+          <div><dt>Sellable in 24h</dt><dd id="sample-now">—</dd><dd class="sample-sub">at 5% of traded volume</dd></div>
+          <div><dt>On a bad day</dt><dd id="sample-p10">—</dd><dd class="sample-sub">worst 10% of days, largest pool down</dd></div>
         </dl>
-        <p class="sample-foot"><span id="sample-source">Public sample from <code>GET /api/sample</code></span><a class="attribution-inline" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko</a></p>
+        <p class="sample-foot"><span id="sample-source">Live market data</span><a class="attribution-inline" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko</a></p>
       </aside>
     </section>
 
     <section class="features" id="features" aria-labelledby="features-title">
       <div class="section-intro">
-        <h2 id="features-title">One page per question</h2>
-        <p class="muted">Each tool answers one thing about your exit and has its own page in the app. They share one data load, so moving between them costs nothing.</p>
+        <h2 id="features-title">Eight tools, one question each</h2>
+        <p class="muted">Every tool answers a single question about your exit. Open a market and move between them in one click.</p>
       </div>
       <ol class="feature-list" id="feature-list"></ol>
     </section>
@@ -52,8 +52,8 @@
     <section class="tour" id="sample" aria-labelledby="tour-title">
       <div class="tour-intro">
         <div>
-          <h2 id="tour-title">What a bot sees in one call</h2>
-          <p class="muted" id="tour-caption">The same models that power <code>POST /api/exit-plan</code>, rendered for a $5,000 JUP exit.</p>
+          <h2 id="tour-title">A full exit plan, live</h2>
+          <p class="muted" id="tour-caption">A $5,000 JUP exit, planned on live data.</p>
         </div>
         <span class="sample-badge" id="tour-badge"><i aria-hidden="true"></i><span>Loading…</span></span>
       </div>
@@ -78,7 +78,7 @@
         <div>
           <p class="kicker"><i aria-hidden="true"></i>Built for bots</p>
           <h2 id="bots-strip-title">One call, one webhook, one Blink</h2>
-          <p class="muted">HTTP and MCP return the same JSON. The webhook fires only when the verdict, the score band, the stampede level or P10 capacity change. Create an API key in Settings and send it as a bearer token.</p>
+          <p class="muted">Your bot gets the same plan over HTTP or MCP. A signed webhook fires only when something that matters changes: the verdict, the score band, the stampede level or stressed capacity. Create an API key in Settings to connect.</p>
         </div>
         <a class="button quiet small" href="/bots">Integration guide</a>
       </div>
@@ -87,25 +87,25 @@
 
     <section class="access" aria-labelledby="access-title">
       <div class="section-intro">
-        <h2 id="access-title">What is open and what needs your wallet</h2>
+        <h2 id="access-title">Free to explore. Sign in to plan your own exits.</h2>
       </div>
       <div class="access-grid">
         <article class="panel access-card">
-          <h3>Open to everyone</h3>
+          <h3>No account needed</h3>
           <ul>
-            <li>This page, with a live plan for JUP, WIF and JitoSOL</li>
+            <li>A live plan for JUP, WIF and JitoSOL on this page</li>
             <li><a href="/bots">Integration guide</a> for the HTTP API, MCP, webhooks and Blinks</li>
             <li><a href="/live-proof">Live Proof</a>, the public record of how the model held up</li>
-            <li>The sell Blink at <code>/actions/exit</code></li>
+            <li>A sell Blink you can share or embed</li>
           </ul>
         </article>
         <article class="panel access-card access-card-account">
           <h3>With your Solana wallet</h3>
           <ul>
-            <li>Plans for any token and any size, on all eight tools</li>
-            <li>Wallet report: what your past sells cost against the pool price</li>
-            <li>Exit Watch with signed webhooks and a read-only MCP key</li>
-            <li>API keys for your bots and your default plan settings</li>
+            <li>Plans for any token and size, across all eight tools</li>
+            <li>Wallet report: what your past sells really cost</li>
+            <li>Exit Watch alerts, delivered by signed webhook</li>
+            <li>API keys for your bots and your own plan defaults</li>
           </ul>
           <a class="button primary" id="access-open" href="/app">Open the app</a>
         </article>
