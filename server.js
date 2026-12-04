@@ -7,6 +7,8 @@ import { handleMcp } from './lib/mcp-http.js';
 import { getQuoteLadder } from './lib/ladder.js';
 import { discoverLongTail, getInsights } from './lib/insights.js';
 import { buildExitPlan, checkMaxLoss, checkSize, publicBaseUrl } from './lib/exit-plan.js';
+import { createAuthenticator, DEFAULT_SETTINGS, openAccountStore } from './lib/accounts.js';
+import { handleAccount } from './lib/account-http.js';
 import { buildExecutionReport, checkDays, checkWallet } from './lib/execution-report.js';
 import { ACTION_HEADERS, ACTIONS_RULES, actionMetadata, actionTransaction } from './lib/actions.js';
 import { clientIp, createRateLimiter } from './lib/rate-limit.js';
@@ -14,10 +16,16 @@ import { openWatchStore } from './lib/watch-store.js';
 import { handleWatch, hasBrowserWatches, readJsonBody, sendJson, startWatchWorker } from './lib/watch-http.js';
 import { configureWatchAuth } from './lib/watch-auth.js';
 import { startPoolProof } from './lib/pool-proof.js';
-import { marketMint } from './public/markets.js';
+import { MARKETS, marketRoute, movedPath } from './public/markets.js';
 
 const fileRoot = fileURLToPath(new URL('./public/', import.meta.url));
 const browserSdk = new URL('./node_modules/@supabase/supabase-js/dist/umd/supabase.js', import.meta.url);
+// Reachable without an account: sign-in configuration, the evidence board and the landing page's sample.
+const PUBLIC_API = new Set(['/api/auth/config', '/api/live-proof', '/api/sample']);
+const PAGES = {
+  '/': 'landing.html', '/login': 'login.html', '/app': 'app.html', '/app/wallet': 'wallet.html',
+  '/app/settings': 'settings.html', '/bots': 'bots.html', '/live-proof': 'live-proof.html',
+};
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -37,6 +45,7 @@ function errorResponse(response, error) {
 export function createApp({
   watches = openWatchStore(),
   watchAuth = configureWatchAuth(),
+  accounts = openAccountStore(),
   poolProof = startPoolProof(),
   rateLimit = {},
   loadMarket = getMarket,
@@ -50,6 +59,8 @@ export function createApp({
   loadActionTransaction = actionTransaction,
 } = {}) {
   const limiter = createRateLimiter(rateLimit);
+  // Without Supabase there are no accounts: the gate is off and the account routes answer 503.
+  const authenticate = watchAuth ? createAuthenticator({ verifyOwner: watchAuth.verifyOwner, accounts }) : null;
   const planDependencies = { loadMarket, loadLadder, loadInsights, loadProofRows: () => poolProof.read().rows };
 
   async function exitPlan(request, url) {
@@ -102,7 +113,7 @@ export function createApp({
       }
     }
     if (pathname === '/mcp') {
-      await handleMcp(request, response, undefined, watches.lookup);
+      await handleMcp(request, response, undefined, watches.lookup, accounts.ownerOfKey);
       return;
     }
     if (pathname === '/actions.json' || pathname.startsWith('/actions/')) {
@@ -111,8 +122,22 @@ export function createApp({
     }
     if (pathname.startsWith('/api/')) {
       try {
+        let identity = null;
+        if (authenticate && !PUBLIC_API.has(pathname)) {
+          identity = await authenticate(request.headers.authorization);
+          if (!identity) {
+            sendJson(response, 401, { error: 'Sign in to Exit Window or send an API key to use this endpoint.' },
+              { 'www-authenticate': 'Bearer realm="Exit Window"' });
+            return;
+          }
+        }
+        if (pathname === '/api/settings' || pathname === '/api/keys' || pathname.startsWith('/api/keys/')) {
+          if (!identity) throw new PublicError('Accounts are not configured on this server.', 503);
+          await handleAccount(request, response, url, accounts, identity);
+          return;
+        }
         if (pathname === '/api/watches' || pathname.startsWith('/api/watches/')) {
-          await handleWatch(request, response, url, watches, watchAuth?.verifyOwner);
+          await handleWatch(request, response, url, watches, authenticate);
           return;
         }
         if (pathname === '/api/exit-plan' && request.method === 'POST') {
@@ -133,6 +158,15 @@ export function createApp({
         } else if (pathname === '/api/auth/config') {
           payload = watchAuth ? { ...watchAuth.config, canImport: hasBrowserWatches(request, watches) } : null;
         } else if (pathname === '/api/live-proof') payload = poolProof.read();
+        else if (pathname === '/api/sample') {
+          const sample = searchParams.get('mint') ?? MARKETS[0].mint;
+          if (!MARKETS.some(market => market.mint === sample)) {
+            throw new PublicError(`The public sample covers ${MARKETS.map(market => market.symbol).join(', ')}. Sign in to plan any token.`, 400);
+          }
+          payload = await loadExitPlan(sample, {
+            sizeUsd: DEFAULT_SETTINGS.defaultSizeUsd, maxLossPct: DEFAULT_SETTINGS.maxLossPct, baseUrl: publicBaseUrl(request),
+          }, planDependencies);
+        }
         else if (pathname === '/api/market') {
           // Insights run alongside the market load and never block or break it.
           const [market, insights] = await Promise.all([
@@ -159,11 +193,13 @@ export function createApp({
       response.writeHead(405, { allow: 'GET' }).end();
       return;
     }
-    let file = pathname.slice(1);
-    if (pathname === '/' || marketMint(pathname)) file = 'index.html';
-    if (pathname === '/live-proof' || pathname === '/live-proof/') file = 'live-proof.html';
-    if (pathname === '/wallet' || pathname === '/wallet/') file = 'wallet.html';
-    if (pathname === '/bots' || pathname === '/bots/') file = 'bots.html';
+    const moved = movedPath(pathname);
+    if (moved) {
+      response.writeHead(302, { location: moved + url.search }).end();
+      return;
+    }
+    const page = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
+    const file = PAGES[page] ?? (marketRoute(pathname) ? 'app.html' : pathname.slice(1));
     const type = contentTypes[extname(file)];
     if (!type || !/^[a-z0-9.-]+$/i.test(file)) {
       response.writeHead(404).end('Not found');
@@ -192,7 +228,13 @@ export function createApp({
     }
   }
 
-  return { handle, watches, close: () => watches.close() };
+  return {
+    handle, watches,
+    close: () => {
+      watches.close();
+      accounts.close();
+    },
+  };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

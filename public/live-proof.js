@@ -1,3 +1,4 @@
+import './shell.js';
 import { buildProofCard, findShowcase, proofStats, quoteGap, summarizeProof } from './live-proof-summary.js';
 import { money, signedPercent, stampUtc } from './format.js';
 

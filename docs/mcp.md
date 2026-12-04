@@ -30,12 +30,18 @@ If you run the client on a network that supplies an HTTPS proxy, add `--use-env-
 
 ## MCP over Streamable HTTP
 
-Run `npm start` and point an MCP client to `http://127.0.0.1:3000/mcp` for local use. To enable remote clients, configure `MCP_BEARER_TOKEN` as a server secret and serve the endpoint over HTTPS. Configure the client to send `Authorization: Bearer <token>`. The bearer secret stays separate from the market data credentials. A reverse proxy or hosting portal may enforce its own access rules.
+Run `npm start` and point an MCP client to `http://127.0.0.1:3000/mcp` for local use. Remote clients send `Authorization: Bearer <credential>` over HTTPS. The credential is one of:
 
-For Codex, store the bearer secret in a client environment variable such as `EXIT_WINDOW_MCP_TOKEN`.
+- an account API key (`ew_live_…`), created under **Settings → API keys** on a deployment with accounts enabled. It can be revoked there at any time.
+- the server-wide `MCP_BEARER_TOKEN`, a server secret for deployments without accounts.
+- a scoped Watch key (`ew_watch_…`), which opens the read-only connection described under [Read a saved Exit Watch](#read-a-saved-exit-watch).
+
+These stay separate from the market data credentials. A reverse proxy or hosting portal may enforce its own access rules.
+
+For Codex, store the key in a client environment variable such as `EXIT_WINDOW_KEY`.
 
 ```sh
-codex mcp add exit-window-http --url https://your-app.example/mcp --bearer-token-env-var EXIT_WINDOW_MCP_TOKEN
+codex mcp add exit-window-http --url https://your-app.example/mcp --bearer-token-env-var EXIT_WINDOW_KEY
 ```
 
 ## Tools

@@ -131,6 +131,7 @@ export function botSnippets(origin, mint = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKed
   const base = origin.replace(/\/$/, '');
   return {
     curl: `curl -s ${base}/api/exit-plan \\
+  -H "authorization: Bearer $EXIT_WINDOW_KEY" \\
   -H 'content-type: application/json' \\
   -d '{"mint":"${mint}","sizeUsd":5000,"maxLossPct":3}' \\
   | jq '{verdict, score: .exitScore.value, band: .exitScore.band,
@@ -140,7 +141,8 @@ export function botSnippets(origin, mint = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKed
   "mcpServers": {
     "exit-window": {
       "type": "http",
-      "url": "${base}/mcp"
+      "url": "${base}/mcp",
+      "headers": { "Authorization": "Bearer <your API key>" }
     }
   }
 }
@@ -175,7 +177,9 @@ POST ${base}/actions/exit?mint=${mint}&usd=1250
      { "account": "<your wallet pubkey>" }   →   { "transaction": "<base64, you sign>" }
 
 Share: https://dial.to/?action=solana-action:${encodeURIComponent(`${base}/actions/exit?mint=${mint}&usd=1250`)}`,
+    sample: `curl -s '${base}/api/sample?mint=${mint}' | jq '{verdict, score: .exitScore.value}'`,
     report: `curl -s '${base}/api/execution-report?wallet=<address>&days=30' \\
+  -H "authorization: Bearer $EXIT_WINDOW_KEY" \\
   | jq '{sells: .totals.sells, soldUsd: .totals.soldUsd, hiddenCostUsd: .totals.hiddenCostUsd, worst: .totals.worst}'`,
   };
 }

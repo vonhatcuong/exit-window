@@ -1,55 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-gate="pending">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Know your exit before you enter: Exit Score, stressed capacity, realized impact and timing for Solana tokens, built for bot traders on CoinGecko data.">
   <meta name="theme-color" content="#101119">
-  <title>Exit Window · Solana exit planning</title>
+  <title>Markets · Exit Window</title>
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="/" aria-label="Exit Window home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Exit<span>Window</span></a>
-      <nav class="header-nav" aria-label="Main navigation">
-        <a href="/" id="nav-markets">Markets</a>
-        <a href="#watch-panel" id="watch-nav" hidden>Exit Watch</a>
-        <a href="/wallet">Wallet report</a>
-        <a href="/bots">For bots</a>
-        <a href="/live-proof" class="market-proof-link">Live proof</a>
-      </nav>
-      <div class="header-actions">
-        <span class="network"><i></i> Solana mainnet</span>
-        <button class="button quiet small" id="method-button" type="button" aria-label="Methodology"><span class="method-label">Methodology</span><span class="method-icon" aria-hidden="true">?</span></button>
-        <div class="account-control" id="account-control" hidden>
-          <button class="button primary small" id="account-sign-in" type="button" aria-describedby="account-status" hidden>Sign in</button>
-          <details class="account-menu" id="account-menu" hidden>
-            <summary class="button small" id="account-summary">Account</summary>
-            <div class="account-panel">
-              <p class="account-wallet" id="account-wallet"></p>
-              <button id="import-watches" type="button" hidden>Import browser watches</button>
-              <button id="watch-sign-out" type="button">Sign out</button>
-            </div>
-          </details>
-          <p class="account-status" id="account-status" role="status"></p>
-        </div>
-      </div>
-    </div>
-  </header>
+<body data-view="home">
+  <header class="topbar" data-nav="markets"></header>
+  <noscript><p class="noscript">Exit Window needs JavaScript to sign you in and load market data.</p></noscript>
   <main class="page">
-    <section class="hero home-only" aria-labelledby="hero-title">
-      <div>
-        <p class="kicker"><i aria-hidden="true"></i>Solana exit planning for bots</p>
-        <h1 id="hero-title">Know your <em>exit</em> before you enter.</h1>
-        <p class="hero-lead">Exit Window turns CoinGecko trade data into one answer a bot can act on: how much of this token you can sell, at what cost, in which hour, before the crowd moves. Every number carries its window, its sample and its calibration.</p>
-        <ul class="hero-points">
-          <li><strong>Exit Score</strong> 0–100 with every factor shown</li>
-          <li><strong>P10 capacity</strong> with the largest pool offline</li>
-          <li><strong>Realized impact</strong> vs the Jupiter quote</li>
-          <li><strong>Webhook · MCP · Blink</strong> for your bot</li>
-        </ul>
+    <section class="markets-home home-only" aria-labelledby="hero-title">
+      <div class="markets-intro">
+        <p class="kicker"><i aria-hidden="true"></i>Markets</p>
+        <h1 id="hero-title">Which exit are you planning?</h1>
+        <p class="hero-lead">Pick a token and a size. Each tool then opens on its own page for that market, and all of them share one data load.</p>
+        <div class="preset-markets" id="preset-markets"></div>
       </div>
       <form class="hero-form" id="hero-form" novalidate aria-labelledby="hero-form-title">
         <h2 id="hero-form-title">Plan an exit</h2>
@@ -73,6 +42,14 @@
         <button class="button primary" type="submit">Check my exit</button>
         <p class="muted">Jupiter quotes are read-only. Nothing is signed or sent from this page.</p>
       </form>
+    </section>
+
+    <section class="tool-index home-only" aria-labelledby="tool-index-title">
+      <div class="section-intro">
+        <h2 id="tool-index-title">Eight tools for every market</h2>
+        <p class="muted">Open a market above, then move between the tools from the bar under its name.</p>
+      </div>
+      <ol class="feature-list" id="home-feature-list"></ol>
     </section>
 
     <section class="market-strip market-only" aria-label="Market">
@@ -107,6 +84,8 @@
       </div>
     </section>
 
+    <nav class="feature-nav market-only" id="feature-nav" aria-label="Tools for this market"></nav>
+
     <div class="verdict-skeleton skeleton market-only" id="verdict-skeleton" aria-hidden="true" hidden><i></i></div>
     <section class="verdict-banner market-only" id="verdict-banner" aria-labelledby="verdict-heading" aria-live="polite" data-needs="exit-plan" hidden>
       <div class="verdict-pill"><span>Verdict</span><strong data-verdict-label>—</strong></div>
@@ -127,42 +106,6 @@
           <span aria-hidden="true">USD</span>
         </div>
       </div>
-    </section>
-
-    <section class="panel proof-strip" id="proof-strip" aria-labelledby="proof-strip-title" hidden>
-      <div class="proof-strip-head">
-        <div>
-          <p class="proof-live"><i aria-hidden="true"></i>Live Proof</p>
-          <h2 id="proof-strip-title">Real Solana purchases, re-checked against the model</h2>
-          <p class="muted" id="proof-strip-caption"></p>
-        </div>
-        <a class="button quiet small" href="/live-proof">Open the board</a>
-      </div>
-      <dl class="proof-stats" id="proof-stats"></dl>
-      <ul class="proof-latest" id="proof-latest" aria-label="Latest check per market"></ul>
-    </section>
-
-    <section class="tour home-only" aria-labelledby="tour-title">
-      <div class="tour-intro">
-        <div>
-          <h2 id="tour-title">What a bot sees in one call</h2>
-          <p class="muted" id="tour-caption">The same models that power <code>POST /api/exit-plan</code>, rendered for a $5,000 JUP exit.</p>
-        </div>
-        <span class="sample-badge" id="tour-badge"><i aria-hidden="true"></i><span>Loading…</span></span>
-      </div>
-      <div class="tour-grid" id="tour-grid"></div>
-    </section>
-
-    <section class="bots-strip home-only" aria-labelledby="bots-strip-title">
-      <div class="bots-strip-head">
-        <div>
-          <p class="kicker"><i aria-hidden="true"></i>Built for bots</p>
-          <h2 id="bots-strip-title">One call, one webhook, one Blink</h2>
-          <p class="muted">HTTP and MCP return the same JSON. The webhook fires only when the verdict, the score band, the stampede level or P10 capacity change.</p>
-        </div>
-        <a class="button quiet small" href="/bots">Integration guide</a>
-      </div>
-      <div class="bots-grid" id="bots-strip-grid"></div>
     </section>
 
     <div class="workspace-grid market-only">
@@ -213,7 +156,7 @@
               <div><dt><span id="decision-outage-name">Without largest pool</span> <span data-term="outage"></span></dt><dd id="decision-outage">—</dd></div>
             </dl>
             <p id="decision-summary" class="muted"></p>
-            <a class="button quiet watch-plan-link" id="watch-plan-link" href="#watch-panel">Start watching</a>
+            <a class="button quiet watch-plan-link" id="watch-plan-link" href="#watch-panel" data-feature-link="watch">Start watching</a>
           </section>
           <details class="plan-options">
             <summary>Analysis options</summary>
@@ -227,56 +170,64 @@
             <button id="export" class="button quiet export-button" type="button" disabled>Download analysis <span aria-hidden="true">↓</span></button>
           </details>
         </div>
-        <section class="panel story-panel" id="score-panel" aria-labelledby="score-title" data-needs="exit-plan" style="margin-top: 12px" hidden>
-          <div class="story-head">
-            <div><h2 id="score-title">Exit Score</h2><p class="muted">Six factors, fixed weights, every point explained.</p></div>
-            <span class="data-range">0–100</span>
-          </div>
-          <div class="story-body" id="score-body"></div>
-        </section>
-        <section class="panel story-panel" id="actions-panel" aria-labelledby="actions-title" style="margin-top: 12px" hidden>
-          <div class="story-head"><div><h2 id="actions-title">Act on it</h2><p class="muted">Sell one slice with your own wallet, or let your bot watch.</p></div></div>
-          <div class="actions-row">
-            <div class="action-card" id="blink-card" data-needs="exit-plan" hidden>
-              <h3><span class="blink-mark" aria-hidden="true">◆</span> <span id="blink-label">Sell one slice via Blink</span></h3>
-              <p class="muted" id="blink-caption">Opens dial.to; Jupiter builds the transaction, your wallet signs it.</p>
-              <a class="button small" id="blink-link" href="#" target="_blank" rel="noopener">Open Blink</a>
-            </div>
-            <div class="action-card" id="webhook-card">
-              <h3>Watch with webhook</h3>
-              <p class="muted">HMAC-signed POST when the verdict, band, stampede level or P10 changes.</p>
-              <a class="button small" id="webhook-open" href="#watch-panel">Set up</a>
-            </div>
-          </div>
-        </section>
-        <section class="panel blockers" id="blockers-panel" aria-labelledby="blockers-title" hidden>
-          <div class="blockers-head"><h2 id="blockers-title">Exit blockers</h2><span class="data-range" id="blockers-count"></span></div>
-          <ul class="blockers-list" id="blockers-list"></ul>
-          <p class="muted" id="blockers-empty" hidden></p>
-        </section>
-        <section class="panel agent-strip" id="agent-strip" aria-labelledby="agent-title" hidden>
-          <div><h2 id="agent-title">Exit Watch</h2><p class="muted">Read-only MCP</p></div>
-          <a class="button quiet small" href="#watch-panel" id="connect-agent">Connect agent</a>
-        </section>
       </aside>
 
-      <section class="market-evidence" aria-label="Market evidence">
-        <div class="story-grid" id="story-grid" data-needs="exit-plan" hidden>
-          <section class="panel story-panel" aria-labelledby="capacity-title">
+      <section class="market-evidence" aria-labelledby="feature-title">
+        <header class="feature-head" id="feature-head">
+          <p class="kicker" id="feature-kicker"></p>
+          <h2 id="feature-title"></h2>
+          <p class="muted" id="feature-lead"></p>
+        </header>
+        <div class="feature-stack" data-feature="overview">
+          <section class="panel story-panel" id="score-panel" aria-labelledby="score-title" data-needs="exit-plan" hidden>
+            <div class="story-head">
+              <div><h2 id="score-title">Exit Score</h2><p class="muted">Six factors, fixed weights, every point explained.</p></div>
+              <span class="data-range">0–100</span>
+            </div>
+            <div class="story-body" id="score-body"></div>
+          </section>
+          <section class="panel blockers" id="blockers-panel" aria-labelledby="blockers-title" hidden>
+            <div class="blockers-head"><h2 id="blockers-title">Exit blockers</h2><span class="data-range" id="blockers-count"></span></div>
+            <ul class="blockers-list" id="blockers-list"></ul>
+            <p class="muted" id="blockers-empty" hidden></p>
+          </section>
+          <section class="panel tool-links" aria-labelledby="tool-links-title">
+            <div class="story-head"><div><h2 id="tool-links-title">Go deeper</h2><p class="muted">Each tool answers one question about this exit.</p></div></div>
+            <ol class="tool-link-list" id="tool-link-list"></ol>
+          </section>
+          <section class="panel agent-strip" id="agent-strip" aria-labelledby="agent-title" hidden>
+            <div><h2 id="agent-title">Exit Watch</h2><p class="muted">Read-only MCP</p></div>
+            <a class="button quiet small" href="#watch-panel" data-feature-link="watch" id="connect-agent">Connect agent</a>
+          </section>
+          <section class="panel proof-strip" id="proof-strip" aria-labelledby="proof-strip-title" hidden>
+            <div class="proof-strip-head">
+              <div>
+                <p class="proof-live"><i aria-hidden="true"></i>Live Proof</p>
+                <h2 id="proof-strip-title">Real Solana purchases, re-checked against the model</h2>
+                <p class="muted" id="proof-strip-caption"></p>
+              </div>
+              <a class="button quiet small" href="/live-proof">Open the board</a>
+            </div>
+            <dl class="proof-stats" id="proof-stats"></dl>
+            <ul class="proof-latest" id="proof-latest" aria-label="Latest check per market"></ul>
+          </section>
+        </div>
+        <div class="story-grid" data-feature="capacity timing impact" id="story-grid" data-needs="exit-plan" hidden>
+          <section data-feature="capacity" class="panel story-panel" aria-labelledby="capacity-title">
             <div class="story-head">
               <div><h2 id="capacity-title">Capacity</h2><p class="muted">What a 24-hour exit can sell: now, at P10, and at P10 with the largest pool offline.</p></div>
               <span class="data-range" id="capacity-range">—</span>
             </div>
             <div class="story-body" id="capacity-body"></div>
           </section>
-          <section class="panel story-panel" aria-labelledby="timing-title">
+          <section data-feature="timing" class="panel story-panel" aria-labelledby="timing-title">
             <div class="story-head">
               <div><h2 id="timing-title">Timing</h2><p class="muted">P10 capacity by UTC hour. Green hours beat the daily median; red hours are the ones to avoid.</p></div>
               <span class="data-range">UTC hour of day</span>
             </div>
             <div class="story-body" id="timing-body"></div>
           </section>
-          <section class="panel story-panel wide" aria-labelledby="impact-title">
+          <section data-feature="impact" class="panel story-panel wide" aria-labelledby="impact-title">
             <div class="story-head">
               <div><h2 id="impact-title">Realized impact curve</h2><p class="muted">Price move per dollar sold, regressed from the covered minutes, with the Jupiter quote for the recommended slice placed on the same curve.</p></div>
               <span class="data-range" id="impact-range">minute regression</span>
@@ -284,12 +235,7 @@
             <div class="story-body" id="impact-body"></div>
           </section>
         </div>
-        <div class="evidence-tabs" role="tablist" aria-label="Market evidence">
-          <button type="button" id="capacity-tab" role="tab" aria-controls="capacity-view" aria-selected="true">Capacity</button>
-          <button type="button" id="quotes-tab" role="tab" aria-controls="quotes-view" aria-selected="false" tabindex="-1">Live quotes</button>
-          <button type="button" id="replay-tab" role="tab" aria-controls="replay-view" aria-selected="false" tabindex="-1">Risk Replay</button>
-        </div>
-        <div role="tabpanel" id="capacity-view" aria-labelledby="capacity-tab" tabindex="0">
+        <div id="capacity-view" data-feature="capacity">
           <section class="panel analysis" aria-labelledby="analysis-title" aria-busy="true" id="analysis">
             <div class="panel-head">
               <div>
@@ -341,6 +287,8 @@
               </table>
             </div>
           </section>
+        </div>
+        <div data-feature="flow">
           <section class="panel insights" id="insights-panel" aria-labelledby="insights-title" hidden>
             <div class="pool-head">
               <div>
@@ -352,7 +300,7 @@
             <div class="insights-grid" id="insights-grid"></div>
           </section>
         </div>
-        <div role="tabpanel" id="quotes-view" aria-labelledby="quotes-tab" tabindex="0" hidden>
+        <div id="quotes-view" data-feature="execute">
           <section class="panel quote" aria-labelledby="quote-title">
             <div class="quote-head"><span class="quote-icon" aria-hidden="true"></span><h2 id="quote-title">Instant route</h2></div>
             <p class="muted">Get a separate Jupiter quote for selling the full position now. It may route beyond the pools in the model.</p>
@@ -384,8 +332,23 @@
               <div class="workflow-table" id="ladder-model-body"></div>
             </div>
           </section>
+          <section class="panel story-panel" id="actions-panel" aria-labelledby="actions-title" hidden>
+            <div class="story-head"><div><h2 id="actions-title">Act on it</h2><p class="muted">Sell one slice with your own wallet, or let your bot watch.</p></div></div>
+            <div class="actions-row">
+              <div class="action-card" id="blink-card" data-needs="exit-plan" hidden>
+                <h3><span class="blink-mark" aria-hidden="true">◆</span> <span id="blink-label">Sell one slice via Blink</span></h3>
+                <p class="muted" id="blink-caption">Opens dial.to; Jupiter builds the transaction, your wallet signs it.</p>
+                <a class="button small" id="blink-link" href="#" target="_blank" rel="noopener">Open Blink</a>
+              </div>
+              <div class="action-card" id="webhook-card">
+                <h3>Watch with webhook</h3>
+                <p class="muted">HMAC-signed POST when the verdict, band, stampede level or P10 changes.</p>
+                <a class="button small" id="webhook-open" href="#watch-panel" data-feature-link="watch">Set up</a>
+              </div>
+            </div>
+          </section>
         </div>
-        <div role="tabpanel" id="replay-view" aria-labelledby="replay-tab" tabindex="0" hidden>
+        <div id="replay-view" data-feature="replay">
           <p class="muted workflow-note" id="replay-unavailable">Market history is needed for Risk Replay.</p>
           <section class="panel sizing-panel" id="sizing-panel" aria-labelledby="sizing-title" hidden>
             <header class="sizing-header">
@@ -443,60 +406,61 @@
             </div>
           </section>
         </div>
+        <div data-feature="watch">
+          <section class="panel workflow-panel" id="watch-panel" aria-labelledby="watch-title" tabindex="-1" hidden>
+            <header class="sizing-header">
+              <div>
+                <h2 id="watch-title">Exit Watch</h2>
+                <p class="muted" id="watch-caption"></p>
+              </div>
+              <span class="data-range">Checks every 5 min</span>
+            </header>
+            <form id="watch-form" class="watch-form">
+              <label for="watch-horizon">Exit deadline
+                <select id="watch-horizon">
+                  <option value="1">1 hour</option><option value="6">6 hours</option>
+                  <option value="24" selected>24 hours</option><option value="72">72 hours</option>
+                </select>
+              </label>
+              <label for="watch-tolerance"><span>Max quote gap (%) <span data-term="quote-gap"></span></span>
+                <input id="watch-tolerance" type="number" min="0" max="50" step=".01" inputmode="decimal" value="1">
+              </label>
+              <button type="submit" class="button primary" id="save-watch">Start watching</button>
+              <div class="watch-webhook">
+                <label for="watch-webhook-url"><span>Webhook URL <span class="muted" style="font-weight: 500">(optional, https)</span></span>
+                  <input id="watch-webhook-url" type="url" inputmode="url" placeholder="https://bot.example.com/exit-window" maxlength="500" pattern="https://.*" autocomplete="off" spellcheck="false">
+                </label>
+              </div>
+            </form>
+            <div class="webhook-meta"><span>Headers <code>x-exit-window-signature: sha256=&lt;hmac&gt;</code> · <code>x-exit-window-event</code></span><span>3 attempts · 5 s timeout</span><a href="/bots#webhook">Payload and verification</a></div>
+            <p class="muted workflow-note">Leave the quote gap blank for capacity-only monitoring.</p>
+            <section class="secret-box" id="webhook-secret-box" aria-label="Webhook secret" tabindex="-1" hidden>
+              <label for="webhook-secret">Webhook secret · shown once</label>
+              <div class="watch-key-input"><input id="webhook-secret" type="text" autocomplete="off" spellcheck="false" readonly><button class="button small" id="copy-webhook-secret" type="button">Copy secret</button><button class="button quiet small" id="test-webhook" type="button">Send test</button></div>
+              <p class="muted webhook-status" id="webhook-status" role="status">Verify <code>x-exit-window-signature</code> as HMAC-SHA256 of the raw body with this secret.</p>
+            </section>
+            <p class="muted workflow-note" id="watch-status" role="status"></p>
+            <div id="watch-key-panel" class="watch-key-panel" tabindex="-1" hidden>
+              <h3 id="watch-key-title">Connect agent</h3>
+              <label for="watch-mcp-url">MCP server URL</label>
+              <div><input id="watch-mcp-url" type="url" readonly><button class="button small" id="copy-watch-url" type="button">Copy URL</button></div>
+              <p class="muted">Use Streamable HTTP and the <code>read_exit_watch</code> tool. This connection can only read the selected watch.</p>
+              <div class="watch-key-actions">
+                <button class="button quiet small" id="rotate-watch-key" type="button">Issue new key</button>
+                <p class="muted">Issuing a new key disables the previous key for this watch.</p>
+              </div>
+              <section id="watch-key-value" aria-label="New MCP key" hidden>
+                <label for="watch-key">Read-only MCP key</label>
+                <div class="watch-key-input"><input id="watch-key" type="text" autocomplete="off" spellcheck="false" readonly><button class="button small" id="copy-watch-key" type="button">Copy key</button></div>
+                <p class="muted">Shown once. Paste it into your MCP client's bearer token field.</p>
+              </section>
+              <p class="muted workflow-note" id="watch-key-status" role="status"></p>
+            </div>
+            <div id="watch-list"></div>
+          </section>
+        </div>
       </section>
     </div>
-
-    <section class="panel workflow-panel" id="watch-panel" aria-labelledby="watch-title" tabindex="-1" hidden>
-      <header class="sizing-header">
-        <div>
-          <h2 id="watch-title">Exit Watch</h2>
-          <p class="muted" id="watch-caption"></p>
-        </div>
-        <span class="data-range">Checks every 5 min</span>
-      </header>
-      <form id="watch-form" class="watch-form">
-        <label for="watch-horizon">Exit deadline
-          <select id="watch-horizon">
-            <option value="1">1 hour</option><option value="6">6 hours</option>
-            <option value="24" selected>24 hours</option><option value="72">72 hours</option>
-          </select>
-        </label>
-        <label for="watch-tolerance"><span>Max quote gap (%) <span data-term="quote-gap"></span></span>
-          <input id="watch-tolerance" type="number" min="0" max="50" step=".01" inputmode="decimal" value="1">
-        </label>
-        <button type="submit" class="button primary" id="save-watch">Start watching</button>
-        <div class="watch-webhook">
-          <label for="watch-webhook-url"><span>Webhook URL <span class="muted" style="font-weight: 500">(optional, https)</span></span>
-            <input id="watch-webhook-url" type="url" inputmode="url" placeholder="https://bot.example.com/exit-window" maxlength="500" pattern="https://.*" autocomplete="off" spellcheck="false">
-          </label>
-        </div>
-      </form>
-      <div class="webhook-meta"><span>Headers <code>x-exit-window-signature: sha256=&lt;hmac&gt;</code> · <code>x-exit-window-event</code></span><span>3 attempts · 5 s timeout</span><a href="/bots#webhook">Payload and verification</a></div>
-      <p class="muted workflow-note">Leave the quote gap blank for capacity-only monitoring.</p>
-      <section class="secret-box" id="webhook-secret-box" aria-label="Webhook secret" tabindex="-1" hidden>
-        <label for="webhook-secret">Webhook secret · shown once</label>
-        <div class="watch-key-input"><input id="webhook-secret" type="text" autocomplete="off" spellcheck="false" readonly><button class="button small" id="copy-webhook-secret" type="button">Copy secret</button><button class="button quiet small" id="test-webhook" type="button">Send test</button></div>
-        <p class="muted webhook-status" id="webhook-status" role="status">Verify <code>x-exit-window-signature</code> as HMAC-SHA256 of the raw body with this secret.</p>
-      </section>
-      <p class="muted workflow-note" id="watch-status" role="status"></p>
-      <div id="watch-key-panel" class="watch-key-panel" tabindex="-1" hidden>
-        <h3 id="watch-key-title">Connect agent</h3>
-        <label for="watch-mcp-url">MCP server URL</label>
-        <div><input id="watch-mcp-url" type="url" readonly><button class="button small" id="copy-watch-url" type="button">Copy URL</button></div>
-        <p class="muted">Use Streamable HTTP and the <code>read_exit_watch</code> tool. This connection can only read the selected watch.</p>
-        <div class="watch-key-actions">
-          <button class="button quiet small" id="rotate-watch-key" type="button">Issue new key</button>
-          <p class="muted">Issuing a new key disables the previous key for this watch.</p>
-        </div>
-        <section id="watch-key-value" aria-label="New MCP key" hidden>
-          <label for="watch-key">Read-only MCP key</label>
-          <div class="watch-key-input"><input id="watch-key" type="text" autocomplete="off" spellcheck="false" readonly><button class="button small" id="copy-watch-key" type="button">Copy key</button></div>
-          <p class="muted">Shown once. Paste it into your MCP client's bearer token field.</p>
-        </section>
-        <p class="muted workflow-note" id="watch-key-status" role="status"></p>
-      </div>
-      <div id="watch-list"></div>
-    </section>
 
     <footer>
       <a class="attribution" id="source-link" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">

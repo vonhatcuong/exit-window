@@ -10,18 +10,7 @@
   <script type="module" src="/bots.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="/" aria-label="Exit Window home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Exit<span>Window</span></a>
-      <nav class="header-nav" aria-label="Main navigation">
-        <a href="/">Markets</a>
-        <a href="/wallet">Wallet report</a>
-        <a href="/bots" aria-current="page">For bots</a>
-        <a href="/live-proof" class="market-proof-link">Live proof</a>
-      </nav>
-      <div class="header-actions"><span class="network"><i></i> Solana mainnet</span></div>
-    </div>
-  </header>
+  <header class="topbar" data-nav="bots"></header>
 
   <main class="page">
     <section class="proof-intro" aria-labelledby="bots-title">
@@ -33,6 +22,7 @@
     <div class="doc-layout">
       <nav class="doc-nav" aria-label="On this page">
         <a href="#quick-start">Quick start</a>
+        <a href="#auth">Authentication</a>
         <a href="#try-it">Try it live</a>
         <a href="#endpoints">Endpoints</a>
         <a href="#exit-plan">plan_exit response</a>
@@ -49,9 +39,16 @@
           <div id="quick-start-code"></div>
         </section>
 
+        <section class="panel doc-section" id="auth" aria-labelledby="auth-title">
+          <h2 id="auth-title">Authentication</h2>
+          <p class="muted">The data API and <code>/mcp</code> need an account. Sign in with a Solana wallet, open <a href="/app/settings#keys">Settings</a>, and create an API key. Send it as <code>Authorization: Bearer ew_live_…</code>. A key is shown once, stored as a hash, and can be revoked at any time; an account holds five active keys. A key reads and plans; it cannot create or revoke other keys.</p>
+          <p class="muted">Open without a key: <code>GET /api/sample?mint=</code> (the $5,000 plan for JUP, WIF or JitoSOL), <code>GET /api/live-proof</code>, and the Blink at <code>/actions/exit</code>. A request without a valid credential gets <code>401</code> with <code>WWW-Authenticate: Bearer</code>.</p>
+          <div id="auth-code"></div>
+        </section>
+
         <section class="panel doc-section" id="try-it" aria-labelledby="try-it-title">
           <h2 id="try-it-title">Try it live</h2>
-          <p class="muted">Calls <code>GET /api/exit-plan</code> on this deployment and pretty-prints the JSON. Read-only; no wallet involved.</p>
+          <p class="muted">Calls <code>GET /api/exit-plan</code> on this deployment with your browser session and pretty-prints the JSON. Signed out, it shows the <code>401</code> a bot gets without a key.</p>
           <form class="try-box" id="try-form" novalidate>
             <label for="try-mint">Mint<input id="try-mint" type="text" spellcheck="false" autocomplete="off" maxlength="44" value="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"></label>
             <label for="try-size">Size USD<input id="try-size" type="number" min="100" max="10000000" step="any" inputmode="decimal" value="5000"></label>

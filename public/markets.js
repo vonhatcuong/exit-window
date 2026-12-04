@@ -11,11 +11,28 @@ export const MIN_POSITION_USD = 100;
 export const MAX_POSITION_USD = 10_000_000;
 export const SOLANA_MINT_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
-export function marketPath(mint) {
-  return `/markets/${mint}`;
+/** One page per feature of a market; the first is the default view. */
+export const FEATURES = ['overview', 'capacity', 'timing', 'impact', 'flow', 'execute', 'replay', 'watch'];
+
+export function marketPath(mint, feature = FEATURES[0]) {
+  return `/app/markets/${mint}${feature === FEATURES[0] ? '' : `/${feature}`}`;
+}
+
+/** `{ mint, feature }` for an app market URL, or null. */
+export function marketRoute(pathname) {
+  const match = pathname.match(/^\/app\/markets\/([1-9A-HJ-NP-Za-km-z]{32,44})(?:\/([a-z]+))?\/?$/);
+  if (!match || match[1] === USDC) return null;
+  const feature = match[2] ?? FEATURES[0];
+  return FEATURES.includes(feature) && match[2] !== FEATURES[0] ? { mint: match[1], feature } : null;
 }
 
 export function marketMint(pathname) {
-  const mint = pathname.match(/^\/markets\/([1-9A-HJ-NP-Za-km-z]{32,44})\/?$/)?.[1] ?? null;
-  return mint === USDC ? null : mint;
+  return marketRoute(pathname)?.mint ?? null;
+}
+
+/** Where a pre-accounts link now lives: `/markets/:mint` and `/wallet` moved under `/app`. */
+export function movedPath(pathname) {
+  const mint = pathname.match(/^\/markets\/([1-9A-HJ-NP-Za-km-z]{32,44})\/?$/)?.[1];
+  if (mint) return marketPath(mint);
+  return pathname === '/wallet' || pathname === '/wallet/' ? '/app/wallet' : null;
 }

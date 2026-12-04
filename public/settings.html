@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-gate="pending">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101119">
+  <title>Settings · Exit Window</title>
+  <meta name="description" content="Your default plan settings and API keys for Exit Window.">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/settings.js"></script>
+</head>
+<body data-view="settings">
+  <header class="topbar" data-nav="settings"></header>
+  <noscript><p class="noscript">Exit Window needs JavaScript to sign you in and load your settings.</p></noscript>
+  <main class="page">
+    <section class="proof-intro" aria-labelledby="settings-title">
+      <p class="kicker"><i aria-hidden="true"></i>Account</p>
+      <h1 id="settings-title">Settings</h1>
+      <p class="muted">Defaults that every tool starts from, and the keys your bots use to call the API.</p>
+    </section>
+    <p class="state-message settings-notice" id="settings-notice" role="status" hidden></p>
+
+    <div class="doc-layout">
+      <nav class="doc-nav" aria-label="On this page">
+        <a href="#defaults">Plan defaults</a>
+        <a href="#keys">API keys</a>
+        <a href="#account">Account</a>
+      </nav>
+      <div class="doc-main">
+        <section class="panel doc-section" id="defaults" aria-labelledby="defaults-title">
+          <h2 id="defaults-title">Plan defaults</h2>
+          <p class="muted">Every market opens with these values. You can still change them on the page for one plan.</p>
+          <form class="settings-form" id="settings-form" novalidate>
+            <div class="field">
+              <label for="set-size">Default position</label>
+              <div class="dollar-input">
+                <span aria-hidden="true">$</span>
+                <input id="set-size" type="text" inputmode="decimal" autocomplete="off" aria-describedby="set-size-hint">
+                <span aria-hidden="true">USD</span>
+              </div>
+              <p class="muted field-caption" id="set-size-hint">From $100 to $10,000,000.</p>
+            </div>
+            <div class="field">
+              <label for="set-loss">Loss budget</label>
+              <div class="unit-input"><input id="set-loss" type="number" min="0.5" max="20" step="0.1" inputmode="decimal" aria-describedby="set-loss-hint"><span aria-hidden="true">%</span></div>
+              <p class="muted field-caption" id="set-loss-hint">The most a full exit may cost against the reference price. The verdict and the impact budget use it. 0.5% to 20%.</p>
+            </div>
+            <div class="field participation">
+              <div class="label-line">
+                <label for="set-share">Participation</label>
+                <output for="set-share" id="set-share-value">5%</output>
+              </div>
+              <input id="set-share" type="range" min="1" max="20" step="1" value="5" aria-describedby="set-share-hint">
+              <div class="range-labels" aria-hidden="true"><span>1%</span><span>20%</span></div>
+              <p class="muted field-caption" id="set-share-hint">Share of recorded pool volume you assume your sells can use.</p>
+            </div>
+            <div class="field">
+              <label for="set-hours">Exit deadline</label>
+              <div class="select-wrap"><select id="set-hours">
+                <option value="1">1 hour</option><option value="6">6 hours</option>
+                <option value="24">24 hours</option><option value="72">72 hours</option>
+              </select></div>
+            </div>
+            <div class="field settings-wide">
+              <label for="set-webhook">Default webhook URL <span class="muted" style="font-weight: 500">(optional, https)</span></label>
+              <input id="set-webhook" type="url" inputmode="url" placeholder="https://bot.example.com/exit-window" maxlength="500" autocomplete="off" spellcheck="false" aria-describedby="set-webhook-hint">
+              <p class="muted field-caption" id="set-webhook-hint">Prefilled when you start an Exit Watch. Each watch still gets its own signing secret.</p>
+            </div>
+            <div class="settings-actions settings-wide">
+              <button class="button primary" type="submit" id="settings-save" disabled>Save defaults</button>
+              <button class="button quiet" type="button" id="settings-reset" disabled>Restore built-in defaults</button>
+              <p class="settings-status" id="settings-status" role="status"></p>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel doc-section" id="keys" aria-labelledby="keys-title">
+          <h2 id="keys-title">API keys</h2>
+          <p class="muted">A key lets a bot call the data API and <code>/mcp</code> as you. It is shown once and stored only as a hash. A key cannot create or revoke keys. <span id="keys-limit"></span></p>
+          <form class="key-form" id="key-form" novalidate>
+            <label for="key-label">Name
+              <input id="key-label" type="text" maxlength="40" placeholder="market maker bot" autocomplete="off">
+            </label>
+            <button class="button primary" type="submit" id="key-create" disabled>Create key</button>
+          </form>
+          <p class="settings-status" id="keys-status" role="status"></p>
+          <section class="secret-box" id="key-secret-box" aria-label="New API key" tabindex="-1" hidden>
+            <label for="key-secret">New key · shown once</label>
+            <div class="watch-key-input"><input id="key-secret" type="text" autocomplete="off" spellcheck="false" readonly><button class="button small" id="key-copy" type="button">Copy key</button></div>
+            <p class="muted" id="key-secret-note">Store it now. After you leave this page only its last four characters remain.</p>
+          </section>
+          <div class="table-wrap">
+            <table class="doc-table key-table">
+              <thead><tr><th scope="col">Name</th><th scope="col">Key</th><th scope="col">Created</th><th scope="col">Last used</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody id="key-rows"><tr><td colspan="5" class="table-empty">Loading keys…</td></tr></tbody>
+            </table>
+          </div>
+          <div id="key-usage"></div>
+        </section>
+
+        <section class="panel doc-section" id="account" aria-labelledby="account-title">
+          <h2 id="account-title">Account</h2>
+          <dl class="account-facts">
+            <div><dt>Signed in as</dt><dd id="account-address">—</dd></div>
+            <div><dt>Sign-in method</dt><dd>Solana wallet signature (Sign in with Solana)</dd></div>
+            <div><dt>Stored for you</dt><dd>These settings, your watches and the hashes of your API keys, under a hash of your account id.</dd></div>
+          </dl>
+          <button class="button quiet" type="button" id="settings-sign-out">Sign out</button>
+        </section>
+      </div>
+    </div>
+
+    <footer>
+      <a class="attribution" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">
+        <img alt="" width="22" height="22" src="/geckoterminal.svg">
+        <span><strong>Data by CoinGecko</strong> · quotes by Jupiter</span>
+      </a>
+      <span class="footer-links"><a class="button quiet small" href="/app">Markets</a> <a class="button quiet small" href="/bots">For bots</a></span>
+    </footer>
+  </main>
+</body>
+</html>

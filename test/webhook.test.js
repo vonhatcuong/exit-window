@@ -7,6 +7,7 @@ import { checkWatchesOnce, handleWatch, sendJson } from '../lib/watch-http.js';
 import { planChanges } from '../lib/watch-rules.js';
 import { hashCredential, openWatchStore } from '../lib/watch-store.js';
 import { checkWebhookUrl, deliverWebhook, signBody } from '../lib/webhook.js';
+import { accountOwner } from '../lib/accounts.js';
 
 const mint = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
 const plan = { mint, positionUsd: 5000, horizonHours: 6, participationPct: 5, maxGapBps: null };
@@ -122,9 +123,12 @@ test('webhooks are limited to signed-in owners, returned once, testable, and del
     sent.push({ url, secret, payload });
     return { status: 'delivered 200', attempts: 1, at: new Date().toISOString() };
   };
-  const verifyOwner = async authorization => authorization === 'Bearer alice' ? 'alice' : authorization === 'Bearer bob' ? 'bob' : null;
+  const authenticate = async authorization => {
+    const account = authorization === 'Bearer alice' ? 'alice' : authorization === 'Bearer bob' ? 'bob' : null;
+    return account ? { owner: accountOwner(account), via: 'session' } : null;
+  };
   const server = createServer((req, res) => {
-    handleWatch(req, res, new URL(req.url, 'http://localhost'), store, verifyOwner, { sendWebhook })
+    handleWatch(req, res, new URL(req.url, 'http://localhost'), store, authenticate, { sendWebhook })
       .catch(error => sendJson(res, error.status ?? 500, { error: error.message }));
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');

@@ -15,8 +15,12 @@ async function withWatches(run) {
     if (authorization === 'Bearer bob') return 'bob';
     return null;
   };
+  const authenticate = async authorization => {
+    const account = await verifyOwner(authorization);
+    return account ? { owner: hashCredential(`supabase:${account}`), via: 'session' } : null;
+  };
   const server = createServer((req, res) => {
-    handleWatch(req, res, new URL(req.url, 'http://localhost'), store, verifyOwner)
+    handleWatch(req, res, new URL(req.url, 'http://localhost'), store, authenticate)
       .catch(error => sendJson(res, error.status ?? 500, { error: error.message }));
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');

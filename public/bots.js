@@ -1,3 +1,5 @@
+import './shell.js';
+import { api } from './session.js';
 import { botSnippets, codeBlock } from './home.js';
 import { exitPlanJup, executionReport } from './dev-fixtures.js';
 import { node } from './format.js';
@@ -8,6 +10,7 @@ const snippets = botSnippets(origin);
 const pretty = value => JSON.stringify(value, null, 2);
 
 el('quick-start-code').append(codeBlock('POST /api/exit-plan', snippets.curl, { caption: 'bash' }));
+el('auth-code').append(codeBlock('Public sample, no key', snippets.sample, { caption: 'bash' }));
 
 const planExcerpt = {
   ...exitPlanJup,
@@ -37,6 +40,7 @@ const endpoints = [
   ['POST', '/api/watches', 'Start an Exit Watch; optional webhookUrl.', 'watch · key · webhook.secret (once)'],
   ['POST', '/api/watches/:id/test-webhook', 'Send a signed test event to the watch’s webhook.', ''],
   ['GET', '/actions/exit?mint=&usd=', 'Solana Action metadata; POST returns the transaction.', 'links.actions[] · transaction'],
+  ['GET', '/api/sample?mint=', 'Public: the $5,000 plan for a preset market (JUP, WIF, JitoSOL). No key needed.', 'same shape as /api/exit-plan'],
   ['POST', '/mcp', 'Streamable HTTP MCP with the same tools.', 'plan_exit · wallet_execution_report'],
 ];
 el('endpoint-table').querySelector('tbody').append(...endpoints.map(([method, route, purpose, fields]) => {
@@ -50,9 +54,9 @@ el('endpoint-table').querySelector('tbody').append(...endpoints.map(([method, ro
 }));
 
 const mcp = {
-  claude: codeBlock('Claude Code', `claude mcp add --transport http exit-window ${origin}/mcp\n# with a bearer token on a remote deployment:\nclaude mcp add --transport http exit-window ${origin}/mcp --header "Authorization: Bearer $EXIT_WINDOW_MCP_TOKEN"\n\n# then in a session:\n#   plan_exit { "mint": "${exitPlanJup.mint}", "sizeUsd": 5000, "maxLossPct": 3 }`, { caption: 'CLI' }),
-  codex: codeBlock('Codex', `codex mcp add exit-window --url ${origin}/mcp\n# remote with a secret in an env var:\ncodex mcp add exit-window --url ${origin}/mcp --bearer-token-env-var EXIT_WINDOW_MCP_TOKEN\n\n# local stdio from a checkout:\ncodex mcp add exit-window-local -- node "--env-file-if-exists=$PWD/.env" "$PWD/mcp.js"`, { caption: 'CLI' }),
-  cursor: codeBlock('Cursor · .cursor/mcp.json', pretty({ mcpServers: { 'exit-window': { url: `${origin}/mcp`, headers: { Authorization: 'Bearer ${env:EXIT_WINDOW_MCP_TOKEN}' } } } }), { caption: 'JSON' }),
+  claude: codeBlock('Claude Code', `# send your API key as the bearer token:\nclaude mcp add --transport http exit-window ${origin}/mcp --header "Authorization: Bearer $EXIT_WINDOW_KEY"\n\n# then in a session:\n#   plan_exit { "mint": "${exitPlanJup.mint}", "sizeUsd": 5000, "maxLossPct": 3 }`, { caption: 'CLI' }),
+  codex: codeBlock('Codex', `codex mcp add exit-window --url ${origin}/mcp\n# remote with a secret in an env var:\ncodex mcp add exit-window --url ${origin}/mcp --bearer-token-env-var EXIT_WINDOW_KEY\n\n# local stdio from a checkout:\ncodex mcp add exit-window-local -- node "--env-file-if-exists=$PWD/.env" "$PWD/mcp.js"`, { caption: 'CLI' }),
+  cursor: codeBlock('Cursor · .cursor/mcp.json', pretty({ mcpServers: { 'exit-window': { url: `${origin}/mcp`, headers: { Authorization: 'Bearer ${env:EXIT_WINDOW_KEY}' } } } }), { caption: 'JSON' }),
 };
 function selectMcp(client) {
   for (const tab of el('mcp-tabs').querySelectorAll('[role="tab"]')) tab.setAttribute('aria-selected', String(tab.dataset.client === client));
@@ -91,7 +95,7 @@ el('try-form').addEventListener('submit', async event => {
   try {
     const params = new URLSearchParams({ mint, size: String(size) });
     if (Number.isFinite(maxLossPct)) params.set('maxLossPct', String(maxLossPct));
-    const response = await fetch(`/api/exit-plan?${params}`, { signal: controller.signal });
+    const response = await api(`/api/exit-plan?${params}`, { signal: controller.signal });
     if (controller.signal.aborted) return;
     const text = await response.text();
     let body;
@@ -103,6 +107,7 @@ el('try-form').addEventListener('submit', async event => {
       return;
     }
     status.textContent = `HTTP ${response.status} in ${ms} ms${response.headers.get('retry-after') ? ` · retry-after ${response.headers.get('retry-after')}s` : ''}`;
+    if (response.status === 401) status.textContent += ' · this call needs an account: sign in from the header, then run it again. A bot sends an API key instead.';
     output.append(codeBlock(response.ok ? 'Response' : 'Error', typeof body === 'string' ? body : pretty(body), { caption: response.ok ? `${body.verdict ?? ''} · score ${body.exitScore?.value ?? '—'}` : '' }));
   } catch (error) {
     if (!controller.signal.aborted) status.textContent = `Request failed: ${error.message}`;

@@ -110,7 +110,7 @@ test('a position under the outage P10 fits, gets a slice ladder, derived models,
   assert.deepEqual(plan.confidence.reasons, ['28 days of hourly pool history', 'flow window complete', 'Jupiter quotes fresh', '2 pools tracked']);
   assert.equal(plan.actions.blink, `https://exit.example/actions/exit?mint=${jup.mint}&usd=384.62`);
   assert.equal(plan.actions.dialTo, `https://dial.to/?action=${encodeURIComponent(`solana-action:${plan.actions.blink}`)}`);
-  assert.equal(plan.actions.watch, `https://exit.example/markets/${jup.mint}#watch-panel`);
+  assert.equal(plan.actions.watch, `https://exit.example/app/markets/${jup.mint}/watch`);
   assert.deepEqual(plan.reasons, {});
   assert.deepEqual(planSummary(plan), { verdict: 'fits', 'exitScore.band': 'open', 'stampede.level': 'calm', 'capacity.p10Usd': 33_600, blockers: 0 });
 });

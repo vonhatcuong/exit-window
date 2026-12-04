@@ -2364,7 +2364,7 @@ export const SAMPLE_EXIT_PLAN = {
   "actions": {
     "blink": "http://127.0.0.1:3031/actions/exit?mint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN&usd=250",
     "dialTo": "https://dial.to/?action=solana-action%3Ahttp%3A%2F%2F127.0.0.1%3A3031%2Factions%2Fexit%3Fmint%3DJUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN%26usd%3D250",
-    "watch": "http://127.0.0.1:3031/markets/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN#watch-panel"
+    "watch": "http://127.0.0.1:3031/app/markets/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/watch"
   },
   "reasons": {
     "stampede": "Stampede needs 3 hourly buckets with at least 5 trades; 1 were available."
@@ -3345,7 +3345,7 @@ export const SAMPLE_EXIT_PLAN_BLOCKED = {
   "actions": {
     "blink": "http://127.0.0.1:3031/actions/exit?mint=ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe&usd=250",
     "dialTo": "https://dial.to/?action=solana-action%3Ahttp%3A%2F%2F127.0.0.1%3A3031%2Factions%2Fexit%3Fmint%3DANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe%26usd%3D250",
-    "watch": "http://127.0.0.1:3031/markets/ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe#watch-panel"
+    "watch": "http://127.0.0.1:3031/app/markets/ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe/watch"
   },
   "reasons": {
     "impact": "Impact needs at least 60 net-selling minutes with a price print; 42 were available.",
@@ -3875,7 +3875,7 @@ export const exitPlanJup = {
   actions: {
     blink: `https://ahaform.tech/actions/exit?mint=${JUP_MINT}&usd=1250`,
     dialTo: `https://dial.to/?action=solana-action:${encodeURIComponent(`https://ahaform.tech/actions/exit?mint=${JUP_MINT}&usd=1250`)}`,
-    watch: `https://ahaform.tech/markets/${JUP_MINT}#watch-panel`,
+    watch: `https://ahaform.tech/app/markets/${JUP_MINT}/watch`,
   },
   reasons: {},
 };
@@ -3919,7 +3919,7 @@ export const exitPlanBlocked = {
   actions: {
     blink: `https://ahaform.tech/actions/exit?mint=${WOJ_MINT}&usd=250`,
     dialTo: `https://dial.to/?action=solana-action:${encodeURIComponent(`https://ahaform.tech/actions/exit?mint=${WOJ_MINT}&usd=250`)}`,
-    watch: `https://ahaform.tech/markets/${WOJ_MINT}#watch-panel`,
+    watch: `https://ahaform.tech/app/markets/${WOJ_MINT}/watch`,
   },
   reasons: { timing: 'Pool history covers 6 days; the timing profile needs at least 14.' },
 };

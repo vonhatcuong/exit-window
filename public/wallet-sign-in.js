@@ -1,4 +1,5 @@
 let sdk;
+let client;
 
 export async function createWatchAuth(config) {
   sdk ??= new Promise((resolve, reject) => {
@@ -13,9 +14,10 @@ export async function createWatchAuth(config) {
     document.head.append(script);
   });
   const { createClient } = await sdk;
-  return createClient(config.url, config.publishableKey, {
+  client ??= createClient(config.url, config.publishableKey, {
     auth: { detectSessionInUrl: false },
   }).auth;
+  return client;
 }
 
 export async function signInWithSolana(auth) {
@@ -38,7 +40,7 @@ export async function signInWithSolana(auth) {
   const { data, error } = await auth.signInWithWeb3({
     chain: 'solana',
     wallet: signer,
-    statement: 'Sign in to Exit Window to manage your watches.',
+    statement: 'Sign in to Exit Window. This proves you own this wallet and cannot move funds.',
     options: { url: new URL(location.pathname, location.origin).href },
   });
   if (error || !data.session) throw new Error(error?.message ?? 'Solana sign-in did not return a session.');

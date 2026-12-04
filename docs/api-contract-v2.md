@@ -84,7 +84,7 @@ Request: `{ "mint": "JUPy…", "sizeUsd": 5000, "maxLossPct": 3 }` (`maxLossPct`
   "actions": {
     "blink": "https://ahaform.tech/actions/exit?mint=JUPy…&usd=1250",
     "dialTo": "https://dial.to/?action=solana-action:https%3A%2F%2Fahaform.tech%2Factions%2Fexit%3Fmint%3DJUPy…%26usd%3D1250",
-    "watch": "https://ahaform.tech/markets/JUPy…#watch-panel"
+    "watch": "https://ahaform.tech/app/markets/JUPy…/watch"
   }
 }
 ```
@@ -196,3 +196,14 @@ Found while checking the merged build against real JUP, WIF and ANT data. All fi
 - `stampede.bucketMinutes`, `stampede.baselineBuckets`; `stampede.largeSellCluster` gains `baselineMedian` and `baselineHours`, and `threshold` is data-driven (`null` without a baseline).
 - Execution report: `trades[].refSource` is `pool-prior-minute-close` (arrival price) and falls back to `pool-minute-close`.
 - Trade rows that GeckoTerminal indexes twice (same transaction, direction and USD value) are counted once in flow, impact, large sells and wallet reports.
+
+## 9. Accounts, API keys and the public sample (04/12/2026)
+
+Applies when the server has Supabase sign-in configured. Without it the server runs open: nothing below is enforced and the account routes answer `503`.
+
+- Every `/api/*` route needs `Authorization: Bearer <credential>`, where the credential is a Supabase session token (the web app) or an API key `ew_live_<43 base64url chars>` (bots). Missing or invalid: `401 { "error": "Sign in to Exit Window or send an API key to use this endpoint." }` with `WWW-Authenticate: Bearer realm="Exit Window"`.
+- Open routes: `GET /api/auth/config`, `GET /api/live-proof`, `GET /api/sample?mint=` and the Blink (`/actions.json`, `/actions/exit`).
+- `GET /api/sample?mint=<JUP | WIF | JitoSOL mint>` returns the section 2 plan for $5,000 and a 3% loss budget. Any other mint: `400`.
+- `GET /api/settings` → `{ "settings": { "defaultSizeUsd": 5000, "maxLossPct": 3, "participationPct": 5, "horizonHours": 24, "webhookUrl": "" } }`. `PUT /api/settings` takes any subset of those fields (size 100–10,000,000; loss 0.5–20; participation an integer 1–20; horizon 1, 6, 24 or 72; webhook `https` or empty) and returns `{ "settings": … }` with the merged values. `PUT` needs a session; an API key gets `403`.
+- `GET /api/keys` → `{ "keys": [{ "id", "label", "hint": "ew_live_…AbCd", "createdAt", "lastUsedAt", "revokedAt"? }], "limit": 5 }`. `POST /api/keys { "label" }` → `201 { "key": { … }, "secret": "ew_live_…" }`; the secret is returned once and stored as a SHA-256 hash. A sixth active key: `409`. `POST /api/keys/<id>/revoke` → `{ "key": { … } }`, or `404` for a key of another account. All three need a session; an API key gets `403`.
+- A key and the session of the account that made it are the same owner: watches created with either show up for both. `/mcp` accepts the key as its bearer.

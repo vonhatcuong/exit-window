@@ -1,4 +1,7 @@
-import { HORIZONS, MARKETS, SOLANA_MINT_PATTERN, USDC, marketMint, marketPath } from './markets.js';
+import './shell.js';
+import { FEATURES, HORIZONS, MARKETS, SOLANA_MINT_PATTERN, USDC, marketMint, marketPath, marketRoute } from './markets.js';
+import { featureList } from './features.js';
+import { api, requireSession } from './session.js';
 import { drawChart } from './chart.js';
 import { assessExit, compareExitScenarios } from './decision.js';
 import { sizeExit } from './sizing.js';
@@ -8,8 +11,7 @@ import { renderInsights } from './insights.js';
 import { renderProofStrip } from './live-proof-summary.js';
 import { exitPlanView } from './exit-plan-view.js';
 import { renderCapacity, renderImpactCurve, renderLadderGap, renderScore, renderTiming, renderVerdict } from './exit-plan-render.js';
-import { buildTourSkeleton, describeTourSource, renderBotsStrip, renderTour } from './home.js';
-import { money, percent as percentText } from './format.js';
+import { money, percent as percentText, points } from './format.js';
 
 const el = id => document.getElementById(id);
 const select = el('market');
@@ -53,53 +55,38 @@ const insightTargets = {
 };
 const FIXTURE_MODE = new URLSearchParams(location.search).get('fixture') === '1';
 const verdictSize = el('verdict-size-input');
+const features = featureList();
+let currentFeature = FEATURES[0];
+// The account's saved defaults; these stand in until they load and when accounts are off.
+let userSettings = { defaultSizeUsd: 5000, maxLossPct: 3, participationPct: 5, horizonHours: 24, webhookUrl: '' };
 let planRequest;
 let planKey = '';
 let planTimer;
 let proofPayload = null;
 
-/* ---------- Home / market view switch ---------- */
+/* ---------- Markets home / market view switch ---------- */
 function setView(view) {
   document.body.dataset.view = view;
-  el('nav-markets').setAttribute('aria-current', 'page');
-  if (view === 'home') {
-    document.title = 'Exit Window · Know your exit before you enter';
-    el('watch-nav').hidden = true;
-  }
+  if (view === 'home') document.title = 'Markets · Exit Window';
 }
 
-function placeProofStrip() {
-  const strip = el('proof-strip');
-  const slot = document.querySelector('.tour-card[data-tour="proof"] .tour-body');
-  if (document.body.dataset.view === 'home' && slot && strip.parentElement !== slot) slot.replaceChildren(strip);
-  if (document.body.dataset.view === 'market' && strip.parentElement !== el('verdict-skeleton').parentElement) {
-    el('verdict-skeleton').before(strip);
-  }
-}
-
-async function loadHome() {
+function loadHome() {
   setView('home');
-  const grid = el('tour-grid');
-  const badge = el('tour-badge');
-  buildTourSkeleton(grid);
-  renderBotsStrip(el('bots-strip-grid'), location.origin);
-  let plan = null;
-  let live = false;
-  try {
-    const response = await fetch(`/api/exit-plan?${new URLSearchParams({ mint: MARKETS[0].mint, size: 5000 })}`);
-    if (response.ok) {
-      plan = await response.json();
-      live = true;
-    }
-  } catch { /* fall through to the recorded plan */ }
-  if (!plan) ({ exitPlanJup: plan } = await import('./dev-fixtures.js'));
-  if (document.body.dataset.view !== 'home') return;
-  renderTour(grid, plan, { origin: location.origin, proofStrip: el('proof-strip') });
-  if (proofPayload) renderProofStrip(el('proof-strip'), proofPayload);
-  const source = describeTourSource(plan, live);
-  el('tour-caption').textContent = source.caption;
-  badge.dataset.live = String(live);
-  badge.lastElementChild.textContent = source.badge;
+  el('preset-markets').replaceChildren(...MARKETS.map(market => {
+    const link = node('a', 'preset-market');
+    link.href = marketPath(market.mint);
+    link.dataset.mint = market.mint;
+    link.append(node('strong', '', market.symbol), node('span', 'muted', market.name), node('span', 'preset-open', 'Open'));
+    return link;
+  }));
+  el('home-feature-list').replaceChildren(...features.map(feature => {
+    const item = node('li', 'feature-item');
+    const card = node('div', 'feature-link');
+    card.append(node('span', 'feature-index', String(feature.step).padStart(2, '0')), node('h3', '', feature.label),
+      node('p', 'feature-question', feature.question), node('p', 'muted', feature.text));
+    item.append(card);
+    return item;
+  }));
 }
 
 /* ---------- Exit plan (verdict, score, capacity, timing, impact, ladder gap, blink) ---------- */
@@ -125,6 +112,7 @@ function renderPlan(plan, { sample = false } = {}) {
   renderImpactCurve(el('impact-body'), view.impact);
   el('impact-range').textContent = view.impact.ok && view.impact.method ? view.impact.method : 'minute regression';
   renderLadderGap(el('ladder-model-body'), view.ladder, view.impact);
+  renderToolLinks(view);
   el('ladder-model').hidden = !view.ladder.ok;
   const blink = el('blink-card');
   blink.hidden = false;
@@ -149,7 +137,7 @@ async function loadExitPlan(mint, size) {
   planRequest = controller;
   el('verdict-skeleton').hidden = !el('verdict-banner').hidden;
   try {
-    const response = await fetch(`/api/exit-plan?${new URLSearchParams({ mint, size })}`, { signal: controller.signal });
+    const response = await api(`/api/exit-plan?${new URLSearchParams({ mint, size, maxLossPct: userSettings.maxLossPct })}`, { signal: controller.signal });
     if (controller.signal.aborted) return;
     if (response.status === 404 && FIXTURE_MODE) {
       const { exitPlanJup } = await import('./dev-fixtures.js');
@@ -240,7 +228,7 @@ function resetQuote() {
 }
 
 async function json(url, signal) {
-  const response = await fetch(url, { signal });
+  const response = await api(url, { signal });
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.error ?? 'Request failed.');
   return payload;
@@ -256,11 +244,12 @@ function emptyPools(message) {
 
 async function loadMarket(mint, navigate = false) {
   if (navigate && SOLANA_MINT_PATTERN.test(mint) && mint !== USDC && marketMint(location.pathname) !== mint) {
-    history.pushState(null, '', marketPath(mint));
+    history.pushState(null, '', marketPath(mint, currentFeature));
   }
   requestedMint = mint;
   setView('market');
-  placeProofStrip();
+  showFeature(currentFeature);
+  renderToolLinks(null);
   marketRequest?.abort();
   const controller = new AbortController();
   marketRequest = controller;
@@ -316,6 +305,7 @@ async function loadMarket(mint, navigate = false) {
     }
     renderInsights(insightTargets, data.insights, { onUseHint: applyParticipation });
     render();
+    updateTitle();
   } catch (error) {
     if (controller.signal.aborted) return;
     setLoading(false);
@@ -604,7 +594,6 @@ async function loadProofStrip() {
     if (!response.ok) throw new Error('Live proof unavailable');
     proofPayload = await response.json();
     renderProofStrip(strip, proofPayload);
-    placeProofStrip();
   } catch {
     strip.hidden = true;
   }
@@ -727,42 +716,117 @@ function openCurrentMarket() {
   loadMarket(mint);
 }
 
-const evidenceTabs = [...document.querySelectorAll('.evidence-tabs [role="tab"]')];
+/* ---------- One page per tool ---------- */
+function updateTitle() {
+  if (document.body.dataset.view !== 'market') return;
+  const symbol = data?.token.symbol ?? MARKETS.find(market => market.mint === requestedMint)?.symbol ?? 'Market';
+  document.title = `${symbol} ${features.find(feature => feature.id === currentFeature).label} · Exit Window`;
+}
 
-function activateEvidenceTab(active) {
-  for (const tab of evidenceTabs) {
-    const selected = tab === active;
-    tab.setAttribute('aria-selected', String(selected));
-    tab.tabIndex = selected ? 0 : -1;
-    el(tab.getAttribute('aria-controls')).hidden = !selected;
+function toolHref(feature) {
+  return requestedMint ? marketPath(requestedMint, feature) : '#';
+}
+
+/** Shows one tool's panels. The market data is already loaded, so switching never refetches. */
+function showFeature(feature, { push = false } = {}) {
+  currentFeature = FEATURES.includes(feature) ? feature : FEATURES[0];
+  if (push && requestedMint && location.pathname !== toolHref(currentFeature)) history.pushState(null, '', toolHref(currentFeature));
+  document.body.dataset.tool = currentFeature;
+  for (const section of document.querySelectorAll('main [data-feature]')) {
+    section.classList.toggle('feature-off', !section.dataset.feature.split(' ').includes(currentFeature));
   }
+  const copy = features.find(item => item.id === currentFeature);
+  el('feature-kicker').textContent = `Tool ${copy.step} of ${features.length} · ${copy.label}`;
+  el('feature-title').textContent = copy.question;
+  el('feature-lead').textContent = copy.text;
+  el('feature-nav').replaceChildren(...features.map(item => {
+    const link = node('a', '', item.label);
+    link.href = toolHref(item.id);
+    link.dataset.featureLink = item.id;
+    if (item.id === currentFeature) link.setAttribute('aria-current', 'page');
+    return link;
+  }));
+  for (const link of document.querySelectorAll('main a[data-feature-link]')) link.href = toolHref(link.dataset.featureLink);
+  // On a narrow screen the bar scrolls sideways: bring the current tool into it without moving the page.
+  const bar = el('feature-nav');
+  const current = bar.querySelector('[aria-current]').getBoundingClientRect();
+  bar.scrollLeft += current.left - bar.getBoundingClientRect().left - (bar.clientWidth - current.width) / 2;
+  updateTitle();
+  if (currentFeature === 'capacity') repaint();
 }
 
-for (const [index, tab] of evidenceTabs.entries()) {
-  tab.addEventListener('click', () => activateEvidenceTab(tab));
-  tab.addEventListener('keydown', event => {
-    const targets = {
-      ArrowLeft: (index + evidenceTabs.length - 1) % evidenceTabs.length,
-      ArrowRight: (index + 1) % evidenceTabs.length,
-      Home: 0,
-      End: evidenceTabs.length - 1,
-    };
-    if (!Object.hasOwn(targets, event.key)) return;
+/** The overview's index of the other tools, each with one live number from the plan when there is one. */
+function renderToolLinks(view) {
+  const stats = view ? {
+    capacity: view.capacity.ok ? `${view.capacity.bars.find(bar => bar.key === 'outage')?.text ?? '—'} on a bad day` : null,
+    timing: view.timing.ok && view.timing.bestWindows[0] ? `Best ${view.timing.bestWindows[0].label}` : null,
+    impact: view.impact.ok && view.impact.size ? `${points(view.impact.size.impactPct)} for the full size` : null,
+    flow: view.stampede.ok ? `Stampede ${view.stampede.label.toLowerCase()}` : null,
+    execute: view.ladder.ok && view.ladder.recommendedSliceUsd !== null ? `${money(view.ladder.recommendedSliceUsd)} per slice` : null,
+  } : {};
+  el('tool-link-list').replaceChildren(...features.slice(1).map(feature => {
+    const item = node('li');
+    const link = node('a', 'tool-link');
+    link.href = toolHref(feature.id);
+    link.dataset.featureLink = feature.id;
+    const text = node('span', 'tool-link-text');
+    text.append(node('strong', '', feature.label), node('span', 'muted', feature.question));
+    link.append(node('span', 'feature-index', String(feature.step).padStart(2, '0')), text);
+    if (stats[feature.id]) link.append(node('span', 'tool-link-stat', stats[feature.id]));
+    item.append(link);
+    return item;
+  }));
+}
+
+document.addEventListener('click', event => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const preset = event.target.closest('a.preset-market');
+  if (preset) {
     event.preventDefault();
-    const next = evidenceTabs[targets[event.key]];
-    activateEvidenceTab(next);
-    next.focus();
-  });
-}
-
-function openEvidenceFromHash() {
-  if (location.hash === '#ladder-panel') activateEvidenceTab(el('quotes-tab'));
-  if (location.hash === '#sizing-panel') activateEvidenceTab(el('replay-tab'));
-}
-
-window.addEventListener('hashchange', openEvidenceFromHash);
-window.addEventListener('popstate', () => {
-  if (marketMint(location.pathname) !== requestedMint) openCurrentMarket();
+    select.value = preset.dataset.mint;
+    el('custom-form').hidden = true;
+    loadMarket(preset.dataset.mint, true);
+    return;
+  }
+  const link = event.target.closest('a[data-feature-link]');
+  if (!link || !requestedMint) return;
+  event.preventDefault();
+  const fromNav = Boolean(link.closest('#feature-nav')); // showFeature rebuilds the nav, which detaches `link`
+  showFeature(link.dataset.featureLink, { push: true });
+  if (fromNav) el('feature-nav').querySelector('[aria-current]')?.focus();
+  else el('feature-head').scrollIntoView({ block: 'start' });
 });
-openEvidenceFromHash();
-openCurrentMarket();
+
+function openCurrentPage() {
+  const route = marketRoute(location.pathname);
+  currentFeature = route?.feature ?? FEATURES[0];
+  if (route && route.mint === requestedMint) showFeature(route.feature);
+  else openCurrentMarket();
+}
+
+window.addEventListener('popstate', openCurrentPage);
+
+/* ---------- Start: the gate first, then the account's defaults, then the page ---------- */
+function applySettings(saved) {
+  userSettings = { ...userSettings, ...saved };
+  const size = formatter.format(userSettings.defaultSizeUsd);
+  sizeInput.value = size;
+  verdictSize.value = size;
+  el('hero-size').value = size;
+  shareInput.value = String(userSettings.participationPct);
+  selectedHours = userSettings.horizonHours;
+  planHorizon.value = String(selectedHours);
+  el('watch-horizon').value = String(selectedHours);
+  el('sizing-hours').value = String(selectedHours);
+  el('watch-webhook-url').value = userSettings.webhookUrl;
+}
+
+requireSession().then(async account => {
+  if (account.mode === 'accounts') {
+    try {
+      const response = await api('/api/settings');
+      if (response.ok) applySettings((await response.json()).settings);
+    } catch { /* the built-in defaults stand */ }
+  }
+  openCurrentPage();
+});

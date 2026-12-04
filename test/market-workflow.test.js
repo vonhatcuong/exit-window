@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { getQuoteLadder } from '../lib/ladder.js';
 import { evaluateWatch, watchTransitions } from '../lib/watch-rules.js';
 import { openWatchStore } from '../lib/watch-store.js';
-import { HOUR, MARKETS, marketMint, marketPath } from '../public/markets.js';
+import { HOUR, MARKETS, marketMint, marketPath, marketRoute, movedPath } from '../public/markets.js';
 
 const jup = MARKETS[0];
 const plan = { mint: jup.mint, positionUsd: 5000, horizonHours: 1, participationPct: 5, maxGapBps: 100 };
@@ -14,7 +14,10 @@ const checkedAt = new Date().toISOString();
 
 test('market links round-trip the case-sensitive mint', () => {
   assert.equal(marketMint(marketPath(jup.mint)), jup.mint);
-  assert.equal(marketMint('/markets/../server.js'), null);
+  assert.equal(marketMint('/app/markets/../server.js'), null);
+  assert.deepEqual(marketRoute(marketPath(jup.mint, 'flow')), { mint: jup.mint, feature: 'flow' });
+  assert.equal(marketRoute(`/app/markets/${jup.mint}/overview`), null, 'the overview has one URL');
+  assert.equal(movedPath(`/markets/${jup.mint}`), marketPath(jup.mint));
 });
 
 test('quote ladder compares unit output, keeps failed quotes and never invents a reference', async () => {

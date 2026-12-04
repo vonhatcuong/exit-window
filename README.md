@@ -16,15 +16,31 @@ cp .env.example .env
 npm start
 ```
 
-Open `http://localhost:3000`. The default JUP scenario uses live public GeckoTerminal data without an API key. For the hackathon's Analyst plan, set `COINGECKO_PRO_API_KEY` in `.env`. A CoinGecko Demo key can be set as `COINGECKO_DEMO_API_KEY` instead. Set `JUPITER_API_KEY` if your environment needs authenticated quote access. In a network with an HTTPS proxy, run `NODE_USE_ENV_PROXY=1 npm start`.
+Open `http://localhost:3000`. Without Supabase variables the app runs open: no sign-in, and the settings and API key routes answer `503`. The default JUP scenario uses live public GeckoTerminal data without an API key. For the hackathon's Analyst plan, set `COINGECKO_PRO_API_KEY` in `.env`. A CoinGecko Demo key can be set as `COINGECKO_DEMO_API_KEY` instead. Set `JUPITER_API_KEY` if your environment needs authenticated quote access. In a network with an HTTPS proxy, run `NODE_USE_ENV_PROXY=1 npm start`.
 
-Run `npm test` to verify P10, gap handling, outage decisions, and MCP tool access.
+Run `npm test` to verify P10, gap handling, outage decisions, accounts and API keys, and MCP tool access.
+
+## Pages
+
+| URL | Access | What it is |
+| --- | --- | --- |
+| `/` | open | Landing page: what the product answers, a live $5,000 sample plan for JUP, WIF and JitoSOL, and the list of tools. |
+| `/login` | open | Sign in with a Solana wallet, then return to the page you asked for. |
+| `/bots`, `/live-proof` | open | Integration guide and the Live Proof record. |
+| `/app` | account | Markets: pick a token and a size. |
+| `/app/markets/<mint>` | account | **Overview** for one market: verdict, Exit Score, blockers. |
+| `/app/markets/<mint>/<tool>` | account | One tool per page: `capacity`, `timing`, `impact`, `flow`, `execute`, `replay`, `watch`. The tools share one data load, so switching does not refetch. |
+| `/app/wallet` | account | Wallet report: the hidden cost of past exits. |
+| `/app/settings` | account | Plan defaults, API keys, account. |
+
+Old links keep working: `/markets/<mint>` and `/wallet` answer `302` to their `/app` address. When accounts are enabled, every `/api/*` route except `/api/auth/config`, `/api/sample` and `/api/live-proof` needs `Authorization: Bearer` with a session token or an API key (`ew_live_…`, created in Settings) and answers `401` without one. The page files hold no data, so the pages redirect to `/login` in the browser while the data is refused by the server.
 
 ## Source layout
 
 | Path | Purpose |
 | --- | --- |
 | [`server.js`](server.js) | Serves the web app and exposes the market and quote endpoints. |
+| [`lib/accounts.js`](lib/accounts.js) and [`lib/account-http.js`](lib/account-http.js) | Store per-account plan defaults and API keys (hashed), and resolve a bearer credential to an account. |
 | [`lib/data.js`](lib/data.js) | Fetches CoinGecko and Jupiter data, selects direct Solana pools, and caches market snapshots and upstream failures. |
 | [`lib/insights.js`](lib/insights.js) | Builds exit insights from pool trade feeds, token info and pool concentration, and the Analyst-plan discovery list. |
 | [`lib/rate-limit.js`](lib/rate-limit.js) | Per-address token bucket for the API and watch routes. |
@@ -45,8 +61,8 @@ Run `npm test` to verify P10, gap handling, outage decisions, and MCP tool acces
 5. Download the JSON report to inspect the input candles, included pool accounts, scenario settings and calculated windows.
 6. Select a horizon to see the **Exit decision** with the outage-adjusted P10 budget and the first tested window that fits both scenarios.
 7. In **Exit Risk Replay**, set a deadline, a dollar loss budget, and costs in basis points. Compare the baseline and outage limits, inspect the hourly replay, then apply the outage limit to the position planner.
-8. Copy the public Market Page URL for any supported mint. Open **Exit Ladder** to get quotes near your position size and compare them with historical capacity.
-9. Start an **Exit Watch** with your deadline and quote tolerance. The background check records changes in capacity or quote quality. Sign in with a Solana wallet to see the same watch history on another device when accounts are enabled. In a local browser-only setup, return in the same browser. You can issue a new read-only MCP key from the watch.
+8. Copy the Market Page URL for any supported mint; each tool has its own address under it. Open **Exit Ladder** to get quotes near your position size and compare them with historical capacity.
+9. Start an **Exit Watch** with your deadline and quote tolerance. The background check records changes in capacity or quote quality. When accounts are enabled you are already signed in, so the same watch history shows on another device. In a local browser-only setup, return in the same browser. You can issue a new read-only MCP key from the watch.
 
 Numbers change with source data. The screenshots below capture one observed session on Dec 3, 2026 UTC.
 
@@ -153,8 +169,10 @@ Exit Watch uses SQLite and a background worker inside the Node service. Set `WAT
 
 Set `POOL_PROOF_ENABLED=1` to run Live Proof at `/live-proof`. It samples public purchases from the built-in markets' tracked token/USDC pools and checks each sampled amount for 24 hours. The worker stores three days of observations in `pool-proof.sqlite` beside the watch database. The page lists the latest 120 checks.
 
-### Exit Watch accounts
+### Accounts
 
-To enable Sign in with Solana, enable the Web3 Wallet provider in Supabase Auth and allow the deployed Market Page URLs (for example, `https://example.com/markets/**`). Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SITE_URL` in the Node service. [Supabase Web3 setup](https://supabase.com/docs/guides/auth/auth-web3)
+Setting the Supabase variables turns sign-in on for the whole app: the pages under `/app` and the data API then need an account, while the landing page, `/bots`, `/live-proof`, `/api/sample` and the Blink stay open. Leave the variables unset to run open.
 
-Existing browser watches can be imported after sign-in on the same hostname. Watch data and scoped MCP keys are stored in SQLite.
+To enable Sign in with Solana, enable the Web3 Wallet provider in Supabase Auth. The wallet signs a message for the sign-in page, and Supabase accepts it only when both `https://example.com/login` and `https://example.com/` pass its redirect check: set the project's Site URL to the deployed host, or add `https://example.com/**` to the Redirect URLs. Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SITE_URL` in the Node service. [Supabase Web3 setup](https://supabase.com/docs/guides/auth/auth-web3)
+
+Existing browser watches can be imported after sign-in on the same hostname. Watch data, scoped MCP keys, plan defaults and API key hashes are stored in SQLite (`WATCH_DB_PATH`). An account holds up to five active API keys; a key is shown once, reads and plans on the REST API and `/mcp`, and cannot create keys or change settings.

@@ -1,5 +1,6 @@
 import { executionReportView, WALLET_PATTERN, walletFromSources } from './wallet-view.js';
-import { createWatchAuth } from './wallet-sign-in.js';
+import './shell.js';
+import { api, requireSession } from './session.js';
 import { count, money, node, percent, points, shortAddress, stampUtc } from './format.js';
 
 const el = id => document.getElementById(id);
@@ -174,7 +175,7 @@ async function load(address, days) {
   el('cost-hero-value').textContent = '…';
   el('cost-hero-text').textContent = `Scoring sells of ${shortAddress(address)} over the last ${days} days…`;
   try {
-    const response = await fetch(`/api/execution-report?${new URLSearchParams({ wallet: address, days })}`, { signal: controller.signal });
+    const response = await api(`/api/execution-report?${new URLSearchParams({ wallet: address, days })}`, { signal: controller.signal });
     if (controller.signal.aborted) return;
     if (response.status === 404) {
       const { executionReport } = await import('./dev-fixtures.js');
@@ -221,15 +222,7 @@ daysSelect.addEventListener('change', () => {
 async function prefill() {
   const params = new URLSearchParams(location.search);
   if (['7', '30', '90'].includes(params.get('days'))) daysSelect.value = params.get('days');
-  let session = null;
-  try {
-    const response = await fetch('/api/auth/config');
-    const config = response.ok ? await response.json() : null;
-    if (config && (!config.siteUrl || config.siteUrl === location.origin)) {
-      const auth = await createWatchAuth(config);
-      ({ data: { session } } = await auth.getSession());
-    }
-  } catch { /* sign-in unavailable: manual entry only */ }
+  const { session } = await requireSession();
   const { address, source } = walletFromSources({ search: location.search, session });
   if (source === 'session') {
     sessionAddress = address;

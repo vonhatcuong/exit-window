@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-gate="pending">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,18 +10,7 @@
   <script type="module" src="/wallet.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="/" aria-label="Exit Window home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Exit<span>Window</span></a>
-      <nav class="header-nav" aria-label="Main navigation">
-        <a href="/">Markets</a>
-        <a href="/wallet" aria-current="page">Wallet report</a>
-        <a href="/bots">For bots</a>
-        <a href="/live-proof" class="market-proof-link">Live proof</a>
-      </nav>
-      <div class="header-actions"><span class="network"><i></i> Solana mainnet</span></div>
-    </div>
-  </header>
+  <header class="topbar" data-nav="wallet"></header>
 
   <main class="page">
     <section class="wallet-hero" aria-labelledby="wallet-title">
@@ -54,7 +43,7 @@
 
     <section class="wallet-state" id="wallet-empty" aria-live="polite">
       <h2>No wallet scored yet</h2>
-      <p class="muted">Paste an address above, or sign in on a market page with your Solana wallet and come back: the address is prefilled. Only sells are scored; buys and transfers are ignored.</p>
+      <p class="muted">Paste any address above, or score the wallet you signed in with. Only sells are scored; buys and transfers are ignored.</p>
     </section>
 
     <div class="wallet-skeleton" id="wallet-skeleton" aria-hidden="true" hidden>
