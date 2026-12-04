@@ -118,7 +118,7 @@ function renderReport(report) {
 
   el('sells-window').textContent = view.window.label;
   el('sells-caption').textContent = view.trades.ok
-    ? `Newest first · reference = ${view.trades.rows[0]?.refSource === 'pool-minute-close' ? 'close of the pool’s minute candle' : 'pool minute reference'} · ${view.coverage?.text ?? ''}`
+    ? `Newest first · reference = ${view.trades.rows[0]?.refSource?.startsWith('pool-') ? 'pool price in the minute before the sell' : 'pool minute reference'} · ${view.coverage?.text ?? ''}`
     : view.trades.reason ?? 'Trades unavailable.';
   const rows = view.trades.ok ? view.trades.rows.map(row => {
     const tr = node('tr');

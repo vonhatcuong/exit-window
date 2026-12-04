@@ -22,7 +22,7 @@ const deps = (overrides = {}) => ({
   ...overrides,
 });
 
-test('sells are priced against the same-minute pool close, totalled, grouped by token and compared with a ladder', async () => {
+test('sells are priced against the pool price before them, totalled, grouped by token and compared with a ladder', async () => {
   const report = await buildExecutionReport(wallet, { days: 7, now }, deps());
   assert.equal(report.wallet, wallet);
   assert.equal(report.mint, null);
@@ -30,7 +30,8 @@ test('sells are priced against the same-minute pool close, totalled, grouped by 
   assert.equal(report.trades.length, 12);
   assert.equal(report.coverage.tradesFetched, 12);
   assert.ok(report.trades.every((trade, index) => index === 0 || trade.at <= report.trades[index - 1].at));
-  const scored = report.trades.filter(trade => trade.refSource === 'pool-minute-close');
+  const scored = report.trades.filter(trade => trade.refSource?.startsWith('pool-'));
+  assert.ok(scored.some(trade => trade.refSource === 'pool-prior-minute-close'));
   assert.equal(scored.length, report.coverage.sellsScored);
   assert.ok(scored.length >= 9, `${scored.length} scored`);
   for (const trade of scored) {
@@ -54,6 +55,25 @@ test('sells are priced against the same-minute pool close, totalled, grouped by 
   assert.ok(report.ladderComparison.every(row => row.ladderCostUsd === null && /below the \$400/.test(row.note)));
   assert.deepEqual(report.reasons, { trades: null, ladderComparison: null });
   assert.deepEqual(report.attribution.text, 'Data by GeckoTerminal');
+});
+
+test('a sell that sets its own minute close is still charged against the minute before it', async () => {
+  const at = Date.parse('2026-12-04T01:10:30Z');
+  const minute = Math.floor(at / 60_000) * 60;
+  const sell = { kind: 'sell', block_timestamp: new Date(at).toISOString(), tx_hash: 'tx', pool_address: 'pool', from_token_address: JUP, from_token_amount: '100000', volume_in_usd: '24000', price_from_in_usd: '0.24' };
+  const score = async closes => (await buildExecutionReport(wallet, { days: 1, now }, deps({ loadWalletTrades: async () => [sell], loadMinuteCloses: async () => new Map(closes) }))).trades[0];
+  // The sell printed 0.24 and closed its own minute there; the market stood at 0.25 two minutes earlier.
+  const arrival = await score([[minute, 0.24], [minute - 120, 0.25]]);
+  assert.equal(arrival.refSource, 'pool-prior-minute-close');
+  assert.equal(arrival.refPriceUsd, 0.25);
+  assert.equal(arrival.slippagePct, 4);
+  assert.equal(arrival.hiddenCostUsd, 960);
+  const fallback = await score([[minute, 0.24], [minute - 16 * 60, 0.25]]);
+  assert.equal(fallback.refSource, 'pool-minute-close');
+  assert.equal(fallback.hiddenCostUsd, 0);
+  const none = await score([[minute + 60, 0.24]]);
+  assert.equal(none.refSource, null);
+  assert.equal(none.hiddenCostUsd, null);
 });
 
 test('ladder comparison quotes four slices for tokens that sold enough, and filters, windows and empties are honest', async () => {

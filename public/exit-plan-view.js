@@ -1,4 +1,4 @@
-import { compact, count, hourUtc, money, percent, points, relativeFuture, shortAddress, signedPoints, stampUtc } from './format.js';
+import { clockUtc, compact, count, hourUtc, money, percent, points, relativeFuture, shortAddress, signedPoints, stampUtc } from './format.js';
 
 /**
  * Pure view models for the exit-plan contract (docs/api-contract-v2.md §2, §2b) and the v2 insights
@@ -90,9 +90,10 @@ export function exitScoreView(exitScore, reasons) {
 
 export function capacityView(capacity, sizeUsd) {
   if (!capacity || typeof capacity !== 'object') return { ok: false, reason: null };
+  const horizon = finite(capacity.horizonHours) ? `${capacity.horizonHours}h` : 'window';
   const bars = [
-    { key: 'now', label: 'Now', hint: 'latest hour × participation', usd: capacity.nowUsd },
-    { key: 'p10', label: 'P10', hint: `stressed, ${finite(capacity.windowDays) ? `${capacity.windowDays}d` : 'rolling'} history`, usd: capacity.p10Usd },
+    { key: 'now', label: 'Now', hint: `trailing ${horizon} × participation`, usd: capacity.nowUsd },
+    { key: 'p10', label: 'P10', hint: `worst tenth of ${horizon} windows, ${finite(capacity.windowDays) ? `${capacity.windowDays}d` : 'rolling'} history`, usd: capacity.p10Usd },
     { key: 'outage', label: 'P10 · largest pool offline', hint: 'the number the verdict uses', usd: capacity.p10OutageUsd },
   ].map(bar => ({ ...bar, usd: finite(bar.usd) ? bar.usd : null }));
   const known = bars.filter(bar => bar.usd !== null);
@@ -109,11 +110,14 @@ export function capacityView(capacity, sizeUsd) {
     participationShare: finite(capacity.participationShare) ? capacity.participationShare : null,
     lossBudgetUsd: finite(capacity.lossBudgetUsd) ? capacity.lossBudgetUsd : null,
     windowDays: finite(capacity.windowDays) ? capacity.windowDays : null,
+    horizonHours: finite(capacity.horizonHours) ? capacity.horizonHours : null,
+    hourlyText: finite(capacity.hourlyP10Usd) ? `One hour alone: ${finite(capacity.hourlyNowUsd) ? `${money(capacity.hourlyNowUsd)} in the latest hour, ` : ''}${money(capacity.hourlyP10Usd)} at P10${finite(capacity.hourlyP10OutageUsd) ? `, ${money(capacity.hourlyP10OutageUsd)} with the largest pool offline` : ''}.` : null,
     sizeVsP10: size !== null && finite(capacity.p10Usd) && capacity.p10Usd > 0 ? size / capacity.p10Usd : null,
   };
 }
 
 const CURVE = { width: 320, height: 150, left: 44, right: 10, top: 12, bottom: 26 };
+const FIT_LABELS = { strong: 'strong fit', moderate: 'moderate fit', weak: 'weak fit' };
 
 /**
  * Realized impact curve: log-scaled sell size against expected impact, with the Jupiter quoted slice
@@ -127,7 +131,8 @@ export function impactCurveView(impact, { sizeUsd = null, maxLossPct = null, quo
   const minX = Math.log10(Math.min(...sizes));
   const maxX = Math.log10(Math.max(...sizes));
   const spanX = Math.max(1e-9, maxX - minX);
-  const maxPct = Math.max(...curve.map(point => point.expectedImpactPct), quote?.impactPct ?? 0, 1e-6) * 1.15;
+  const bounded = curve.every(point => finite(point.upperImpactPct));
+  const maxPct = Math.max(...curve.map(point => bounded ? point.upperImpactPct : point.expectedImpactPct), quote?.impactPct ?? 0, 1e-6) * 1.15;
   const plotWidth = CURVE.width - CURVE.left - CURVE.right;
   const plotHeight = CURVE.height - CURVE.top - CURVE.bottom;
   const x = usd => CURVE.left + (Math.log10(usd) - minX) / spanX * plotWidth;
@@ -136,6 +141,10 @@ export function impactCurveView(impact, { sizeUsd = null, maxLossPct = null, quo
   const pointsOut = sorted.map(point => ({ sellUsd: point.sellUsd, pct: point.expectedImpactPct, x: x(point.sellUsd), y: y(point.expectedImpactPct) }));
   const path = pointsOut.map((point, index) => `${index ? 'L' : 'M'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
   const area = `${path} L${pointsOut.at(-1).x.toFixed(1)} ${(CURVE.top + plotHeight).toFixed(1)} L${pointsOut[0].x.toFixed(1)} ${(CURVE.top + plotHeight).toFixed(1)} Z`;
+  const upperPath = bounded ? sorted.map((point, index) => `${index ? 'L' : 'M'}${x(point.sellUsd).toFixed(1)} ${y(point.upperImpactPct).toFixed(1)}`).join(' ') : null;
+  const upper = finite(impact.lambdaUpperPctPerKUsd) ? impact.lambdaUpperPctPerKUsd : null;
+  const fit = FIT_LABELS[impact.fit] ? impact.fit : null;
+  const observed = finite(impact.maxObservedNetSellUsd) ? impact.maxObservedNetSellUsd : null;
   const lambda = finite(impact.lambdaPctPerKUsd) ? impact.lambdaPctPerKUsd : null;
   const expectedAt = usd => lambda === null ? null : lambda * usd / 1000;
   const sizeImpact = finite(sizeUsd) && sizeUsd > 0 ? expectedAt(sizeUsd) : null;
@@ -148,7 +157,10 @@ export function impactCurveView(impact, { sizeUsd = null, maxLossPct = null, quo
     lambda, lambdaText: lambda === null ? '—' : `${points(lambda, 3)} per $1k sold`,
     r2: finite(impact.r2) ? impact.r2 : null, sampleMinutes: finite(impact.sampleMinutes) ? impact.sampleMinutes : null,
     method: impact.method ?? null,
+    upperPath, upper, fit, fitLabel: fit ? FIT_LABELS[fit] : null,
     capacityForBudgetUsd: finite(impact.capacityForBudgetUsd) ? impact.capacityForBudgetUsd : null,
+    boundNote: upper === null ? null
+      : `Sizing uses the 95% upper bound of the coefficient (${points(upper, 3)} per $1k)${fit === 'weak' ? ', because sell flow explains little of the minute-to-minute price moves here' : ''}.${impact.extrapolated === true && observed !== null ? ` The budget capacity is beyond the largest net-selling minute observed (${money(observed)}), so read it as an extrapolation.` : ''}`,
     quoted: quote ? { sizeUsd: quote.sizeUsd, impactPct: quote.impactPct, x: x(quote.sizeUsd), y: y(quote.impactPct), label: `Jupiter quoted ${points(quote.impactPct)} for ${money(quote.sizeUsd)}` } : null,
     size: sizeImpact === null ? null : { sizeUsd, impactPct: sizeImpact, x: x(sizeUsd), y: y(sizeImpact), label: `${money(sizeUsd)} → ${points(sizeImpact)} expected` },
     budget: finite(maxLossPct) && maxLossPct > 0 && maxLossPct <= maxPct ? { pct: maxLossPct, y: y(maxLossPct), label: `${points(maxLossPct, 1)} loss budget` } : null,
@@ -211,9 +223,13 @@ export function stampedeView(stampede, reasons) {
     baselineSellShare: finite(stampede.baselineSellShare) ? stampede.baselineSellShare : null,
     zScore: finite(stampede.zScore) ? stampede.zScore : null,
     zText: finite(stampede.zScore) ? `z ${stampede.zScore > 0 ? '+' : ''}${stampede.zScore.toFixed(1)}` : null,
+    caption: finite(stampede.bucketMinutes) && stampede.bucketMinutes !== 60
+      ? `latest ${stampede.bucketMinutes} min vs ${finite(stampede.baselineBuckets) ? `${stampede.baselineBuckets} earlier buckets` : 'the covered window'}`
+      : 'this hour vs the covered window',
     cluster: cluster ? {
       count: cluster.count, windowMinutes: finite(cluster.windowMinutes) ? cluster.windowMinutes : null, threshold: finite(cluster.threshold) ? cluster.threshold : null,
       text: `${count(cluster.count)} large sell${cluster.count === 1 ? '' : 's'} in ${finite(cluster.windowMinutes) ? `${cluster.windowMinutes} min` : 'the window'}${finite(cluster.threshold) ? ` (alert at ${cluster.threshold})` : ''}`,
+      baselineMedian: finite(cluster.baselineMedian) ? cluster.baselineMedian : null,
       over: finite(cluster.threshold) ? cluster.count >= cluster.threshold : false,
     } : null,
     signals: (Array.isArray(stampede.signals) ? stampede.signals : []).filter(item => item && typeof item.code === 'string').map(item => ({
@@ -224,10 +240,29 @@ export function stampedeView(stampede, reasons) {
   };
 }
 
+/** Full-day hourly bars of trades above the market's size floor: the picture the full feed cannot give for a busy token. */
+export function largeFlowView(large) {
+  if (!large || typeof large !== 'object' || !Array.isArray(large.buckets)) return { ok: false, reason: null };
+  const buckets = flowBucketsView({ buckets: large.buckets, windowStart: large.windowStart, windowEnd: large.windowEnd, coverage: { complete: large.complete === true } });
+  const sellShare = finite(large.sellShare) ? clamp01(large.sellShare) : null;
+  return {
+    ok: true, buckets, sellShare,
+    minUsd: finite(large.minUsd) ? large.minUsd : null,
+    buyUsd: finite(large.buyUsd) ? large.buyUsd : null, sellUsd: finite(large.sellUsd) ? large.sellUsd : null,
+    trades: finite(large.trades) ? large.trades : null,
+    complete: large.complete === true,
+    title: `Large-trade flow · ${large.complete === true ? '24h' : 'partial window'}`,
+    caption: finite(large.minUsd) ? `trades of ${money(large.minUsd)} or more` : null,
+  };
+}
+
 /** Hourly buy/sell bars for the real covered window, with an honest title when coverage is partial. */
 export function flowBucketsView(flow) {
   if (!flow || typeof flow !== 'object') return { ok: false, reason: null };
-  const buckets = Array.isArray(flow.buckets) ? flow.buckets.filter(item => item && typeof item.hourStart === 'string') : [];
+  const detail = flow.detail && finite(flow.detail.bucketMinutes) && Array.isArray(flow.detail.buckets) ? flow.detail : null;
+  const bucketMinutes = detail ? detail.bucketMinutes : 60;
+  const buckets = (detail ? detail.buckets.map(item => item && { ...item, hourStart: item.start }) : Array.isArray(flow.buckets) ? flow.buckets : [])
+    .filter(item => item && typeof item.hourStart === 'string');
   const coverage = flow.coverage && typeof flow.coverage === 'object' ? flow.coverage : null;
   const complete = coverage ? coverage.complete === true : null;
   const windowLabel = flow.windowStart && flow.windowEnd ? `${stampUtc(flow.windowStart)} – ${stampUtc(flow.windowEnd)}` : null;
@@ -238,6 +273,8 @@ export function flowBucketsView(flow) {
   return {
     ok: true,
     complete,
+    bucketMinutes,
+    bucketLabel: bucketMinutes === 60 ? 'Hourly' : `${bucketMinutes}-minute`,
     title: complete === false
       ? `Sell flow · last ${coverage && finite(coverage.tradesFetched) ? count(coverage.tradesFetched) : ''} trades`.replace('  ', ' ')
       : hours !== null && Math.abs(hours - 24) > 0.51 ? `Sell flow · ${hours < 1 ? `${Math.round(hours * 60)} min` : `${Math.round(hours * 10) / 10}h`}`
@@ -249,12 +286,12 @@ export function flowBucketsView(flow) {
     bars: buckets.map(item => {
       const buy = finite(item.buyUsd) ? item.buyUsd : 0;
       const sell = finite(item.sellUsd) ? item.sellUsd : 0;
-      const hour = new Date(item.hourStart).getUTCHours();
+      const label = clockUtc(item.hourStart);
       return {
-        hourStart: item.hourStart, label: hourUtc(Number.isFinite(hour) ? hour : null), buy, sell,
+        hourStart: item.hourStart, label, buy, sell,
         buyShare: clamp01(buy / scale), sellShare: clamp01(sell / scale), empty: buy === 0 && sell === 0,
         trades: finite(item.trades) ? item.trades : null,
-        title: `${hourUtc(hour)} UTC · bought ${money(buy)} · sold ${money(sell)}${finite(item.trades) ? ` · ${count(item.trades)} trades` : ''}`,
+        title: `${label} UTC · bought ${money(buy)} · sold ${money(sell)}${finite(item.trades) ? ` · ${count(item.trades)} trades` : ''}`,
       };
     }),
   };

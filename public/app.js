@@ -9,7 +9,7 @@ import { renderProofStrip } from './live-proof-summary.js';
 import { exitPlanView } from './exit-plan-view.js';
 import { renderCapacity, renderImpactCurve, renderLadderGap, renderScore, renderTiming, renderVerdict } from './exit-plan-render.js';
 import { buildTourSkeleton, describeTourSource, renderBotsStrip, renderTour } from './home.js';
-import { percent as percentText } from './format.js';
+import { money, percent as percentText } from './format.js';
 
 const el = id => document.getElementById(id);
 const select = el('market');
@@ -27,7 +27,6 @@ const workflow = createMarketWorkflow();
 
 const formatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 0 });
-const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
 const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 5 });
 const compact = new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1,
@@ -46,7 +45,6 @@ let chartScenarios = null;
 let chartBounds = null;
 let sizingResult = null;
 
-const money = value => value === null ? '—' : usd.format(value);
 const insightTargets = {
   panel: el('insights-panel'), grid: el('insights-grid'), stamp: el('insights-stamp'),
   blockers: el('blockers-panel'), blockersList: el('blockers-list'), blockersCount: el('blockers-count'),

@@ -1,4 +1,5 @@
 const usdFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
+const wholeUsdFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const compactFormat = new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1,
 });
@@ -9,7 +10,9 @@ const utc = new Intl.DateTimeFormat('en-US', {
 });
 const clock = new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
 
-export const money = value => value == null || !Number.isFinite(value) ? '—' : usdFormat.format(value);
+/** "$31,033" from $1,000 up, "$250" for round amounts, "$106.80" below that. */
+export const money = value => value == null || !Number.isFinite(value) ? '—'
+  : Math.abs(value) >= 1000 || Number.isInteger(value) ? wholeUsdFormat.format(value) : usdFormat.format(value);
 export const compact = value => value == null || !Number.isFinite(value) ? '—' : compactFormat.format(value);
 export const percent = value => value == null || !Number.isFinite(value) ? '—' : percentFormat.format(value);
 export const count = value => value == null || !Number.isFinite(value) ? '—' : countFormat.format(value);

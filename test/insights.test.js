@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { PublicError } from '../lib/data.js';
-import { buildInsights, getInsights } from '../lib/insights.js';
+import { PublicError, uniqueTrades } from '../lib/data.js';
+import { buildInsights, getInsights, largeTradeFloor } from '../lib/insights.js';
 import { HOUR, MARKETS } from '../public/markets.js';
 
 const fixture = name => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
@@ -233,7 +233,7 @@ test('with the Analyst key, flow comes from trades/range with hourly buckets, ho
   assert.equal(insights.impact, null);
   assert.match(insights.reasons.impact, /net-selling minutes/);
   assert.equal(insights.stampede, null);
-  assert.match(insights.reasons.stampede, /hourly buckets/);
+  assert.match(insights.reasons.stampede, /flow buckets/);
   const codes = insights.warnings.map(warning => warning.code);
   assert.ok(codes.includes('FLOW_COVERAGE_PARTIAL'));
   assert.ok(!codes.includes('flow_window_short'));
@@ -251,6 +251,41 @@ test('with the Analyst key, flow comes from trades/range with hourly buckets, ho
   assert.equal(complete.impact.capacityForBudgetUsd, null);
   assert.ok(['calm', 'elevated', 'stampede'].includes(complete.stampede.level));
   assert.ok(!complete.warnings.some(warning => warning.code === 'FLOW_COVERAGE_PARTIAL'));
+});
+
+test('large trades come from a size-floored range call that reaches the full day, and repeated swap rows count once', async () => {
+  const calls = [];
+  const base = analystDeps();
+  const insights = await buildInsights(jup.mint, {
+    ...base,
+    loadTradesRange: async (address, options) => {
+      calls.push(options);
+      const feed = await base.loadTradesRange(address, options);
+      // The floored call is exhausted: few trades clear the floor, so one page covers the day.
+      return options.minUsd ? { ...feed, trades: feed.trades.filter(trade => Number(trade.volume_in_usd) >= options.minUsd), exhausted: true } : feed;
+    },
+  });
+  const floor = largeTradeFloor(marketFixture());
+  assert.ok(floor >= 250 && floor <= 5000);
+  assert.equal(Number(floor.toPrecision(2)), floor);
+  assert.deepEqual([...new Set(calls.map(call => call.minUsd))].sort(), [floor, null].sort());
+  assert.ok(calls.filter(call => call.minUsd).every(call => call.maxPages === 3));
+  const large = insights.largeFlow24h;
+  assert.equal(large.minUsd, floor);
+  assert.equal(large.complete, true);
+  assert.equal(large.buckets.length, 24);
+  assert.equal(large.buckets.reduce((sum, bucket) => sum + bucket.trades, 0), large.trades);
+  assert.ok(large.trades > 0 && large.trades < insights.flow24h.trades);
+  assert.deepEqual(insights.largeSellsWindow, { windowStart: large.windowStart, windowEnd: large.windowEnd, complete: true, minUsd: floor });
+  assert.ok(insights.largeSells.every(sell => sell.usd >= floor));
+  // The full feed is partial here, so the flow card gets buckets finer than an hour or none at all.
+  const detail = insights.flow24h.detail;
+  assert.ok(detail === null || (detail.bucketMinutes < 60 && detail.buckets.reduce((sum, bucket) => sum + bucket.trades, 0) === insights.flow24h.trades));
+
+  const row = (id, tx, usd, from = 'JUP') => ({ id, attributes: { tx_hash: tx, from_token_address: from, volume_in_usd: usd } });
+  const seen = new Set();
+  assert.equal(uniqueTrades([row('a', 'tx1', '214.28'), row('b', 'tx1', '214.28'), row('c', 'tx1', '99.1'), row('d', 'tx1', '214.28', 'USDC'), { id: 'e' }], seen).length, 3);
+  assert.equal(uniqueTrades([row('f', 'tx1', '214.28')], seen).length, 0);
 });
 
 test('dominant sellers, falling holders and failed Analyst calls produce the new warnings and reasons', async () => {

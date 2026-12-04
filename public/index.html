@@ -107,6 +107,28 @@
       </div>
     </section>
 
+    <div class="verdict-skeleton skeleton market-only" id="verdict-skeleton" aria-hidden="true" hidden><i></i></div>
+    <section class="verdict-banner market-only" id="verdict-banner" aria-labelledby="verdict-heading" aria-live="polite" data-needs="exit-plan" hidden>
+      <div class="verdict-pill"><span>Verdict</span><strong data-verdict-label>—</strong></div>
+      <div class="verdict-copy">
+        <h2 id="verdict-heading" data-verdict-text></h2>
+        <div class="verdict-meta">
+          <span class="verdict-confidence" data-verdict-confidence hidden></span>
+          <span data-verdict-asof></span>
+          <span id="verdict-sample" hidden>sample data</span>
+          <a class="attribution-inline" id="verdict-attribution" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko</a>
+        </div>
+      </div>
+      <div class="verdict-size">
+        <label for="verdict-size-input">Exit size</label>
+        <div class="dollar-input">
+          <span aria-hidden="true">$</span>
+          <input id="verdict-size-input" type="text" inputmode="decimal" autocomplete="off" value="5,000" aria-label="Exit size in USD">
+          <span aria-hidden="true">USD</span>
+        </div>
+      </div>
+    </section>
+
     <section class="panel proof-strip" id="proof-strip" aria-labelledby="proof-strip-title" hidden>
       <div class="proof-strip-head">
         <div>
@@ -141,28 +163,6 @@
         <a class="button quiet small" href="/bots">Integration guide</a>
       </div>
       <div class="bots-grid" id="bots-strip-grid"></div>
-    </section>
-
-    <div class="verdict-skeleton skeleton market-only" id="verdict-skeleton" aria-hidden="true" hidden><i></i></div>
-    <section class="verdict-banner market-only" id="verdict-banner" aria-labelledby="verdict-heading" aria-live="polite" data-needs="exit-plan" hidden>
-      <div class="verdict-pill"><span>Verdict</span><strong data-verdict-label>—</strong></div>
-      <div class="verdict-copy">
-        <h2 id="verdict-heading" data-verdict-text></h2>
-        <div class="verdict-meta">
-          <span class="verdict-confidence" data-verdict-confidence hidden></span>
-          <span data-verdict-asof></span>
-          <span id="verdict-sample" hidden>sample data</span>
-          <a class="attribution-inline" id="verdict-attribution" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko</a>
-        </div>
-      </div>
-      <div class="verdict-size">
-        <label for="verdict-size-input">Exit size</label>
-        <div class="dollar-input">
-          <span aria-hidden="true">$</span>
-          <input id="verdict-size-input" type="text" inputmode="decimal" autocomplete="off" value="5,000" aria-label="Exit size in USD">
-          <span aria-hidden="true">USD</span>
-        </div>
-      </div>
     </section>
 
     <div class="workspace-grid market-only">
@@ -264,7 +264,7 @@
         <div class="story-grid" id="story-grid" data-needs="exit-plan" hidden>
           <section class="panel story-panel" aria-labelledby="capacity-title">
             <div class="story-head">
-              <div><h2 id="capacity-title">Capacity</h2><p class="muted">Hourly sell budget now, at P10, and at P10 with the largest pool offline.</p></div>
+              <div><h2 id="capacity-title">Capacity</h2><p class="muted">What a 24-hour exit can sell: now, at P10, and at P10 with the largest pool offline.</p></div>
               <span class="data-range" id="capacity-range">—</span>
             </div>
             <div class="story-body" id="capacity-body"></div>

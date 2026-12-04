@@ -121,6 +121,7 @@ export function renderCapacity(target, view) {
   if (view.lossBudgetUsd !== null) parts.push(`Loss budget ${money(view.lossBudgetUsd)}.`);
   legend.textContent = parts.join(' ');
   target.append(legend);
+  if (view.hourlyText) target.append(node('p', 'muted capacity-note', view.hourlyText));
 }
 
 /* ---------- Realized impact curve ---------- */
@@ -139,6 +140,7 @@ export function renderImpactCurve(target, view) {
   }
   for (const tick of view.xTicks) graphic.append(svg('text', { x: tick.x, y: view.baselineY + 15, class: 'chart-axis', 'text-anchor': 'middle' }, tick.label));
   graphic.append(svg('path', { d: view.area, class: 'impact-area' }));
+  if (view.upperPath) graphic.append(svg('path', { d: view.upperPath, class: 'impact-upper' }));
   graphic.append(svg('path', { d: view.path, class: 'impact-line' }));
   if (view.budget) {
     graphic.append(svg('line', { x1: 44, x2: 310, y1: view.budget.y, y2: view.budget.y, class: 'impact-budget' }));
@@ -155,6 +157,7 @@ export function renderImpactCurve(target, view) {
   target.append(graphic);
   const legend = node('div', 'impact-legend');
   legend.append(node('span', 'impact-legend-curve', 'Realized curve'));
+  if (view.upperPath) legend.append(node('span', 'impact-legend-upper', '95% bound'));
   if (view.quoted) legend.append(node('span', 'impact-legend-quote', 'Jupiter quote'));
   if (view.size) legend.append(node('span', 'impact-legend-size', 'Your size'));
   if (view.budget) legend.append(node('span', 'impact-legend-budget', 'Loss budget'));
@@ -162,13 +165,14 @@ export function renderImpactCurve(target, view) {
   const stats = node('div', 'insight-metrics');
   stats.append(
     metric('Impact per $1k', view.lambda === null ? '—' : points(view.lambda, 3)),
-    metric('R²', view.r2 === null ? '—' : view.r2.toFixed(2), view.r2 !== null && view.r2 < 0.2 ? 'warn' : ''),
+    metric('R²', view.r2 === null ? '—' : `${view.r2.toFixed(2)}${view.fitLabel ? ` · ${view.fitLabel}` : ''}`, view.r2 !== null && view.r2 < 0.1 ? 'warn' : ''),
     metric('Sample', view.sampleMinutes === null ? '—' : `${count(view.sampleMinutes)} min`),
-    metric('Fits the budget', view.capacityForBudgetUsd === null ? '—' : money(view.capacityForBudgetUsd)),
+    metric(view.upper === null ? 'Fits the budget' : 'Budget capacity · 95% bound', view.capacityForBudgetUsd === null ? '—' : money(view.capacityForBudgetUsd)),
   );
   target.append(stats);
   const note = node('p', 'muted impact-note', view.quoteGapText ?? view.summary);
   target.append(note);
+  if (view.boundNote) target.append(node('p', 'muted impact-note', view.boundNote));
   if (view.budgetOffChart) target.append(node('p', 'muted impact-note', view.budgetOffChart));
 }
 

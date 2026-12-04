@@ -7,7 +7,7 @@ import { money, node, stampUtc } from './format.js';
 
 const TOUR = [
   { id: 'score', step: 1, span: 5, title: 'Exit Score', why: 'One number a bot can threshold, with every factor and its weight shown.' },
-  { id: 'capacity', step: 2, span: 7, title: 'Capacity now · P10 · largest pool offline', why: 'How much sells in an hour on a normal day, on a bad day, and on a bad day with the busiest pool gone.' },
+  { id: 'capacity', step: 2, span: 7, title: 'Capacity now · P10 · largest pool offline', why: 'How much sells in 24 hours right now, on a bad day, and on a bad day with the busiest pool gone.' },
   { id: 'impact', step: 3, span: 7, title: 'Realized impact curve', why: 'What selling actually did to the price in the covered minutes, next to what Jupiter quotes right now.' },
   { id: 'timing', step: 4, span: 5, title: 'Timing profile', why: 'Which UTC hours carry capacity and which to avoid, so a bot can schedule the exit.' },
   { id: 'flow', step: 5, span: 7, title: 'Sell flow', why: 'Hourly buys against sells for the real covered window, never relabelled as 24h when it is not.' },
@@ -64,8 +64,8 @@ export function renderTour(grid, plan, { origin, proofStrip = null } = {}) {
   renderImpactCurve(body('impact'), view.impact);
   renderTiming(body('timing'), view.timing);
   if (insights) {
-    const [flow, stampede, traders, holders, sells] = insightCards(insights);
-    body('flow').append(flow);
+    const [flow, largeFlow, stampede, traders, holders, sells] = insightCards(insights);
+    body('flow').append(...[flow, largeFlow].filter(Boolean));
     body('stampede').append(stampede);
     body('traders').append(traders);
     body('holders').append(holders);

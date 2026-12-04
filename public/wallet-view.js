@@ -50,7 +50,7 @@ export function executionReportView(report) {
       tone: hiddenCostPct === null ? 'idle' : hiddenCostPct >= 1 ? 'warn' : 'good',
       worst: totals?.worst && finite(totals.worst.slippagePct) ? { tx: worstTx, slippagePct: totals.worst.slippagePct, hiddenCostUsd: finite(totals.worst.hiddenCostUsd) ? totals.worst.hiddenCostUsd : null } : null,
       sentence: sells === 0 ? `No sells found for this wallet in the ${days !== null ? `last ${days} days` : 'window'}.`
-        : `Across ${count(sells)} sell${sells === 1 ? '' : 's'} worth ${money(soldUsd)} in the ${days !== null ? `last ${days} days` : 'window'}, fills landed ${money(hiddenCostUsd)} (${points(hiddenCostPct)}) below the minute reference price of the pool they filled in.`,
+        : `Across ${count(sells)} sell${sells === 1 ? '' : 's'} worth ${money(soldUsd)} in the ${days !== null ? `last ${days} days` : 'window'}, fills landed ${money(hiddenCostUsd)} (${points(hiddenCostPct)}) below the pool price in the minute before each sell.`,
     },
     trades: trades ? {
       ok: true,

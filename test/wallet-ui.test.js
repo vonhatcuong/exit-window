@@ -8,7 +8,7 @@ test('execution report view sums the fixture into the hero sentence, breakdown a
   assert.equal(view.walletShort, 'HJET…4hJ6');
   assert.equal(view.empty, false);
   assert.equal(view.totals.sells, 12);
-  assert.match(view.totals.sentence, /^Across 12 sells worth \$35,653\.40 in the last 30 days, fills landed \$1,060\.95 \(2\.98%\) below/);
+  assert.match(view.totals.sentence, /^Across 12 sells worth \$35,653 in the last 30 days, fills landed \$1,061 \(2\.98%\) below/);
   assert.equal(view.totals.tone, 'warn');
   assert.equal(view.totals.worst.slippagePct, 9.335);
   assert.equal(view.trades.rows.length, 12);

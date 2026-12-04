@@ -648,6 +648,7 @@ th .term-help { vertical-align: -2px; }
 .chart-axis { fill: var(--muted); font-size: 8.5px; font-family: Inter, system-ui, sans-serif; }
 .impact-area { fill: url(#impactFill); fill: #b6a2ff1a; }
 .impact-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.impact-upper { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: .65; }
 .impact-budget { stroke: var(--warn); stroke-width: 1; stroke-dasharray: 4 3; }
 .impact-size { stroke: var(--soft); stroke-width: 1; stroke-dasharray: 2 3; }
 .impact-size-dot { fill: var(--text); }
@@ -655,6 +656,7 @@ th .term-help { vertical-align: -2px; }
 .impact-quote-halo { fill: none; stroke: #72c7f2; stroke-width: 1; opacity: .5; }
 .impact-legend { display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 6px; color: var(--muted); font-size: .6875rem; }
 .impact-legend span::before { content: ''; display: inline-block; width: 12px; height: 2px; margin-right: 6px; vertical-align: 3px; background: var(--accent); }
+.impact-legend-upper::before { background: repeating-linear-gradient(90deg, var(--accent) 0 3px, transparent 3px 6px) !important; opacity: .8; }
 .impact-legend-quote::before { width: 8px !important; height: 8px !important; border-radius: 50%; background: #72c7f2 !important; vertical-align: 0 !important; }
 .impact-legend-size::before { background: repeating-linear-gradient(90deg, var(--soft) 0 2px, transparent 2px 4px) !important; }
 .impact-legend-budget::before { background: repeating-linear-gradient(90deg, var(--warn) 0 4px, transparent 4px 7px) !important; }
@@ -813,6 +815,8 @@ body[data-view="market"] .home-only { display: none !important; }
 .tour-card .tour-body { margin-top: 14px; }
 .tour-card .insight-card { border: 0; padding: 0; background: transparent; }
 .tour-card .insight-card .insight-head { display: none; }
+.tour-card .insight-card + .insight-card { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); border-radius: 0; }
+.tour-card .insight-card + .insight-card .insight-head { display: flex; }
 .tour-step { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #262139; color: var(--purple); font-size: .75rem; font-weight: 750; }
 .tour-card[data-skeleton="true"] .tour-body { min-height: 180px; }
 .bots-strip { margin-top: 18px; padding: 22px 22px 20px; border: 1px solid #2d2a45; border-radius: 12px; background: linear-gradient(135deg, #1c1830 0%, var(--panel) 55%); }

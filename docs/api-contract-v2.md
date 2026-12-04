@@ -184,3 +184,15 @@ Wallet address validation = Solana base58 32–44. `400` on bad address. A walle
 - `test/fixtures/exit-plan-blocked.json` – section 2, verdict `blocked`.
 - `test/fixtures/execution-report.json` – section 3 with 12 trades across 3 tokens.
 - `public/dev-fixtures.js` re-exports the same shapes for `dev-*.html` pages (UI side keeps them in sync by copying the JSON, no new tooling).
+
+## 8. Additions after live verification (04/12/2026)
+
+Found while checking the merged build against real JUP, WIF and ANT data. All fields are additive; clients that ignore them keep working.
+
+- `capacity.nowUsd` is the trailing 24 hours × share (same horizon as `p10Usd` / `p10OutageUsd`); `capacity.hourlyNowUsd` is the latest hour alone.
+- `impact.lambdaUpperPctPerKUsd` (one-sided 95% bound), `impact.fit` (`strong | moderate | weak`), `impact.maxObservedNetSellUsd`, `impact.curve[].upperImpactPct`; `impact.capacityForBudgetUsd` is sized on the bound and `impact.extrapolated` says when it exceeds the largest observed net-selling minute. The Exit Score impact factor uses the bound.
+- `insights.flow24h.detail`: `{ bucketMinutes, buckets[{ start, buyUsd, sellUsd, trades }] }` when the full feed is partial and a finer bucket qualifies, else `null`.
+- `insights.largeFlow24h`: `{ minUsd, buyUsd, sellUsd, sellShare, trades, windowStart, windowEnd, complete, buckets[24] }` from the size-floored range call, or `null`. `insights.largeSellsWindow`: `{ windowStart, windowEnd, complete, minUsd }` for `largeSells`.
+- `stampede.bucketMinutes`, `stampede.baselineBuckets`; `stampede.largeSellCluster` gains `baselineMedian` and `baselineHours`, and `threshold` is data-driven (`null` without a baseline).
+- Execution report: `trades[].refSource` is `pool-prior-minute-close` (arrival price) and falls back to `pool-minute-close`.
+- Trade rows that GeckoTerminal indexes twice (same transaction, direction and USD value) are counted once in flow, impact, large sells and wallet reports.

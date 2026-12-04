@@ -1,14 +1,13 @@
+import { money } from './format.js';
 import { marketPath } from './markets.js';
 import { createWatchAuth, signInWithSolana } from './wallet-sign-in.js';
 
 const el = id => document.getElementById(id);
-const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
 const price = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 5 });
 const usdc = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
 const utc = new Intl.DateTimeFormat('en-US', {
   month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC',
 });
-const money = value => value == null ? '—' : usd.format(value);
 const timestamp = value => value ? `${utc.format(new Date(value))} UTC` : '—';
 const gap = value => value == null ? '—' : `${(value / 100).toFixed(2)}%`;
 const quoteTime = value => value ? `${new Date(value).toISOString().slice(11, 19)} UTC` : '—';

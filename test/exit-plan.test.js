@@ -71,7 +71,8 @@ test('capacity carries the 24-hour P10 pair plus the hourly P10 that sizes one s
   assert.equal(capacity.p10OutageUsd, 8_000 * 24 * 0.05);
   assert.equal(capacity.hourlyP10Usd, 1400);
   assert.equal(capacity.hourlyP10OutageUsd, 400);
-  assert.equal(capacity.nowUsd, 1400);
+  assert.equal(capacity.nowUsd, 28_000 * 24 * 0.05);
+  assert.equal(capacity.hourlyNowUsd, 1400);
   assert.equal(capacity.windowDays, 28);
   assert.equal(recommendedSliceUsd(5000, capacity), 400);
   assert.equal(recommendedSliceUsd(250, capacity), 250);

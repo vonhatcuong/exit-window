@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { money } from '../public/format.js';
 import {
-  bandFor, blinkView, capacityView, dialToUrl, exitPlanView, exitScoreView, flowBucketsView, holdersView,
-  impactCurveView, ladderView, stampedeView, timingView, topTradersView, verdictView,
+  bandFor, blinkView, capacityView, dialToUrl, exitPlanView, exitScoreView, flowBucketsView, holdersView, impactCurveView, ladderView, largeFlowView, stampedeView, timingView, topTradersView, verdictView,
 } from '../public/exit-plan-view.js';
 import { insightsView } from '../public/insights.js';
 import { exitPlanBlocked, exitPlanJup, insightsV2Jup, insightsV2Thin } from '../public/dev-fixtures.js';
@@ -168,4 +168,55 @@ test('verdict and ladder views handle unknown verdicts and empty ladders', () =>
   const ladder = ladderView(exitPlanBlocked.ladder, exitPlanBlocked.impact);
   assert.ok(ladder.slices[0].quotedVsModelled > 3);
   assert.equal(exitPlanView(undefined), null);
+});
+
+test('money drops cents from $1,000 up and for round amounts, and capacity compares one horizon', () => {
+  assert.deepEqual([31033.48, 5000, 250, 106.8, 0.5, null].map(money), ['$31,033', '$5,000', '$250', '$106.80', '$0.50', '—']);
+  const view = capacityView({ nowUsd: 118421.84, hourlyNowUsd: 7001.83, p10Usd: 31033.48, p10OutageUsd: 7368.23, horizonHours: 24, hourlyP10Usd: 679.59, hourlyP10OutageUsd: 196.65, windowDays: 28, participationShare: 0.05 }, 5000);
+  assert.deepEqual(view.bars.map(bar => bar.text), ['$118,422', '$31,033', '$7,368']);
+  assert.equal(view.bars[0].hint, 'trailing 24h × participation');
+  assert.match(view.bars[1].hint, /worst tenth of 24h windows, 28d history/);
+  assert.equal(view.hourlyText, 'One hour alone: $7,002 in the latest hour, $679.59 at P10, $196.65 with the largest pool offline.');
+  assert.equal(capacityView({ nowUsd: 10, p10Usd: 5, p10OutageUsd: 1 }, 3).hourlyText, null);
+});
+
+test('impact view shows the 95% bound, the fit and the extrapolation, and stays quiet without them', () => {
+  const impact = {
+    lambdaPctPerKUsd: 0.0092, lambdaUpperPctPerKUsd: 0.0165, r2: 0.04, fit: 'weak', sampleMinutes: 102, maxObservedNetSellUsd: 26832,
+    capacityForBudgetUsd: 181411, extrapolated: true, quoteGapPct: null,
+    curve: [{ sellUsd: 1000, expectedImpactPct: 0.0092, upperImpactPct: 0.0165 }, { sellUsd: 5000, expectedImpactPct: 0.046, upperImpactPct: 0.0827 }, { sellUsd: 25000, expectedImpactPct: 0.23, upperImpactPct: 0.4134 }],
+  };
+  const view = impactCurveView(impact, { sizeUsd: 5000, maxLossPct: 3 }, {});
+  assert.equal(view.fitLabel, 'weak fit');
+  assert.match(view.upperPath, /^M[\d.]+ [\d.]+ L/);
+  assert.match(view.boundNote, /95% upper bound of the coefficient \(0\.017% per \$1k\), because sell flow explains little/);
+  assert.match(view.boundNote, /beyond the largest net-selling minute observed \(\$26,832\)/);
+  const plain = impactCurveView({ ...impact, lambdaUpperPctPerKUsd: undefined, fit: undefined, curve: impact.curve.map(({ upperImpactPct, ...point }) => point) }, { sizeUsd: 5000, maxLossPct: 3 }, {});
+  assert.equal(plain.upperPath, null);
+  assert.equal(plain.boundNote, null);
+  assert.equal(plain.fitLabel, null);
+});
+
+test('flow strip switches to finer buckets, the large-trade strip covers the day, and stampede names its bucket', () => {
+  const start = Date.parse('2026-12-04T00:15:00Z');
+  const detail = { bucketMinutes: 15, buckets: Array.from({ length: 8 }, (_, index) => ({ start: new Date(start + index * 900_000).toISOString(), buyUsd: 100, sellUsd: 50 * index, trades: 10 })) };
+  const hourly = Array.from({ length: 24 }, (_, index) => ({ hourStart: new Date(start - 15 * 60_000 + (index - 22) * 3600_000).toISOString(), buyUsd: 10, sellUsd: 5, trades: 3 }));
+  const fine = flowBucketsView({ buckets: hourly, detail, windowStart: detail.buckets[0].start, windowEnd: '2026-12-04T02:08:00Z', coverage: { complete: false, tradesFetched: 80, pools: 4, note: 'partial' } });
+  assert.equal(fine.bars.length, 8);
+  assert.equal(fine.bucketLabel, '15-minute');
+  assert.deepEqual([fine.bars[0].label, fine.bars.at(-1).label], ['00:15', '02:00']);
+  assert.equal(flowBucketsView({ buckets: hourly, detail: null }).bars.length, 24);
+  assert.equal(flowBucketsView({ buckets: hourly }).bucketLabel, 'Hourly');
+
+  const large = largeFlowView({ minUsd: 970, buyUsd: 367526, sellUsd: 471400, sellShare: 0.56, trades: 208, windowStart: '2026-12-03T02:08:00Z', windowEnd: '2026-12-04T02:08:00Z', complete: true, buckets: hourly });
+  assert.equal(large.title, 'Large-trade flow · 24h');
+  assert.equal(large.caption, 'trades of $970 or more');
+  assert.equal(large.buckets.bars.length, 24);
+  assert.equal(largeFlowView(null).ok, false);
+  assert.equal(largeFlowView({ ...large, complete: false, buckets: hourly }).title, 'Large-trade flow · partial window');
+
+  const stampede = stampedeView({ level: 'calm', score: 0.08, zScore: -0.76, bucketMinutes: 15, baselineBuckets: 7, largeSellCluster: { count: 5, windowMinutes: 60, threshold: 8, baselineMedian: 4 }, signals: [] }, {});
+  assert.equal(stampede.caption, 'latest 15 min vs 7 earlier buckets');
+  assert.equal(stampede.cluster.over, false);
+  assert.equal(stampedeView({ level: 'calm', score: 0, signals: [] }, {}).caption, 'this hour vs the covered window');
 });

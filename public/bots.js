@@ -29,7 +29,7 @@ el('report-code').append(
 const endpoints = [
   ['POST', '/api/exit-plan', 'The plan for a size: verdict, score, capacity, impact, timing, stampede, ladder, blockers, actions.', 'verdict · exitScore · capacity.p10OutageUsd · ladder.recommendedSliceUsd · timing.nextBestStart'],
   ['GET', '/api/exit-plan?mint=&size=&maxLossPct=', 'Same as POST, for quick checks.', ''],
-  ['GET', '/api/execution-report?wallet=&days=', 'Every sell of a wallet scored against the pool minute close, plus the ladder comparison.', 'totals.hiddenCostUsd · trades[] · byToken[] · ladderComparison[]'],
+  ['GET', '/api/execution-report?wallet=&days=', 'Every sell of a wallet scored against the pool price in the minute before it, plus the ladder comparison.', 'totals.hiddenCostUsd · trades[] · byToken[] · ladderComparison[]'],
   ['GET', '/api/insights?mint=', 'Flow with real coverage, large sells, top traders, holders trend, token controls, concentration, impact and stampede.', 'flow24h.coverage · topTraders.sellDominance · stampede.level'],
   ['GET', '/api/market?mint=', 'Hourly pool history behind the P10 model, plus insights.', 'pools · timeline · insights'],
   ['GET', '/api/ladder?mint=&size=', 'Jupiter quotes around a size.', 'samples[].quote.outputUsdc · gapBps'],

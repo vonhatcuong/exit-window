@@ -1,5 +1,5 @@
 import { compact, count, money, node, percent, shortAddress, stampUtc } from './format.js';
-import { flowBucketsView, holdersView, stampedeView, topTradersView } from './exit-plan-view.js';
+import { flowBucketsView, holdersView, largeFlowView, stampedeView, topTradersView } from './exit-plan-view.js';
 
 export const SEVERITY_ORDER = { block: 0, warn: 1, info: 2 };
 const SEVERITY_LABEL = { block: 'Blocker', warn: 'Warning', info: 'Note' };
@@ -53,6 +53,9 @@ export function insightsView(insights) {
     topTraders: topTradersView(insights.topTraders, reasons),
     holders: holdersView(insights.holdersTrend, reasons),
     stampede: stampedeView(insights.stampede, reasons),
+    largeFlow: largeFlowView(insights.largeFlow24h),
+    largeSellsTitle: insights.largeSellsWindow?.complete === true ? '24h' : null,
+    largeSellsCaption: finite(insights.largeSellsWindow?.minUsd) ? `${money(insights.largeSellsWindow.minUsd)} or more` : null,
     largeSells: sells ? {
       ok: true,
       items: sells.filter(item => item && finite(item.usd)).map(item => ({
@@ -108,7 +111,8 @@ function metric(label, value, tone) {
 function flowStrip(buckets) {
   const strip = node('div', 'flow-strip');
   strip.setAttribute('role', 'img');
-  strip.setAttribute('aria-label', `Hourly buys and sells, ${buckets.bars.length} buckets${buckets.windowLabel ? `, ${buckets.windowLabel}` : ''}.`);
+  strip.setAttribute('aria-label', `${buckets.bucketLabel} buys and sells, ${buckets.bars.length} buckets${buckets.windowLabel ? `, ${buckets.windowLabel}` : ''}.`);
+  if (buckets.bars.length !== 24) strip.style.gridTemplateColumns = `repeat(${buckets.bars.length}, minmax(0, 1fr))`;
   for (const bar of buckets.bars) {
     const column = node('div', 'flow-hour');
     if (bar.empty) column.dataset.empty = 'true';
@@ -139,7 +143,7 @@ function flowCard(flow, hint, onUseHint) {
     axis.setAttribute('aria-hidden', 'true');
     const first = flow.buckets.bars[0];
     const last = flow.buckets.bars.at(-1);
-    axis.append(node('span', '', `${first.label} UTC`), node('span', 'flow-axis-legend', 'buys · sells'), node('span', '', `${last.label} UTC`));
+    axis.append(node('span', '', `${first.label} UTC`), node('span', 'flow-axis-legend', `buys · sells · ${flow.buckets.bucketLabel.toLowerCase()} buckets`), node('span', '', `${last.label} UTC`));
     section.append(axis);
   }
   const bar = node('div', 'flow-bar');
@@ -175,10 +179,33 @@ function flowCard(flow, hint, onUseHint) {
   return section;
 }
 
-function largeSellsCard(sells, windowTitle) {
+function largeFlowCard(large) {
+  if (!large.ok) return null;
+  const section = card(large.title, large.caption);
+  section.classList.add('insight-wide');
+  if (large.buckets.ok && large.buckets.bars.length) {
+    section.append(flowStrip(large.buckets));
+    const axis = node('div', 'flow-axis');
+    axis.setAttribute('aria-hidden', 'true');
+    axis.append(node('span', '', `${large.buckets.bars[0].label} UTC`), node('span', 'flow-axis-legend', 'buys · sells · hourly buckets'), node('span', '', `${large.buckets.bars.at(-1).label} UTC`));
+    section.append(axis);
+  }
+  const metrics = node('div', 'insight-metrics');
+  metrics.append(
+    metric('Sell share', percent(large.sellShare), large.sellShare !== null && large.sellShare > 0.6 ? 'warn' : ''),
+    metric('Sold', compact(large.sellUsd)),
+    metric('Bought', compact(large.buyUsd)),
+    metric('Large trades', count(large.trades)),
+  );
+  section.append(metrics);
+  section.append(node('p', 'muted', 'Large trades are few enough to fetch for the whole day, so this strip is complete even when the full trade feed is not. The size floor is 2% of the median hourly volume.'));
+  return section;
+}
+
+function largeSellsCard(sells, windowTitle, caption) {
   const title = `Largest sells · ${windowTitle ?? 'window'}`;
   if (!sells.ok) return unavailable(title, sells.reason);
-  const section = card(title, `${sells.items.length} shown`);
+  const section = card(title, `${caption ? `${caption} · ` : ''}${sells.items.length} shown`);
   if (!sells.items.length) {
     section.append(node('p', 'muted', 'No large sells in the window.'));
     return section;
@@ -238,7 +265,7 @@ function concentrationCard(concentration) {
 
 function stampedeCard(stampede) {
   if (!stampede.ok) return unavailable('Stampede detector', stampede.reason);
-  const section = card('Stampede detector', 'this hour vs the covered window');
+  const section = card('Stampede detector', stampede.caption);
   const meter = node('div', 'stampede-meter');
   meter.setAttribute('role', 'img');
   meter.setAttribute('aria-label', `Stampede level ${stampede.label}, score ${stampede.scoreText} of 1.`);
@@ -264,6 +291,7 @@ function stampedeCard(stampede) {
     metric('Sell share now', percent(stampede.currentHourSellShare), stampede.currentHourSellShare !== null && stampede.baselineSellShare !== null && stampede.currentHourSellShare > stampede.baselineSellShare + 0.05 ? 'warn' : ''),
     metric('Baseline', percent(stampede.baselineSellShare)),
     metric('Large sells', stampede.cluster ? `${count(stampede.cluster.count)} / ${stampede.cluster.windowMinutes ?? '—'} min` : '—', stampede.cluster?.over ? 'warn' : ''),
+    metric('Alert at', stampede.cluster?.threshold === null || !stampede.cluster ? '—' : `${count(stampede.cluster.threshold)} / hour`),
   );
   section.append(metrics);
   const signals = node('ul', 'signal-list');
@@ -338,14 +366,15 @@ function holdersCard(holders) {
   return section;
 }
 
-/** The seven insight cards in story order; reused by the market page, the home tour and the dev page. */
+/** The insight cards in story order (the large-trade card is null without the Analyst feed); reused by the market page, the home tour and the dev page. */
 export function insightCards(view, { onUseHint } = {}) {
   return [
     flowCard(view.flow, view.hint, onUseHint),
+    largeFlowCard(view.largeFlow),
     stampedeCard(view.stampede),
     topTradersCard(view.topTraders),
     holdersCard(view.holders),
-    largeSellsCard(view.largeSells, view.windowTitle),
+    largeSellsCard(view.largeSells, view.largeSellsTitle ?? view.windowTitle, view.largeSellsCaption),
     tokenCard(view.token),
     concentrationCard(view.concentration),
   ];
@@ -365,7 +394,7 @@ export function renderInsights(targets, insights, { onUseHint } = {}) {
 
   stamp.textContent = view.capturedAt ? `Captured ${stampUtc(view.capturedAt)}` : 'Capture time unknown';
   if (view.provider) stamp.title = view.provider;
-  grid.replaceChildren(...insightCards(view, { onUseHint }));
+  grid.replaceChildren(...insightCards(view, { onUseHint }).filter(Boolean));
   if (targets.caption) targets.caption.textContent = `Sell-side flow, stampede signals, top traders, holders and token controls${view.windowTitle ? ` · ${view.windowTitle} window` : ''}.`;
   if (targets.attribution) {
     targets.attribution.hidden = !view.attribution;

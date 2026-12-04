@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  calibrateFromProof, exitScore, expectedImpactPct, impactLambda, minuteSeries, stampedeDetector, timingProfile,
+  calibrateFromProof, exitScore, expectedImpactPct, impactLambda, minuteSeries, stampedeDetector, timingProfile, upperImpactPct,
 } from '../lib/exit-model.js';
 import { HOUR } from '../public/markets.js';
 
@@ -30,7 +30,12 @@ test('impact lambda recovers a known coefficient, guards small samples and flat 
   assert.ok(value.r2 > 0.99);
   assert.equal(value.method, 'minute-regression-v1');
   assert.equal(value.sampleMinutes, 150);
-  assert.equal(value.capacityForBudgetUsd, Math.round(3 / value.lambdaPctPerKUsd * 1000));
+  assert.ok(value.lambdaUpperPctPerKUsd >= value.lambdaPctPerKUsd);
+  assert.equal(value.fit, 'strong');
+  assert.equal(value.maxObservedNetSellUsd, 4381);
+  assert.ok(Math.abs(value.capacityForBudgetUsd - 3 / value.lambdaUpperPctPerKUsd * 1000) < 2);
+  assert.ok(value.capacityForBudgetUsd <= Math.round(3 / value.lambdaPctPerKUsd * 1000));
+  assert.ok(value.curve.every(point => point.upperImpactPct >= point.expectedImpactPct));
   assert.deepEqual(value.curve.map(point => point.sellUsd), [1000, 5000, 25_000]);
   assert.ok(Math.abs(value.curve[1].expectedImpactPct - 0.25) < 0.01);
   assert.equal(value.quoteGapPct, null);
@@ -44,6 +49,23 @@ test('impact lambda recovers a known coefficient, guards small samples and flat 
   assert.match(flat.reason, /did not grow/);
   assert.equal(impactLambda([]).value, null);
   assert.equal(expectedImpactPct(null, 5000), null);
+});
+
+test('a noisy fit keeps the point estimate but widens the bound that sizing and the score use', () => {
+  const clean = impactLambda(syntheticMinutes({ lambda: 0.05 }), { maxLossPct: 3 }).value;
+  // Deterministic noise three times the size of the signal on every second minute.
+  let close = 1;
+  const noisy = impactLambda(syntheticMinutes({ lambda: 0.05 }).map((entry, index) => {
+    close *= Math.exp((index % 2 ? 1 : -1) * 0.004 * ((index * 31) % 7) - 0.0005 * Math.max(0, entry.sellUsd - entry.buyUsd) / 1000);
+    return { ...entry, closeUsd: close };
+  }), { maxLossPct: 3 }).value;
+  assert.equal(noisy.fit, 'weak');
+  assert.ok(noisy.r2 < 0.1);
+  assert.ok(noisy.lambdaUpperPctPerKUsd / noisy.lambdaPctPerKUsd > clean.lambdaUpperPctPerKUsd / clean.lambdaPctPerKUsd);
+  assert.ok(Math.abs(noisy.capacityForBudgetUsd - 3 / noisy.lambdaUpperPctPerKUsd * 1000) < 2);
+  assert.ok(Math.abs(upperImpactPct(noisy, 10_000) - noisy.lambdaUpperPctPerKUsd * 10) < 0.001);
+  assert.equal(upperImpactPct({ lambdaPctPerKUsd: 0.01 }, 5000), 0.05);
+  assert.equal(upperImpactPct(null, 5000), null);
 });
 
 test('minute series pools recorded trades by pool and minute and the regression runs on real JUP flow', () => {
@@ -133,8 +155,37 @@ test('stampede detector scores sell-share spikes, large-sell clusters, top-trade
   assert.equal(elevated.level, 'elevated');
   const thin = stampedeDetector({ buckets: buckets(now).map(bucket => ({ ...bucket, trades: 2 })), largeSells: [], now });
   assert.equal(thin.value, null);
-  assert.match(thin.reason, /hourly buckets/);
+  assert.match(thin.reason, /flow buckets/);
   assert.equal(stampedeDetector({ buckets: null }).value, null);
+});
+
+test('stampede detector follows the covered window with finer buckets and judges a cluster against the day', () => {
+  const now = Date.UTC(2026, 11, 4, 1, 52);
+  const quarter = 15 * MINUTE;
+  const first = Math.floor(now / quarter) * quarter - 7 * quarter;
+  const fine = Array.from({ length: 8 }, (_, index) => {
+    const share = index === 7 ? 0.85 : 0.5 + (index % 2 ? 0.02 : -0.02);
+    return { start: new Date(first + index * quarter).toISOString(), buyUsd: 4000 * (1 - share), sellUsd: 4000 * share, trades: 40 };
+  });
+  const spike = stampedeDetector({ buckets: fine, bucketMinutes: 15, largeSells: [], topTraders: null, holdersTrend: null, now }).value;
+  assert.equal(spike.bucketMinutes, 15);
+  assert.equal(spike.baselineBuckets, 7);
+  assert.equal(spike.currentHourSellShare, 0.85);
+  assert.ok(spike.zScore > 2);
+  assert.match(spike.signals[2].text, /latest 15 minutes .* over 7 buckets/);
+
+  const recent = [10, 20, 30].map(minutes => ({ usd: 3000, at: new Date(now - minutes * MINUTE).toISOString(), trader: 'a' }));
+  const quiet = stampedeDetector({ buckets: fine, bucketMinutes: 15, largeSells: recent, now }).value;
+  assert.deepEqual(quiet.largeSellCluster, { count: 3, windowMinutes: 60, threshold: 2, baselineMedian: 0, baselineHours: 23 });
+  // The same three sells in a market that prints four large sells every hour are ordinary.
+  const busyDay = Array.from({ length: 23 * 4 }, (_, index) => ({ usd: 3000, at: new Date(now - 3600_000 - (index + 0.5) * 15 * MINUTE).toISOString(), trader: 'b' }));
+  const busy = stampedeDetector({ buckets: fine, bucketMinutes: 15, largeSells: [...recent, ...busyDay], now }).value;
+  assert.deepEqual(busy.largeSellCluster, { count: 3, windowMinutes: 60, threshold: 4, baselineMedian: 4, baselineHours: 23 });
+  assert.ok(busy.score < quiet.score);
+  // A list that only reaches two hours back has no baseline: the count is reported and left out of the score.
+  const short = stampedeDetector({ buckets: fine, bucketMinutes: 15, largeSells: recent, largeSellsSince: now - 2 * 3600_000, now }).value;
+  assert.deepEqual(short.largeSellCluster, { count: 3, windowMinutes: 60, threshold: null, baselineMedian: null, baselineHours: 1 });
+  assert.equal(short.score, stampedeDetector({ buckets: fine, bucketMinutes: 15, largeSells: [], now }).value.score);
 });
 
 test('exit score uses fixed weights, zero points with reasons for missing inputs, and caps blocked markets', () => {
