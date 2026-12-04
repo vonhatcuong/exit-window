@@ -91,6 +91,48 @@ Request: `{ "mint": "JUPy…", "sizeUsd": 5000, "maxLossPct": 3 }` (`maxLossPct`
 
 Errors: `400 { "error": "…" }` for bad mint/size; `429` with `retryAfter` when upstream limited (existing behaviour).
 
+## 2b. Derived model fields (core logic; computed in `lib/exit-model.js`, never raw passthrough)
+
+Present inside `/api/exit-plan` (all four) and inside `insights` (`impact`, `stampede` only, since they need no position size).
+
+```jsonc
+"impact": {
+  "lambdaPctPerKUsd": 0.012,          // expected % price move per $1,000 net sell, from minute regression over flow24h
+  "r2": 0.31, "sampleMinutes": 1380, "method": "minute-regression-v1",
+  "capacityForBudgetUsd": 12500,      // lossBudgetUsd / lambda (null in insights when no size)
+  "curve": [ { "sellUsd": 1000, "expectedImpactPct": 0.012 }, { "sellUsd": 5000, "expectedImpactPct": 0.06 }, { "sellUsd": 25000, "expectedImpactPct": 0.3 } ],
+  "quoteGapPct": 0.07                 // Jupiter quoted impact for recommended slice minus curve estimate (exit-plan only)
+},
+"timing": {
+  "basis": "28d hourly pool history, UTC hour of day",
+  "profile": [ { "hourUtc": 0, "medianCapacityUsd": 70000, "p10CapacityUsd": 22000 } ],   // 24 entries
+  "bestWindows": [ { "startUtc": 13, "endUtc": 17, "p10CapacityUsd": 61000 } ],            // ≤ 3, contiguous hours above the daily P10 median
+  "worstHours": [ 3, 4, 5 ],
+  "nextBestStart": "2026-12-04T13:00:00.000Z"
+},
+"stampede": {
+  "level": "calm",                    // "calm" | "elevated" | "stampede"
+  "score": 0.12,                      // 0–1
+  "currentHourSellShare": 0.47, "baselineSellShare": 0.49, "zScore": -0.3,
+  "largeSellCluster": { "count": 1, "windowMinutes": 60, "threshold": 2 },
+  "signals": [ { "code": "TOP_TRADER_SELLING", "active": false, "text": "…" }, { "code": "HOLDERS_FALLING", "active": false, "text": "…" }, { "code": "SELL_SHARE_SPIKE", "active": false, "text": "…" } ]
+},
+"exitScore": {
+  "value": 78, "band": "open",        // open ≥ 70, narrow 45–69, closing 25–44, shut < 25
+  "contributions": [
+    { "factor": "size_vs_p10", "points": 30, "max": 35, "text": "$5,000 is 8% of the P10 hourly capacity." },
+    { "factor": "impact", "points": 18, "max": 20, "text": "Expected slippage 0.06% for the full size." },
+    { "factor": "dominance", "points": 8, "max": 15, "text": "One wallet made 41% of top-trader sells." },
+    { "factor": "holders", "points": 10, "max": 10, "text": "Holders flat over 7 days." },
+    { "factor": "concentration", "points": 7, "max": 10, "text": "Largest pool holds 69% of volume." },
+    { "factor": "stampede", "points": 5, "max": 10, "text": "Calm." }
+  ],
+  "calibration": { "source": "Live Proof", "samples": 212, "withinBandShare": 0.91, "note": "Share of real purchases whose observed impact fell inside the band the score predicted." }
+}
+```
+
+Rules: deterministic, fixed weights listed in `docs/methodology.md`; every factor that lacks data contributes 0 points and adds a `reasons.<factor>` entry; `exitScore.band` and `stampede.level` are what the webhook watches (see section 4: `changes[].field` ∈ `verdict | exitScore.band | stampede.level | capacity.p10Usd`).
+
 ## 3. `GET /api/execution-report?wallet=<address>&mint=<optional>&days=30`
 
 Reads the wallet's sells on Solana (Analyst `wallets/{address}/trades`, optional `token_address` filter), newest first, ≤ 200 trades within `days`. Reference price = close of the **minute candle of the pool the trade filled in** at the trade's minute (`pools/{pool}/ohlcv/minute`, cached per pool+minute). For a sell: `slippagePct = (refPrice - fillPrice) / refPrice * 100`; `hiddenCostUsd = max(0, slippagePct/100 * fillUsd)`.

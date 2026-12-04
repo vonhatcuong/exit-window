@@ -12,6 +12,17 @@ Exit Window trả lời "bán được bao nhiêu một cách đáng tin" cho to
 4. Blink `/actions/exit`: bán một lát qua Jupiter bằng ví người dùng (giao dịch do Jupiter dựng, người dùng ký).
 5. Giao diện đẹp và kể được câu chuyện: trang chủ, trang market, trang ví, trang tích hợp cho bot. Ghi nguồn CoinGecko ở mọi chỗ hiện dữ liệu.
 
+## Core logic: giá trị nằm ở mô hình, không ở việc gọi API
+
+Ai cũng gọi được CoinGecko. Thứ không ai có là cách Exit Window biến trade-level data thành quyết định. Mô hình hiện có (P10 capacity 28 ngày, kịch bản pool lớn nhất ngừng, Exit Risk Replay theo loss budget, Live Proof) giữ nguyên; đợt này thêm bốn thành phần tính toán trong `lib/exit-model.js`, mỗi cái có test trên fixture và công thức ghi trong `docs/methodology.md`:
+
+1. **Realized impact curve (lambda)**: gom trades/range 24h theo phút, ghép với nến phút của pool, hồi quy |return phút| theo net sell volume (USD) → hệ số impact `lambda` (% giá mỗi 1k$ bán ròng), kèm R² và số phút mẫu. Từ đó suy `capacityForBudgetUsd = lossBudget / lambda` và đường cong "bán X$ thì kỳ vọng trượt Y%". Đây là impact đo từ lịch sử thật, không phải báo giá tức thời của Jupiter; hai số này đặt cạnh nhau để lộ chênh lệch.
+2. **Exit timing profile**: từ 28 ngày nến giờ đã có, tính capacity theo giờ UTC (median và P10 từng giờ trong ngày) → "cửa sổ tốt nhất để thoát trong 24h tới" và "giờ cấm". Bot lên lịch bán theo đó.
+3. **Stampede detector**: so sell share và cụm lệnh bán lớn của giờ hiện tại với phân phối 24h (z-score), cộng tín hiệu top trader đang xả và holder giảm → mức `calm | elevated | stampede` với các tín hiệu giải thích.
+4. **Exit Score 0–100, giải thích được**: tổng hợp tỉ lệ size/P10, lambda, dominance, holders trend, concentration, stampede thành một điểm với bảng đóng góp từng yếu tố; dải `open | narrow | closing | shut`. Tham số cố định, deterministic; ghi chú calibration từ Live Proof (số mẫu thật rơi vào từng dải và sai số).
+
+Execution-quality report và webhook đều dựa trên các đại lượng này (chi phí ẩn thực tế so với lambda dự báo; webhook bắn khi band/stampede đổi hoặc P10 tụt > 25%), không bắn theo dữ liệu thô.
+
 ## Không làm
 
 - Không đua mảng ví (sniper, bundle, dev wallet) với DeFade/GMGN.
