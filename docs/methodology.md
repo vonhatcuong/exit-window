@@ -29,7 +29,7 @@ Input: the same 28-day hourly history the market load already carries (combined 
 
 Input: the 24 hourly flow buckets, the five largest recent sells with their trader addresses, the all-time top traders, and the 7-day holder trend.
 
-- `currentHourSellShare` = sells / (buys + sells) of the current bucket (needs ≥ 5 trades; otherwise not scored). `baselineSellShare` and its standard deviation (floored at 0.02) come from the other buckets with ≥ 5 trades; at least 6 such buckets are required, otherwise `null` with a reason. `zScore = (current − baseline) / std`.
+- `currentHourSellShare` = sells / (buys + sells) of the current bucket (needs ≥ 5 trades; otherwise not scored). `baselineSellShare` and its standard deviation (floored at 0.02) come from the other buckets with ≥ 5 trades; at least 3 such buckets are required, otherwise `null` with a reason. `zScore = (current − baseline) / std`.
 - `largeSellCluster.count` = large sells in the last 60 minutes; `threshold` 2.
 - Signals: `SELL_SHARE_SPIKE` when `zScore ≥ 2` and the current share ≥ 0.55; `TOP_TRADER_SELLING` when a large recent sell came from an address in the top-traders list; `HOLDERS_FALLING` when the 7-day holder change ≤ −5%.
 - `score = 0.4 × clamp(z / 3) + 0.25 × clamp(count / 4) + 0.2 × topTraderSelling + 0.15 × holdersFalling`, clamped to 0–1.
@@ -41,7 +41,7 @@ Fixed weights. Each factor maps an input to a 0–1 fraction, multiplied by its 
 
 | Factor | Max | Fraction |
 | --- | --- | --- |
-| `size_vs_p10` | 35 | `1 − sizeUsd / p10Usd` (1-hour baseline P10 at the chosen participation), clamped |
+| `size_vs_p10` | 35 | `1 − sizeUsd / p10Usd` (24-hour baseline P10 at the chosen participation), clamped |
 | `impact` | 20 | `1 − expectedImpactPct / maxLossPct`, where expected impact = `lambda × sizeUsd / 1000` |
 | `dominance` | 15 | 1 at `top1 ≤ 0.20`, 0 at `top1 ≥ 0.80`, linear between (top-trader sell dominance) |
 | `holders` | 10 | 1 at a 7-day change ≥ −2%, 0 at ≤ −10%, linear between |
@@ -54,7 +54,7 @@ Bands: `open` ≥ 70, `narrow` 45–69, `closing` 25–44, `shut` < 25. A `block
 
 ## Composition in `/api/exit-plan`
 
-- `capacity.nowUsd` = latest complete hour's combined volume × share; `p10Usd` and `p10OutageUsd` are the 1-hour baseline and largest-pool-outage P10 from the capacity model; `lossBudgetUsd = sizeUsd × maxLossPct / 100`.
+- `capacity.nowUsd` = latest complete hour's combined volume × share; `p10Usd` and `p10OutageUsd` are the baseline and largest-pool-outage P10 at the market page's default 24-hour horizon (`horizonHours`); `hourlyP10Usd` and `hourlyP10OutageUsd` are the same at the 1-hour horizon; `lossBudgetUsd = sizeUsd × maxLossPct / 100`.
 - `verdict`: `blocked` when insights carry a `block` warning; `fits` when `sizeUsd ≤ p10OutageUsd`; otherwise `tight` (including unknown capacity).
-- `ladder.recommendedSliceUsd` = the outage P10 (baseline P10 if the outage is unavailable; $500 when neither exists), bounded between $100 and the position, rounded to three significant figures; the position is split into equal slices of at most that size (at most 20 slices). Slices are quoted on Jupiter at that size with a smaller reference order for `gapBps`.
+- `ladder.recommendedSliceUsd` = the 1-hour outage P10 (1-hour baseline P10 if the outage is unavailable; $500 when neither exists), bounded between $100 and the position, rounded to three significant figures; the position is split into equal slices of at most that size (at most 20 slices). Slices are quoted on Jupiter at that size with a smaller reference order for `gapBps`. The Blink uses the same slice and caps one action at 4× that slice and $50,000.
 - `confidence`: `high` when history ≥ 21 days, the flow window is complete and quotes succeeded; `medium` with one missing; `low` with two or more.

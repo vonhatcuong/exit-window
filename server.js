@@ -6,9 +6,12 @@ import { getMarket, getQuote, PublicError, roundPositionUsd } from './lib/data.j
 import { handleMcp } from './lib/mcp-http.js';
 import { getQuoteLadder } from './lib/ladder.js';
 import { discoverLongTail, getInsights } from './lib/insights.js';
+import { buildExitPlan, checkMaxLoss, checkSize, publicBaseUrl } from './lib/exit-plan.js';
+import { buildExecutionReport, checkDays, checkWallet } from './lib/execution-report.js';
+import { ACTION_HEADERS, ACTIONS_RULES, actionMetadata, actionTransaction } from './lib/actions.js';
 import { clientIp, createRateLimiter } from './lib/rate-limit.js';
 import { openWatchStore } from './lib/watch-store.js';
-import { handleWatch, hasBrowserWatches, sendJson, startWatchWorker } from './lib/watch-http.js';
+import { handleWatch, hasBrowserWatches, readJsonBody, sendJson, startWatchWorker } from './lib/watch-http.js';
 import { configureWatchAuth } from './lib/watch-auth.js';
 import { startPoolProof } from './lib/pool-proof.js';
 import { marketMint } from './public/markets.js';
@@ -41,13 +44,56 @@ export function createApp({
   loadLadder = getQuoteLadder,
   loadInsights = getInsights,
   loadDiscover = discoverLongTail,
+  loadExitPlan = buildExitPlan,
+  loadExecutionReport = buildExecutionReport,
+  loadAction = actionMetadata,
+  loadActionTransaction = actionTransaction,
 } = {}) {
   const limiter = createRateLimiter(rateLimit);
+  const planDependencies = { loadMarket, loadLadder, loadInsights, loadProofRows: () => poolProof.read().rows };
+
+  async function exitPlan(request, url) {
+    const input = request.method === 'POST'
+      ? await readJsonBody(request, { invalid: 'Send { "mint", "sizeUsd", "maxLossPct" } as JSON.' })
+      : { mint: url.searchParams.get('mint'), sizeUsd: url.searchParams.get('size'), maxLossPct: url.searchParams.get('maxLossPct') ?? undefined };
+    if (typeof input !== 'object' || input === null) throw new PublicError('Send { "mint", "sizeUsd", "maxLossPct" } as JSON.', 400);
+    return loadExitPlan(input.mint, {
+      sizeUsd: roundPositionUsd(checkSize(input.sizeUsd)), maxLossPct: checkMaxLoss(input.maxLossPct), baseUrl: publicBaseUrl(request),
+    }, planDependencies);
+  }
+
+  async function actions(request, response, url) {
+    const headers = { ...ACTION_HEADERS };
+    if (request.method === 'OPTIONS') {
+      response.writeHead(204, headers).end();
+      return;
+    }
+    try {
+      if (url.pathname === '/actions.json' && request.method === 'GET') {
+        sendJson(response, 200, ACTIONS_RULES, headers);
+        return;
+      }
+      if (url.pathname !== '/actions/exit') throw new PublicError('Unknown action.', 404);
+      const mint = url.searchParams.get('mint');
+      const usd = url.searchParams.get('usd');
+      if (request.method === 'GET') {
+        sendJson(response, 200, await loadAction(mint, usd, { baseUrl: publicBaseUrl(request), loadMarket, loadInsights }), headers);
+        return;
+      }
+      if (request.method !== 'POST') throw new PublicError('Use GET or POST for this action.', 405);
+      const body = await readJsonBody(request, { invalid: 'Send { "account": "<pubkey>" } as JSON.' });
+      sendJson(response, 200, await loadActionTransaction(mint, usd, body?.account, { loadMarket, loadInsights }), headers);
+    } catch (error) {
+      if (!(error instanceof PublicError)) console.error('Action failed:', error);
+      sendJson(response, error instanceof PublicError ? error.status : 500,
+        { message: error instanceof PublicError ? error.message : 'The action could not be completed.' }, headers);
+    }
+  }
 
   async function route(request, response) {
     const url = new URL(request.url, 'http://localhost');
     const { pathname, searchParams } = url;
-    if (pathname.startsWith('/api/') || pathname.startsWith('/watch')) {
+    if (pathname.startsWith('/api/') || pathname.startsWith('/watch') || pathname.startsWith('/actions')) {
       const verdict = limiter.take(clientIp(request));
       if (!verdict.allowed) {
         sendJson(response, 429, { error: 'Too many requests from this address. Try again shortly.' },
@@ -59,19 +105,32 @@ export function createApp({
       await handleMcp(request, response, undefined, watches.lookup);
       return;
     }
+    if (pathname === '/actions.json' || pathname.startsWith('/actions/')) {
+      await actions(request, response, url);
+      return;
+    }
     if (pathname.startsWith('/api/')) {
       try {
         if (pathname === '/api/watches' || pathname.startsWith('/api/watches/')) {
           await handleWatch(request, response, url, watches, watchAuth?.verifyOwner);
           return;
         }
+        if (pathname === '/api/exit-plan' && request.method === 'POST') {
+          sendJson(response, 200, await exitPlan(request, url));
+          return;
+        }
         if (request.method !== 'GET') {
-          response.writeHead(405, { allow: 'GET' }).end();
+          response.writeHead(405, { allow: pathname === '/api/exit-plan' ? 'GET, POST' : 'GET' }).end();
           return;
         }
         const mint = searchParams.get('mint');
         let payload;
-        if (pathname === '/api/auth/config') {
+        if (pathname === '/api/exit-plan') payload = await exitPlan(request, url);
+        else if (pathname === '/api/execution-report') {
+          payload = await loadExecutionReport(checkWallet(searchParams.get('wallet')), {
+            mint: searchParams.get('mint') || null, days: checkDays(searchParams.get('days') ?? undefined),
+          });
+        } else if (pathname === '/api/auth/config') {
           payload = watchAuth ? { ...watchAuth.config, canImport: hasBrowserWatches(request, watches) } : null;
         } else if (pathname === '/api/live-proof') payload = poolProof.read();
         else if (pathname === '/api/market') {

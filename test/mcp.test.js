@@ -92,6 +92,14 @@ test('MCP exposes read-only tools with structured answers and validated argument
       calls.push(['insights', mint]);
       return { flow24h: { sellShare: 0.7 }, warnings: [{ code: 'sell_share_high', severity: 'warn', text: 'Sells dominate.' }] };
     },
+    loadExitPlan: async (mint, options) => {
+      calls.push(['plan', mint, options.sizeUsd, options.maxLossPct]);
+      return { mint, verdict: 'fits', exitScore: { value: 80, band: 'open' } };
+    },
+    loadExecutionReport: async (wallet, options) => {
+      calls.push(['report', wallet, options.mint, options.days]);
+      return { wallet, trades: [], totals: { sells: 0 } };
+    },
   });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'exit-window-test', version: '1.0.0' });
@@ -103,7 +111,7 @@ test('MCP exposes read-only tools with structured answers and validated argument
   await client.connect(clientTransport);
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(tool => tool.name).sort(), [
-    'assess_exit_position', 'list_exit_markets', 'quote_exit_ladder', 'quote_exit_route', 'size_exit_position', 'token_exit_insights',
+    'assess_exit_position', 'list_exit_markets', 'plan_exit', 'quote_exit_ladder', 'quote_exit_route', 'size_exit_position', 'token_exit_insights', 'wallet_execution_report',
   ]);
   assert.ok(tools.every(tool => tool.annotations.readOnlyHint));
 
@@ -142,7 +150,19 @@ test('MCP exposes read-only tools with structured answers and validated argument
   assert.equal(insights.structuredContent.warnings[0].code, 'sell_share_high');
   assert.equal(insights.structuredContent.network, 'solana');
   assert.match(insights.structuredContent.sources.attribution, /GeckoTerminal|CoinGecko/);
-  assert.deepEqual(calls, [['market', jup.mint], ['quote', jup.mint, 1500], ['ladder', jup.mint, 1500], ['market', jup.mint], ['insights', jup.mint]]);
+  const plan = await client.callTool({ name: 'plan_exit', arguments: { token: 'JUP', positionUsd: 5000 } });
+  assert.equal(plan.structuredContent.verdict, 'fits');
+  const custom = await client.callTool({ name: 'plan_exit', arguments: { token: jup.mint, positionUsd: 2500, maxLossPct: 1.5 } });
+  assert.equal(custom.structuredContent.exitScore.band, 'open');
+  assert.equal((await client.callTool({ name: 'plan_exit', arguments: { token: 'JUP', positionUsd: 5000, maxLossPct: 90 } })).isError, true);
+  const wallet = 'HJET2UTj71Maj2vW2hPr5DSD3hXLeEFXrHUTJ92Ukrv5';
+  const report = await client.callTool({ name: 'wallet_execution_report', arguments: { wallet, token: 'JUP', days: 7 } });
+  assert.equal(report.structuredContent.wallet, wallet);
+  assert.equal((await client.callTool({ name: 'wallet_execution_report', arguments: { wallet: 'bad wallet' } })).isError, true);
+  assert.deepEqual(calls, [
+    ['market', jup.mint], ['quote', jup.mint, 1500], ['ladder', jup.mint, 1500], ['market', jup.mint], ['insights', jup.mint],
+    ['plan', jup.mint, 5000, 3], ['plan', jup.mint, 2500, 1.5], ['report', wallet, jup.mint, 7],
+  ]);
 });
 
 test('Streamable HTTP requires the configured bearer and rejects browser origins', async t => {
