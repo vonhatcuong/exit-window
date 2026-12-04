@@ -79,7 +79,14 @@ test('flow uses only the window every tracked feed covers, drops anomalous trade
   assert.ok(codes.includes('flow_window_short'));
   assert.ok(!codes.includes('mint_authority_active'));
   assert.ok(insights.warnings.every(warning => ['info', 'warn', 'block'].includes(warning.severity) && warning.text.endsWith('.')));
-  assert.deepEqual(insights.reasons, {});
+  assert.deepEqual(Object.keys(insights.reasons).sort(), ['holdersTrend', 'impact', 'stampede', 'topTraders']);
+  assert.match(insights.reasons.topTraders, /Analyst key/);
+  assert.equal(insights.topTraders, null);
+  assert.equal(insights.impact, null);
+  assert.equal(insights.flow24h.coverage.complete, false);
+  assert.equal(insights.flow24h.buckets.length, 24);
+  assert.equal(insights.largeSells[0].trader.length > 30, true);
+  assert.deepEqual(insights.attribution, { text: 'Data by GeckoTerminal', url: 'https://www.geckoterminal.com/' });
 });
 
 test('authorities and honeypot flags block, and top holders fall back to the Analyst endpoint', async () => {
@@ -182,4 +189,97 @@ test('a rate-limited feed stops further feed requests and such insights are only
     loadTrades: async address => { if (address === zerofi) throw new PublicError('down', 502); return feeds[address]; },
   });
   assert.equal(other.flow24h.windowStart, '2026-12-03T13:52:54.000Z');
+});
+
+const range = fixture('jup-trades-range');
+const rangeNow = Date.parse(range.meta.to);
+const analystDeps = () => ({
+  ...deps(),
+  now: rangeNow,
+  analyst: true,
+  loadMarket: async () => ({ ...marketFixture(), provider: 'CoinGecko API · Pro' }),
+  loadTradesRange: async (address, { maxPages }) => {
+    const pages = range.pools[address].slice(0, maxPages);
+    return { trades: pages.flatMap(page => page.data.map(row => ({ ...row.attributes, pool_address: address }))), pages: pages.length, exhausted: !pages.at(-1).meta.next_cursor };
+  },
+  loadTopTraders: async () => fixture('jup-top-traders').data.attributes.traders,
+  loadHoldersChart: async () => fixture('jup-holders-chart').data.attributes.token_holders_list,
+});
+
+test('with the Analyst key, flow comes from trades/range with hourly buckets, honest coverage, top traders, holders and impact', async () => {
+  const insights = await buildInsights(jup.mint, analystDeps());
+  assert.equal(insights.provider, 'CoinGecko API · Pro');
+  assert.deepEqual(insights.attribution, { text: 'Data by CoinGecko', url: 'https://www.coingecko.com/en/api' });
+  const flow = insights.flow24h;
+  // ZeroFi only has one of eight pages in the fixture, so the window is pinned to its oldest trade.
+  assert.equal(flow.coverage.complete, false);
+  assert.equal(flow.coverage.pools, 2);
+  assert.match(flow.coverage.note, /^Fetched the last [\d,]+ trades, covering \d\d:\d\d–\d\d:\d\d UTC\.$/);
+  assert.equal(flow.windowStart, '2026-12-04T01:00:04.000Z');
+  assert.equal(flow.buckets.length, 24);
+  assert.ok(flow.buckets.every((bucket, index) => index === 0 || Date.parse(bucket.hourStart) - Date.parse(flow.buckets[index - 1].hourStart) === 3600_000));
+  assert.equal(flow.buckets.reduce((sum, bucket) => sum + bucket.trades, 0), flow.trades);
+  assert.equal(flow.coverage.tradesFetched, flow.trades);
+  assert.ok(insights.largeSells.every(sell => sell.trader && sell.tx && sell.pool));
+  assert.equal(insights.topTraders.scope, 'all-time');
+  assert.equal(insights.topTraders.items.length, 10);
+  assert.equal(insights.topTraders.items[0].address, 'BTRmtKFCu7QSVNHQJiHbn5xVurtPJv6zuDZZmQAYCivf');
+  assert.equal(insights.topTraders.items[0].botLike, true);
+  assert.ok(insights.topTraders.sellDominance.top1 > 0 && insights.topTraders.sellDominance.top1 <= insights.topTraders.sellDominance.top3);
+  assert.equal(insights.holdersTrend.days, 7);
+  assert.ok(insights.holdersTrend.points.length <= 50);
+  assert.equal(insights.holdersTrend.current, 825259);
+  assert.equal(insights.holdersTrend.direction, 'flat');
+  assert.equal(insights.impact, null);
+  assert.match(insights.reasons.impact, /net-selling minutes/);
+  assert.equal(insights.stampede, null);
+  assert.match(insights.reasons.stampede, /hourly buckets/);
+  const codes = insights.warnings.map(warning => warning.code);
+  assert.ok(codes.includes('FLOW_COVERAGE_PARTIAL'));
+  assert.ok(!codes.includes('flow_window_short'));
+  assert.ok(!codes.includes('SELL_DOMINANCE_HIGH') && !codes.includes('HOLDERS_FALLING'));
+
+  const meteora = 'HfgjZDmexhFVD28Vkb1NbQwWeXP3uDcVTLPjSGHmRHhL';
+  const complete = await buildInsights(jup.mint, {
+    ...analystDeps(),
+    loadMarket: async () => ({ ...marketFixture(), provider: 'CoinGecko API · Pro', pools: marketFixture().pools.filter(pool => pool.address === meteora) }),
+  });
+  assert.equal(complete.flow24h.coverage.complete, true);
+  assert.equal(complete.flow24h.coverage.note, null);
+  assert.equal(complete.flow24h.windowStart, new Date(rangeNow - 24 * 3600_000).toISOString());
+  assert.ok(complete.impact.lambdaPctPerKUsd > 0);
+  assert.equal(complete.impact.capacityForBudgetUsd, null);
+  assert.ok(['calm', 'elevated', 'stampede'].includes(complete.stampede.level));
+  assert.ok(!complete.warnings.some(warning => warning.code === 'FLOW_COVERAGE_PARTIAL'));
+});
+
+test('dominant sellers, falling holders and failed Analyst calls produce the new warnings and reasons', async () => {
+  const traders = fixture('jup-top-traders').data.attributes.traders;
+  const falling = fixture('jup-holders-chart').data.attributes.token_holders_list.map(([at, count], index, all) => [at, index === all.length - 1 ? Math.round(count * 0.9) : count]);
+  const insights = await buildInsights(jup.mint, {
+    ...analystDeps(),
+    loadTopTraders: async () => traders.map((trader, index) => ({ ...trader, total_sell_usd: index === 0 ? '9000000' : '100000' })),
+    loadHoldersChart: async () => falling,
+  });
+  const codes = insights.warnings.map(warning => warning.code);
+  assert.ok(codes.includes('SELL_DOMINANCE_HIGH'));
+  assert.ok(codes.includes('HOLDERS_FALLING'));
+  assert.ok(insights.topTraders.sellDominance.top1 > 0.9);
+  assert.equal(insights.holdersTrend.direction, 'down');
+  assert.ok(insights.holdersTrend.changePct <= -5);
+  assert.equal(insights.stampede, null);
+
+  const failed = await buildInsights(jup.mint, {
+    ...analystDeps(),
+    loadTopTraders: async () => { throw new PublicError('Top traders are rate limited.', 429); },
+    loadHoldersChart: async () => { throw new PublicError('Holder chart unavailable.', 502); },
+    loadTradesRange: async () => { throw new PublicError('Range feed down.', 502); },
+  });
+  assert.equal(failed.topTraders, null);
+  assert.equal(failed.holdersTrend, null);
+  assert.equal(failed.flow24h, null);
+  assert.match(failed.reasons.topTraders, /rate limited/);
+  assert.match(failed.reasons.holdersTrend, /unavailable/);
+  assert.match(failed.reasons.flow24h, /Range feed down/);
+  assert.match(failed.reasons.impact, /unavailable/);
 });
