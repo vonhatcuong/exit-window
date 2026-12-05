@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Activity,
@@ -10,6 +10,7 @@ import {
   Copy,
   Check,
   ExternalLink,
+  Flame,
   RefreshCw,
   Radar,
   Search,
@@ -24,6 +25,13 @@ import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { ShareCardDialog } from '@/components/ShareCardDialog';
 import { TokenAvatar } from '@/components/TokenAvatar';
+import {
+  FlowPressureVisual,
+  HoldersTrendChart,
+  PoolShareBar,
+  PriceAreaChart,
+  TopTradersChart,
+} from '@/components/CoinVisuals';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -41,6 +49,8 @@ import {
 import { apiFetch, useSession, walletOf } from '@/lib/auth';
 import {
   bestHoursFromProfile,
+  formatCompactUsd,
+  formatPrice,
   formatUsd,
   SAMPLE_MARKETS,
   shortAddr,
@@ -68,9 +78,21 @@ interface DiscoveredToken {
   image?: string | null;
   tvlUsd: number;
   volume24hUsd: number;
-  poolCount: number;
-  largestPoolShare: number;
+  poolCount?: number;
+  largestPoolShare?: number;
   largestPool?: { address?: string; dex?: string };
+}
+
+interface DiscoveryPoolToken {
+  mint: string;
+  symbol: string;
+  name: string;
+  image?: string | null;
+  priceUsd?: number | null;
+  priceChange24hPct?: number | null;
+  tvlUsd: number;
+  volume24hUsd: number;
+  dex?: string;
 }
 
 interface WatchItem {
@@ -157,6 +179,12 @@ export default function AppPage() {
   const [plan, setPlan] = useState<any | null>(null);
   const [pools, setPools] = useState<PoolEntry[]>([]);
   const [discoveredTokens, setDiscoveredTokens] = useState<DiscoveredToken[]>([]);
+  const [trendingTokens, setTrendingTokens] = useState<DiscoveryPoolToken[]>([]);
+  const [discoveryTab, setDiscoveryTab] = useState<'trending' | 'traps'>('trending');
+  const [searchResults, setSearchResults] = useState<DiscoveryPoolToken[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [needsSignInForCustom, setNeedsSignInForCustom] = useState(false);
@@ -188,6 +216,54 @@ export default function AppPage() {
         }
       })
       .catch(() => {});
+
+    fetch('/api/trending')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.tokens)) {
+          setTrendingTokens((data.tokens as DiscoveryPoolToken[]).slice(0, 8));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const q = mintInput.trim();
+    if (SOLANA_MINT_RE.test(q) || q.length < 2) {
+      setSearchResults([]);
+      setSearching(false);
+      return;
+    }
+    let active = true;
+    setSearching(true);
+    const timer = setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(q)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!active) return;
+          setSearchResults(Array.isArray(data?.tokens) ? data.tokens : []);
+        })
+        .catch(() => {
+          if (active) setSearchResults([]);
+        })
+        .finally(() => {
+          if (active) setSearching(false);
+        });
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [mintInput]);
+
+  useEffect(() => {
+    const handleDocClick = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleDocClick);
+    return () => document.removeEventListener('mousedown', handleDocClick);
   }, []);
 
   const fetchPlan = useCallback(
@@ -199,7 +275,10 @@ export default function AppPage() {
 
       const isAnonymous = sessionState.mode === 'accounts' && !signedWallet;
       const isPublicAllowed =
-        SAMPLE_MARKETS.some((m) => m.mint === mint) || discoveredTokens.some((t) => t.mint === mint);
+        SAMPLE_MARKETS.some((m) => m.mint === mint) ||
+        discoveredTokens.some((t) => t.mint === mint) ||
+        trendingTokens.some((t) => t.mint === mint) ||
+        searchResults.some((t) => t.mint === mint);
 
       if (isAnonymous && !isPublicAllowed) {
         setPlan(null);
@@ -272,7 +351,7 @@ export default function AppPage() {
         setLoading(false);
       }
     },
-    [sessionState.mode, signedWallet, discoveredTokens],
+    [sessionState.mode, signedWallet, discoveredTokens, trendingTokens, searchResults],
   );
 
   const fetchWatches = useCallback(
@@ -290,7 +369,7 @@ export default function AppPage() {
         // Silent fallback if watches are unavailable
       }
     },
-    [sessionState.mode, signedWallet, discoveredTokens],
+    [sessionState.mode, signedWallet, discoveredTokens, trendingTokens, searchResults],
   );
 
   useEffect(() => {
@@ -306,11 +385,22 @@ export default function AppPage() {
     fetchWatches(activeMint);
   }, [activeMint, activeSize, maxLossInput, sessionState.mode, sessionState.session, fetchPlan, fetchWatches]);
 
+  const selectMint = (mint: string) => {
+    setMintInput(mint);
+    setActiveMint(mint);
+    setSearchOpen(false);
+    navigate(`/app/markets/${mint}?size=${activeSize}`, { replace: true });
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = mintInput.trim();
     if (!SOLANA_MINT_RE.test(cleaned)) {
-      setError('Paste a valid Solana token mint address (32–44 characters).');
+      if (searchResults.length > 0) {
+        selectMint(searchResults[0].mint);
+        return;
+      }
+      setError('Search a coin name (e.g. BONK, RAY) or paste a valid Solana token mint.');
       return;
     }
     const parsedSize = Number(sizeInput.replace(/[^0-9.]/g, ''));
@@ -513,18 +603,72 @@ export default function AppPage() {
         <Card className="mt-6">
           <CardContent className="p-4 sm:p-6">
             <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
-              <div className="md:col-span-5">
+              <div className="md:col-span-5" ref={searchBoxRef}>
                 <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
-                  Solana token mint
+                  Search Solana coin or paste mint
                 </label>
                 <div className="relative">
                   <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#737373]" />
                   <Input
                     value={mintInput}
-                    onChange={(e) => setMintInput(e.target.value)}
-                    placeholder="Paste Solana mint address..."
+                    onFocus={() => setSearchOpen(true)}
+                    onChange={(e) => {
+                      setMintInput(e.target.value);
+                      setSearchOpen(true);
+                    }}
+                    placeholder="Search symbol (e.g. BONK, POPCAT) or paste mint..."
                     className="pl-9 font-mono text-xs sm:text-sm"
                   />
+
+                  {searchOpen && !SOLANA_MINT_RE.test(mintInput.trim()) && mintInput.trim().length >= 2 && (
+                    <div className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-[#e6e6e1] bg-white p-1.5 shadow-lg">
+                      {searching ? (
+                        <div className="px-3 py-2.5 text-xs text-[#737373]">Searching Solana pools…</div>
+                      ) : searchResults.length === 0 ? (
+                        <div className="px-3 py-2.5 text-xs text-[#737373]">
+                          No Solana coins matched “{mintInput.trim()}”.
+                        </div>
+                      ) : (
+                        searchResults.map((item) => (
+                          <button
+                            key={item.mint}
+                            type="button"
+                            onClick={() => selectMint(item.mint)}
+                            className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-[#f7f7f4]"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <TokenAvatar symbol={item.symbol} mint={item.mint} image={item.image} size="sm" />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-semibold text-[#171717]">{item.symbol}</span>
+                                  <span className="truncate text-[#737373]">{item.name}</span>
+                                </div>
+                                <div className="font-mono text-[10px] text-[#737373]">
+                                  {item.dex ?? 'DEX'} · TVL {formatCompactUsd(item.tvlUsd)}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="shrink-0 text-right font-mono">
+                              <div className="font-medium text-[#171717]">
+                                {formatPrice(item.priceUsd)}
+                              </div>
+                              {typeof item.priceChange24hPct === 'number' && (
+                                <div
+                                  className={cn(
+                                    'text-[10px]',
+                                    item.priceChange24hPct >= 0 ? 'text-[#0a7f56]' : 'text-[#b42318]',
+                                  )}
+                                >
+                                  {item.priceChange24hPct > 0 ? '+' : ''}
+                                  {item.priceChange24hPct.toFixed(1)}%
+                                </div>
+                              )}
+                            </div>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -595,46 +739,110 @@ export default function AppPage() {
           </CardContent>
         </Card>
 
-        {/* Live Long-Tail Scanner (CoinGecko Megafilter) */}
-        {discoveredTokens.length > 0 && (
+        {/* Discovery Bar: Trending Solana & Thin-Liquidity Watch */}
+        {(trendingTokens.length > 0 || discoveredTokens.length > 0) && (
           <div className="mt-4 rounded-xl border border-[#e6e6e1] bg-white px-4 py-3.5 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#171717]">
-                <Radar className="h-3.5 w-3.5 text-[#5b45b8]" />
-                <span>Thin-Liquidity Watch</span>
-                <span className="text-[#737373]">· Tokens where one pool holds 70%+ of volume</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {trendingTokens.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setDiscoveryTab('trending')}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
+                      discoveryTab === 'trending' || !discoveredTokens.length
+                        ? 'border-[#171717] bg-[#171717] text-white'
+                        : 'border-[#e6e6e1] bg-[#f7f7f4] text-[#5c5c5c] hover:text-[#171717]',
+                    )}
+                  >
+                    <Flame className="h-3.5 w-3.5" />
+                    Trending Solana
+                  </button>
+                )}
+                {discoveredTokens.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setDiscoveryTab('traps')}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
+                      discoveryTab === 'traps' || !trendingTokens.length
+                        ? 'border-[#171717] bg-[#171717] text-white'
+                        : 'border-[#e6e6e1] bg-[#f7f7f4] text-[#5c5c5c] hover:text-[#171717]',
+                    )}
+                  >
+                    <Radar className="h-3.5 w-3.5" />
+                    Thin-Liquidity Watch
+                  </button>
+                )}
+                <span className="ml-1 text-xs text-[#737373]">
+                  {discoveryTab === 'trending' && trendingTokens.length
+                    ? '· Most active Solana pairs right now'
+                    : '· Tokens where one pool holds 70%+ of volume'}
+                </span>
               </div>
               <span className="font-mono text-[11px] text-[#737373]">
-                {discoveredTokens.length} live traps found
+                {discoveryTab === 'trending' && trendingTokens.length
+                  ? `${trendingTokens.length} live coins`
+                  : `${discoveredTokens.length} live traps found`}
               </span>
             </div>
+
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {discoveredTokens.slice(0, 6).map((t) => (
-                <button
-                  key={t.mint}
-                  type="button"
-                  onClick={() => {
-                    setMintInput(t.mint);
-                    setActiveMint(t.mint);
-                    navigate(`/app/markets/${t.mint}?size=${activeSize}`, { replace: true });
-                  }}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors',
-                    activeMint === t.mint
-                      ? 'border-[#5b45b8] bg-[#f3f0fc] text-[#5b45b8] font-semibold'
-                      : 'border-[#e6e6e1] bg-[#f7f7f4] text-[#171717] hover:border-[#c8c8c0]',
-                  )}
-                >
-                  <TokenAvatar symbol={t.symbol} mint={t.mint} image={t.image} size="xs" />
-                  <span>{t.symbol ?? shortAddr(t.mint, 4, 4)}</span>
-                  <span className="font-mono text-[11px] text-[#b45309]">
-                    {Math.round(t.largestPoolShare * 100)}% 1-pool
-                  </span>
-                  <span className="font-mono text-[11px] text-[#737373]">
-                    {formatUsd(t.tvlUsd)}
-                  </span>
-                </button>
-              ))}
+              {discoveryTab === 'trending' && trendingTokens.length
+                ? trendingTokens.slice(0, 8).map((t) => (
+                    <button
+                      key={t.mint}
+                      type="button"
+                      onClick={() => selectMint(t.mint)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors',
+                        activeMint === t.mint
+                          ? 'border-[#5b45b8] bg-[#f3f0fc] text-[#5b45b8] font-semibold'
+                          : 'border-[#e6e6e1] bg-[#f7f7f4] text-[#171717] hover:border-[#c8c8c0]',
+                      )}
+                    >
+                      <TokenAvatar symbol={t.symbol} mint={t.mint} image={t.image} size="xs" />
+                      <span>{t.symbol}</span>
+                      {typeof t.priceChange24hPct === 'number' && (
+                        <span
+                          className={cn(
+                            'font-mono text-[11px]',
+                            t.priceChange24hPct >= 0 ? 'text-[#0a7f56]' : 'text-[#b42318]',
+                          )}
+                        >
+                          {t.priceChange24hPct > 0 ? '+' : ''}
+                          {t.priceChange24hPct.toFixed(1)}%
+                        </span>
+                      )}
+                      <span className="font-mono text-[11px] text-[#737373]">
+                        {formatCompactUsd(t.tvlUsd)}
+                      </span>
+                    </button>
+                  ))
+                : discoveredTokens.slice(0, 6).map((t) => (
+                    <button
+                      key={t.mint}
+                      type="button"
+                      onClick={() => selectMint(t.mint)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors',
+                        activeMint === t.mint
+                          ? 'border-[#5b45b8] bg-[#f3f0fc] text-[#5b45b8] font-semibold'
+                          : 'border-[#e6e6e1] bg-[#f7f7f4] text-[#171717] hover:border-[#c8c8c0]',
+                      )}
+                    >
+                      <TokenAvatar symbol={t.symbol} mint={t.mint} image={t.image} size="xs" />
+                      <span>{t.symbol ?? shortAddr(t.mint, 4, 4)}</span>
+                      {typeof t.largestPoolShare === 'number' && (
+                        <span className="font-mono text-[11px] text-[#b45309]">
+                          {Math.round(t.largestPoolShare * 100)}% 1-pool
+                        </span>
+                      )}
+                      <span className="font-mono text-[11px] text-[#737373]">
+                        {formatUsd(t.tvlUsd)}
+                      </span>
+                    </button>
+                  ))}
             </div>
           </div>
         )}
@@ -695,67 +903,127 @@ export default function AppPage() {
           </div>
         ) : plan ? (
           <>
-            {/* Summary Strip */}
-            <div className="mt-6 flex flex-col gap-4 rounded-xl border border-[#e6e6e1] bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <TokenAvatar symbol={symbol} mint={activeMint} image={plan.token?.image} size="lg" />
-                  <h2 className="text-2xl font-semibold tracking-tight">{symbol}</h2>
-                  {tokenName && <span className="text-sm text-[#737373]">{tokenName}</span>}
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium',
-                      verdict.tone,
-                    )}
-                  >
-                    <VerdictIcon className="h-3.5 w-3.5" />
-                    {verdict.label}
-                  </span>
+            {/* Summary Strip + Token Market Stats & 7d Price Chart */}
+            <div className="mt-6 rounded-xl border border-[#e6e6e1] bg-white p-5 sm:p-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <TokenAvatar symbol={symbol} mint={activeMint} image={plan.token?.image} size="lg" />
+                    <h2 className="text-2xl font-semibold tracking-tight">{symbol}</h2>
+                    {tokenName && <span className="text-sm text-[#737373]">{tokenName}</span>}
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium',
+                        verdict.tone,
+                      )}
+                    >
+                      <VerdictIcon className="h-3.5 w-3.5" />
+                      {verdict.label}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#737373]">
+                    <button
+                      type="button"
+                      onClick={() => handleCopy('mint', activeMint)}
+                      className="inline-flex items-center gap-1 font-mono text-[#5c5c5c] hover:text-[#171717]"
+                    >
+                      <span>Mint: {shortAddr(activeMint, 6, 4)}</span>
+                      {copiedId === 'mint' ? (
+                        <Check className="h-3 w-3 text-[#0a7f56]" />
+                      ) : (
+                        <Copy className="h-3 w-3" />
+                      )}
+                    </button>
+                    <a
+                      href={`https://solscan.io/token/${activeMint}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 hover:text-[#171717]"
+                    >
+                      Solscan <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <span>Updated {timeAgo(plan.asOf)}</span>
+                  </div>
+                  {plan.verdictText && (
+                    <p className="mt-2.5 text-sm text-[#5c5c5c]">{plan.verdictText}</p>
+                  )}
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#737373]">
-                  <button
-                    type="button"
-                    onClick={() => handleCopy('mint', activeMint)}
-                    className="inline-flex items-center gap-1 font-mono text-[#5c5c5c] hover:text-[#171717]"
-                  >
-                    <span>Mint: {shortAddr(activeMint, 6, 4)}</span>
-                    {copiedId === 'mint' ? (
-                      <Check className="h-3 w-3 text-[#0a7f56]" />
-                    ) : (
-                      <Copy className="h-3 w-3" />
-                    )}
-                  </button>
-                  <a
-                    href={`https://solscan.io/token/${activeMint}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 hover:text-[#171717]"
-                  >
-                    Solscan <ExternalLink className="h-3 w-3" />
-                  </a>
-                  <span>Updated {timeAgo(plan.asOf)}</span>
-                </div>
-                {plan.verdictText && (
-                  <p className="mt-2.5 text-sm text-[#5c5c5c]">{plan.verdictText}</p>
-                )}
-              </div>
 
-              <div className="flex shrink-0 items-center gap-3">
-                {scoreValue !== null && (
-                  <div className="flex items-center gap-4 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3">
-                    <div>
-                      <div className="text-xs text-[#737373]">Exit safety score</div>
-                      <div className="font-mono text-2xl font-semibold text-[#171717]">
-                        {Math.round(scoreValue)}
-                        <span className="text-sm font-normal text-[#737373]">/100</span>
+                <div className="flex shrink-0 items-center gap-3">
+                  {scoreValue !== null && (
+                    <div className="flex items-center gap-4 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3">
+                      <div>
+                        <div className="text-xs text-[#737373]">Exit safety score</div>
+                        <div className="font-mono text-2xl font-semibold text-[#171717]">
+                          {Math.round(scoreValue)}
+                          <span className="text-sm font-normal text-[#737373]">/100</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
-                <Button type="button" variant="outline" size="sm" onClick={() => setShareOpen(true)}>
-                  <Share2 className="mr-1.5 h-3.5 w-3.5" /> Share
-                </Button>
+                  )}
+                  <Button type="button" variant="outline" size="sm" onClick={() => setShareOpen(true)}>
+                    <Share2 className="mr-1.5 h-3.5 w-3.5" /> Share
+                  </Button>
+                </div>
               </div>
+
+              {plan.marketStats && (
+                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#f0f0eb] pt-4 sm:grid-cols-5">
+                  <div>
+                    <div className="text-[11px] text-[#737373]">Live price</div>
+                    <div className="mt-0.5 flex items-baseline gap-1.5 font-mono text-sm font-semibold text-[#171717]">
+                      <span>{formatPrice(plan.marketStats.priceUsd)}</span>
+                      {typeof plan.marketStats.priceChange24hPct === 'number' && (
+                        <span
+                          className={cn(
+                            'text-[11px]',
+                            plan.marketStats.priceChange24hPct >= 0 ? 'text-[#0a7f56]' : 'text-[#b42318]',
+                          )}
+                        >
+                          {plan.marketStats.priceChange24hPct > 0 ? '+' : ''}
+                          {plan.marketStats.priceChange24hPct.toFixed(1)}% 24h
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-[#737373]">
+                      {plan.marketStats.marketCapUsd ? 'Market cap' : 'FDV'}
+                    </div>
+                    <div className="mt-0.5 font-mono text-sm font-semibold text-[#171717]">
+                      {formatCompactUsd(plan.marketStats.marketCapUsd ?? plan.marketStats.fdvUsd)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-[#737373]">24h volume</div>
+                    <div className="mt-0.5 font-mono text-sm font-semibold text-[#171717]">
+                      {formatCompactUsd(plan.marketStats.volume24hUsd)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-[#737373]">Pool liquidity</div>
+                    <div className="mt-0.5 font-mono text-sm font-semibold text-[#171717]">
+                      {formatCompactUsd(plan.marketStats.tvlUsd)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-[#737373]">Holders</div>
+                    <div className="mt-0.5 font-mono text-sm font-semibold text-[#171717]">
+                      {typeof plan.insights?.token?.holders === 'number'
+                        ? plan.insights.token.holders.toLocaleString()
+                        : '—'}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {Array.isArray(plan.priceHistory) && plan.priceHistory.length >= 2 && (
+                <PriceAreaChart
+                  points={plan.priceHistory}
+                  changePct={plan.marketStats?.priceChange7dPct}
+                  symbol={symbol}
+                />
+              )}
             </div>
 
             {/* Key Metrics */}
@@ -1028,40 +1296,16 @@ export default function AppPage() {
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <Card>
                       <CardHeader className="pb-2">
-                        <CardDescription>24h Buy vs Sell Flow</CardDescription>
+                        <CardDescription>24h Buy vs. Sell Flow</CardDescription>
                         <CardTitle className="font-mono text-xl">
                           {plan.insights.flow24h
                             ? `${Math.round((plan.insights.flow24h.sellShare ?? 0) * 100)}% sells`
                             : 'Unavailable'}
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="space-y-2 text-xs text-[#5c5c5c]">
+                      <CardContent className="text-xs text-[#5c5c5c]">
                         {plan.insights.flow24h ? (
-                          <>
-                            <div className="flex justify-between font-mono">
-                              <span className="text-[#0a7f56]">
-                                Buys {formatUsd(plan.insights.flow24h.buyUsd)}
-                              </span>
-                              <span className="text-[#b42318]">
-                                Sells {formatUsd(plan.insights.flow24h.sellUsd)}
-                              </span>
-                            </div>
-                            <div className="flex h-2 overflow-hidden rounded-full bg-[#e6e6e1]">
-                              <div
-                                style={{
-                                  width: `${Math.round((1 - (plan.insights.flow24h.sellShare ?? 0.5)) * 100)}%`,
-                                }}
-                                className="bg-[#0a7f56]"
-                              />
-                              <div
-                                style={{
-                                  width: `${Math.round((plan.insights.flow24h.sellShare ?? 0.5) * 100)}%`,
-                                }}
-                                className="bg-[#b42318]"
-                              />
-                            </div>
-                            <p>{plan.insights.flow24h.trades ?? 0} on-chain trades analyzed.</p>
-                          </>
+                          <FlowPressureVisual flow24h={plan.insights.flow24h} />
                         ) : (
                           <p>Recent trade flow unavailable.</p>
                         )}
@@ -1077,7 +1321,7 @@ export default function AppPage() {
                             : 'Solana SPL'}
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="space-y-1 text-xs text-[#5c5c5c]">
+                      <CardContent className="space-y-1.5 text-xs text-[#5c5c5c]">
                         <div>
                           Mint authority:{' '}
                           <b className="text-[#171717]">
@@ -1104,21 +1348,10 @@ export default function AppPage() {
                             </b>
                           </div>
                         )}
-                        {plan.insights.holdersTrend && (
-                          <div>
-                            7-day holder trend:{' '}
-                            <b
-                              className={
-                                (plan.insights.holdersTrend.changePct ?? 0) >= 0
-                                  ? 'text-[#0a7f56]'
-                                  : 'text-[#b42318]'
-                              }
-                            >
-                              {plan.insights.holdersTrend.changePct > 0 ? '+' : ''}
-                              {plan.insights.holdersTrend.changePct ?? 0}%
-                            </b>
-                          </div>
-                        )}
+                        <HoldersTrendChart
+                          trend={plan.insights.holdersTrend}
+                          totalHolders={plan.insights.token?.holders}
+                        />
                       </CardContent>
                     </Card>
 
@@ -1129,7 +1362,7 @@ export default function AppPage() {
                           {plan.stampede?.level ?? 'Monitored'}
                         </CardTitle>
                       </CardHeader>
-                      <CardContent className="space-y-1 text-xs text-[#5c5c5c]">
+                      <CardContent className="space-y-1.5 text-xs text-[#5c5c5c]">
                         {plan.insights.concentration && (
                           <div>
                             Top pool holds{' '}
@@ -1154,6 +1387,20 @@ export default function AppPage() {
                       </CardContent>
                     </Card>
                   </div>
+                )}
+
+                {plan.insights?.topTraders?.items?.length > 0 && (
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-lg">Top traders &amp; whale flow</CardTitle>
+                      <CardDescription>
+                        Largest wallets trading {symbol} and their buy vs. sell ratio.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <TopTradersChart topTraders={plan.insights.topTraders} />
+                    </CardContent>
+                  </Card>
                 )}
 
                 <Card>
@@ -1211,7 +1458,9 @@ export default function AppPage() {
                   </CardHeader>
                   <CardContent>
                     {pools.length ? (
-                      <div className="overflow-x-auto">
+                      <>
+                        <PoolShareBar pools={pools} />
+                        <div className="overflow-x-auto">
                         <Table>
                           <TableHeader>
                             <TableRow>
@@ -1252,7 +1501,8 @@ export default function AppPage() {
                             ))}
                           </TableBody>
                         </Table>
-                      </div>
+                        </div>
+                      </>
                     ) : (
                       <p className="text-sm text-[#5c5c5c]">
                         No individual pool breakdown was returned for this check.

@@ -108,6 +108,16 @@ export interface ExitPlanResponse {
   verdict?: string;
   verdictText?: string;
   token?: { symbol?: string; name?: string; image?: string; priceUsd?: number };
+  marketStats?: {
+    priceUsd?: number | null;
+    fdvUsd?: number | null;
+    marketCapUsd?: number | null;
+    tvlUsd?: number | null;
+    volume24hUsd?: number | null;
+    priceChange24hPct?: number | null;
+    priceChange7dPct?: number | null;
+  };
+  priceHistory?: Array<{ at: string; priceUsd: number }>;
   capacity?: {
     nowUsd?: number | null;
     p10Usd?: number | null;
@@ -194,6 +204,24 @@ export function formatUsd(n: number | null | undefined, digits?: number): string
     maximumFractionDigits: resolved,
     minimumFractionDigits: resolved,
   }).format(n);
+}
+
+export function formatCompactUsd(n: number | null | undefined): string {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return '—';
+  const abs = Math.abs(n);
+  if (abs >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(2)}B`;
+  if (abs >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
+  if (abs >= 10_000) return `$${(n / 1_000).toFixed(1)}K`;
+  return formatUsd(n);
+}
+
+export function formatPrice(n: number | null | undefined): string {
+  if (typeof n !== 'number' || !Number.isFinite(n) || n <= 0) return '—';
+  if (n >= 100) return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (n >= 1) return `$${n.toFixed(3)}`;
+  if (n >= 0.01) return `$${n.toFixed(4)}`;
+  if (n >= 0.0001) return `$${n.toFixed(6)}`;
+  return `$${n.toPrecision(3)}`;
 }
 
 export function bestHoursFromProfile(

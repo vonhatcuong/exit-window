@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkMint, getMarket, getQuote, PublicError, roundPositionUsd, setQuoteRecorder } from './lib/data.js';
+import { checkMint, getMarket, getQuote, getTrendingSolanaTokens, PublicError, roundPositionUsd, searchSolanaTokens, setQuoteRecorder } from './lib/data.js';
 import { createExitMcp } from './lib/mcp.js';
 import { handleMcp } from './lib/mcp-http.js';
 import { getQuoteLadder } from './lib/ladder.js';
@@ -31,6 +31,7 @@ const browserSdk = new URL('./node_modules/@supabase/supabase-js/dist/umd/supaba
 // Reachable without an account: sign-in config, evidence board, KOL leaderboard, wallet check, discover & landing sample.
 const PUBLIC_API = new Set([
   '/api/auth/config', '/api/live-proof', '/api/sample', '/api/discover',
+  '/api/trending', '/api/search',
   '/api/kol-tracker', '/api/kol-tracker/history', '/api/execution-report',
 ]);
 const PAGES = {
@@ -121,6 +122,8 @@ export function createApp({
   loadLadder = getQuoteLadder,
   loadInsights = getInsights,
   loadDiscover = discoverLongTail,
+  loadSearch = searchSolanaTokens,
+  loadTrending = getTrendingSolanaTokens,
   loadExitPlan = buildExitPlan,
   loadExecutionReport = buildExecutionReport,
   loadAction = actionMetadata,
@@ -295,6 +298,21 @@ export function createApp({
           for (const token of payload?.tokens ?? []) {
             if (token?.mint) discoveredMints.add(token.mint);
           }
+        }
+        else if (pathname === '/api/trending') {
+          const tokens = await loadTrending();
+          for (const token of tokens ?? []) {
+            if (token?.mint) discoveredMints.add(token.mint);
+          }
+          payload = { capturedAt: new Date().toISOString(), tokens: tokens ?? [] };
+        }
+        else if (pathname === '/api/search') {
+          const query = searchParams.get('q') ?? '';
+          const tokens = await loadSearch(query);
+          for (const token of tokens ?? []) {
+            if (token?.mint) discoveredMints.add(token.mint);
+          }
+          payload = { query: query.trim(), tokens: tokens ?? [] };
         }
         else if (pathname === '/api/quote') payload = await loadQuote(mint, roundPositionUsd(searchParams.get('size')));
         else if (pathname === '/api/ladder') payload = await loadLadder(mint, roundPositionUsd(searchParams.get('size')));
