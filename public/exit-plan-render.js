@@ -3,6 +3,7 @@ import { compact, count, money, node, percent, points, stampUtc } from './format
 /** DOM renderers for the exit-plan view models. Charts are inline SVG with `role="img"` and a label. */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+let impactGradientId = 0;
 export function svg(tag, attrs = {}, text) {
   const element = document.createElementNS(SVG_NS, tag);
   for (const [key, value] of Object.entries(attrs)) if (value !== null && value !== undefined) element.setAttribute(key, String(value));
@@ -133,13 +134,22 @@ export function renderImpactCurve(target, view) {
     return;
   }
   const label = `Expected price impact by sell size. ${view.summary}${view.quoted ? ` ${view.quoted.label}.` : ''}${view.size ? ` ${view.size.label}.` : ''}`;
-  const graphic = svg('svg', { viewBox: view.viewBox, class: 'impact-svg', role: 'img', 'aria-label': label, preserveAspectRatio: 'none' });
+  const graphic = svg('svg', { viewBox: view.viewBox, class: 'impact-svg', role: 'img', 'aria-label': label });
+  const gradientId = `impact-fill-${++impactGradientId}`;
+  const defs = svg('defs');
+  const gradient = svg('linearGradient', { id: gradientId, x1: 0, y1: 0, x2: 0, y2: 1 });
+  gradient.append(
+    svg('stop', { offset: '0%', 'stop-color': '#b6a2ff', 'stop-opacity': '0.26' }),
+    svg('stop', { offset: '100%', 'stop-color': '#b6a2ff', 'stop-opacity': '0.01' }),
+  );
+  defs.append(gradient);
+  graphic.append(defs);
   for (const tick of view.ticks) {
     graphic.append(svg('line', { x1: 44, x2: 310, y1: tick.y, y2: tick.y, class: 'chart-grid' }));
     graphic.append(svg('text', { x: 40, y: tick.y + 3.5, class: 'chart-axis', 'text-anchor': 'end' }, tick.label));
   }
   for (const tick of view.xTicks) graphic.append(svg('text', { x: tick.x, y: view.baselineY + 15, class: 'chart-axis', 'text-anchor': 'middle' }, tick.label));
-  graphic.append(svg('path', { d: view.area, class: 'impact-area' }));
+  graphic.append(svg('path', { d: view.area, class: 'impact-area', fill: `url(#${gradientId})` }));
   if (view.upperPath) graphic.append(svg('path', { d: view.upperPath, class: 'impact-upper' }));
   graphic.append(svg('path', { d: view.path, class: 'impact-line' }));
   if (view.budget) {
@@ -194,12 +204,27 @@ export function renderTiming(target, view) {
   const strip = node('div', 'timing-strip');
   strip.setAttribute('role', 'img');
   strip.setAttribute('aria-label', `P10 capacity by UTC hour. Best windows: ${view.bestWindows.map(item => item.label).join(', ') || 'none'}. Worst hours: ${view.worstLabel ?? 'none'}.`);
+  const defaultReadout = 'Hover or focus an hour bar to inspect UTC capacity.';
+  const readout = node('p', 'muted timing-hover', defaultReadout);
+  readout.setAttribute('aria-live', 'polite');
+  const showHour = title => {
+    readout.textContent = title;
+    readout.dataset.active = 'true';
+  };
+  const clearHour = () => {
+    readout.textContent = defaultReadout;
+    delete readout.dataset.active;
+  };
   for (const bar of view.bars) {
     const column = node('div', 'timing-hour');
     if (bar.best) column.dataset.best = 'true';
     if (bar.worst) column.dataset.worst = 'true';
     if (bar.current) column.dataset.current = 'true';
+    column.tabIndex = 0;
+    column.setAttribute('aria-label', bar.title);
     column.title = bar.title;
+    column.addEventListener('pointerenter', () => showHour(bar.title));
+    column.addEventListener('focus', () => showHour(bar.title));
     const median = node('i', 'timing-median');
     median.style.height = `${bar.medianShare * 100}%`;
     const p10 = node('i', 'timing-p10');
@@ -207,11 +232,15 @@ export function renderTiming(target, view) {
     column.append(median, p10);
     strip.append(column);
   }
+  strip.addEventListener('pointerleave', clearHour);
+  strip.addEventListener('focusout', event => {
+    if (!strip.contains(event.relatedTarget)) clearHour();
+  });
   const axis = node('div', 'timing-axis');
   axis.setAttribute('aria-hidden', 'true');
   for (const hour of [0, 6, 12, 18]) axis.append(node('span', '', `${String(hour).padStart(2, '0')}:00`));
   axis.append(node('span', '', '23:00'));
-  target.append(strip, axis);
+  target.append(strip, axis, readout);
   const windows = node('div', 'timing-windows');
   for (const [index, item] of view.bestWindows.entries()) {
     const chip = node('span', 'timing-window');

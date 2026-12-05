@@ -105,7 +105,7 @@ function renderPlan(plan, { sample = false } = {}) {
   el('verdict-sample').hidden = !sample;
   el('verdict-attribution').href = view.attribution.url;
   el('verdict-attribution').textContent = view.attribution.text;
-  renderScore(el('score-body'), view.score, { compactMode: true });
+  renderScore(el('score-body'), view.score);
   renderCapacity(el('capacity-body'), view.capacity);
   el('capacity-range').textContent = view.capacity.ok
     ? `${view.capacity.windowDays ?? '—'}d · ${percentText(view.capacity.participationShare)} participation` : '—';
@@ -210,12 +210,23 @@ const cards = new Map(HORIZONS.map(hours => {
   return [hours, button];
 }));
 
+function parseUsd(raw) {
+  const trimmed = String(raw ?? '').trim();
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(trimmed)) return null;
+  const amount = Number(trimmed.replaceAll(',', ''));
+  return amount >= 100 && amount <= 10_000_000 ? amount : null;
+}
+
+function syncSizePresets(container, amount) {
+  if (!container) return;
+  for (const button of container.querySelectorAll('[data-size-preset]')) {
+    button.setAttribute('aria-pressed', String(amount !== null && Number(button.dataset.sizePreset) === amount));
+  }
+}
+
 function settings() {
-  const raw = sizeInput.value.trim();
-  const valid = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(raw);
-  const amount = valid ? Number(raw.replaceAll(',', '')) : 0;
   return {
-    size: amount >= 100 && amount <= 10_000_000 ? amount : null,
+    size: parseUsd(sizeInput.value),
     share: Number(shareInput.value) / 100,
     removeTop: outageInput.checked,
   };
@@ -461,6 +472,7 @@ function render() {
   el('share-value').textContent = percent.format(config.share);
   sizeInput.setAttribute('aria-invalid', String(config.size === null));
   el('size-error').hidden = config.size !== null;
+  syncSizePresets(el('plan-size-presets'), config.size);
   el('export').disabled = !data || config.size === null;
   el('check-exit').disabled = !data;
   el('quote-button').disabled = !data || config.size === null || Boolean(quoteRequest);
@@ -622,6 +634,30 @@ setInterval(() => {
 }, 60_000);
 el('close-method').addEventListener('click', () => dialog.close());
 el('method-footer').addEventListener('click', () => dialog.showModal());
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    const isDialogContent = (
+      rect.top <= event.clientY &&
+      event.clientY <= rect.top + rect.height &&
+      rect.left <= event.clientX &&
+      event.clientX <= rect.left + rect.width
+    );
+    if (!isDialogContent) dialog.close();
+  });
+}
+
+el('plan-size-presets').addEventListener('click', event => {
+  const button = event.target.closest('[data-size-preset]');
+  if (!button) return;
+  const amount = Number(button.dataset.sizePreset);
+  const formatted = formatter.format(amount);
+  sizeInput.value = formatted;
+  verdictSize.value = formatted;
+  resetQuote();
+  render();
+});
 
 verdictSize.addEventListener('input', () => {
   sizeInput.value = verdictSize.value;
@@ -643,6 +679,18 @@ heroMarket.add(new Option('Custom token mint', 'custom'));
 heroMarket.addEventListener('change', () => {
   el('hero-custom').hidden = heroMarket.value !== 'custom';
   if (heroMarket.value === 'custom') el('hero-mint').focus();
+});
+el('hero-size').addEventListener('input', () => {
+  syncSizePresets(el('hero-size-presets'), parseUsd(el('hero-size').value));
+});
+el('hero-size-presets').addEventListener('click', event => {
+  const button = event.target.closest('[data-size-preset]');
+  if (!button) return;
+  const amount = Number(button.dataset.sizePreset);
+  el('hero-size').value = formatter.format(amount);
+  el('hero-size-error').hidden = true;
+  el('hero-size').setAttribute('aria-invalid', 'false');
+  syncSizePresets(el('hero-size-presets'), amount);
 });
 el('hero-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -831,6 +879,8 @@ function applySettings(saved) {
   sizeInput.value = size;
   verdictSize.value = size;
   el('hero-size').value = size;
+  syncSizePresets(el('plan-size-presets'), userSettings.defaultSizeUsd);
+  syncSizePresets(el('hero-size-presets'), userSettings.defaultSizeUsd);
   shareInput.value = String(userSettings.participationPct);
   selectedHours = userSettings.horizonHours;
   planHorizon.value = String(selectedHours);

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Plan your exit before you enter a Solana token: how much you can sell, what it will cost and when to sell. Built for trading bots, on CoinGecko data.">
   <meta name="theme-color" content="#101119">
+  <link rel="icon" type="image/svg+xml" href="/exit-window-icon.svg">
   <title>Markets · Exit Window</title>
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
@@ -28,6 +29,12 @@
             <span aria-hidden="true">$</span>
             <input id="hero-size" type="text" inputmode="decimal" autocomplete="off" value="5,000" aria-describedby="hero-size-error">
             <span aria-hidden="true">USD</span>
+          </div>
+          <div class="size-presets" id="hero-size-presets" role="group" aria-label="Quick position sizes">
+            <button type="button" data-size-preset="1000" aria-pressed="false">$1k</button>
+            <button type="button" data-size-preset="5000" aria-pressed="true">$5k</button>
+            <button type="button" data-size-preset="25000" aria-pressed="false">$25k</button>
+            <button type="button" data-size-preset="100000" aria-pressed="false">$100k</button>
           </div>
           <p class="message error" id="hero-size-error" hidden>Enter an amount from $100 to $10,000,000.</p>
         </div>
@@ -119,6 +126,12 @@
                 <span aria-hidden="true">$</span>
                 <input id="size" type="text" inputmode="decimal" autocomplete="off" value="5,000" aria-describedby="size-error">
                 <span aria-hidden="true">USD</span>
+              </div>
+              <div class="size-presets" id="plan-size-presets" role="group" aria-label="Quick position sizes">
+                <button type="button" data-size-preset="1000" aria-pressed="false">$1k</button>
+                <button type="button" data-size-preset="5000" aria-pressed="true">$5k</button>
+                <button type="button" data-size-preset="25000" aria-pressed="false">$25k</button>
+                <button type="button" data-size-preset="100000" aria-pressed="false">$100k</button>
               </div>
               <p class="message error" id="size-error" hidden>Enter an amount from $100 to $10,000,000.</p>
             </div>
@@ -364,12 +377,12 @@
                 <input id="sizing-budget" type="number" min="0" max="10000000" step="any" inputmode="decimal" value="100">
               </label>
               <label for="sizing-hours">Exit deadline
-                <select id="sizing-hours">
+                <div class="select-wrap"><select id="sizing-hours">
                   <option value="1">1 hour</option>
                   <option value="6">6 hours</option>
                   <option value="24" selected>24 hours</option>
                   <option value="72">72 hours</option>
-                </select>
+                </select></div>
               </label>
               <label for="sizing-cost">Estimated costs <span class="sizing-unit">bps</span>
                 <input id="sizing-cost" type="number" min="0" max="500" step="any" inputmode="decimal" value="30">
@@ -418,10 +431,10 @@
             </header>
             <form id="watch-form" class="watch-form">
               <label for="watch-horizon">Exit deadline
-                <select id="watch-horizon">
+                <div class="select-wrap"><select id="watch-horizon">
                   <option value="1">1 hour</option><option value="6">6 hours</option>
                   <option value="24" selected>24 hours</option><option value="72">72 hours</option>
-                </select>
+                </select></div>
               </label>
               <label for="watch-tolerance"><span>Max quote gap (%) <span data-term="quote-gap"></span></span>
                 <input id="watch-tolerance" type="number" min="0" max="50" step=".01" inputmode="decimal" value="1">
@@ -473,7 +486,7 @@
     </footer>
   </main>
 
-  <dialog id="method-dialog" aria-labelledby="method-title">
+  <dialog id="method-dialog" closedby="any" aria-labelledby="method-title">
     <div class="dialog-head"><h2 id="method-title">How the model works</h2><button id="close-method" class="button quiet small" type="button">Close</button></div>
     <dl>
       <dt>What counts as volume?</dt>
