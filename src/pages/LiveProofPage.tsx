@@ -222,13 +222,12 @@ export function LiveProofPage() {
               Real purchases, re-checked live
             </h1>
             <p className="mt-1.5 max-w-[60ch] text-sm text-[#5c5c5c] sm:text-base">
-              Every 5 minutes our server picks real Solana USDC buys and verifies whether a live
-              Jupiter sell-back stays inside our exit forecast—zero synthetic backfills.
+              Every 5 minutes we check real Solana trades against live Jupiter sell quotes to verify our exit forecasts.
             </p>
           </div>
           {metrics.latestAt && (
             <div className="font-mono text-xs text-[#737373]">
-              Latest heartbeat: {timeAgo(metrics.latestAt)}
+              Updated {timeAgo(metrics.latestAt)}
             </div>
           )}
         </div>
@@ -263,7 +262,7 @@ export function LiveProofPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-[#5c5c5c]">
-              Stored in SQLite across {marketSymbols.length} Solana tokens (core + CoinGecko long-tail) every {everyMin} minutes.
+              Verified across {marketSymbols.length} Solana tokens every {everyMin} minutes.
             </CardContent>
           </Card>
 
@@ -512,7 +511,7 @@ export function LiveProofPage() {
                 Live verification log
               </h2>
               <p className="text-xs text-[#737373]">
-                Showing latest {Math.min(filtered.length, 30)} recorded checks from SQLite.
+                Latest {Math.min(filtered.length, 30)} verified checks.
               </p>
             </div>
             <div className="flex flex-wrap self-start gap-1 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] p-1">

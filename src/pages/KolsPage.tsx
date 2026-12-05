@@ -107,7 +107,7 @@ export default function KolsPage() {
       setData(json);
       setError(null);
     } catch {
-      setError('Unable to reach the KOL tracker API.');
+      setError('Could not load the KOL leaderboard right now. Please refresh.');
     } finally {
       setLoading(false);
     }
@@ -166,14 +166,14 @@ export default function KolsPage() {
               How cleanly do top KOLs exit?
             </h1>
             <p className="mt-1.5 max-w-2xl text-sm text-[#5c5c5c] sm:text-base">
-              We audit publicly attributed Solana KOL wallets against pre-trade pool prices and save
-              every sell to build an ongoing slippage dataset.
+              We audit public Solana KOL wallets against pre-trade pool prices to track the real
+              slippage paid on every exit.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#737373]">
             <Badge variant="outline" className="bg-white font-mono">
               <Database className="mr-1.5 h-3 w-3 text-[#0a7f56]" />
-              {totals ? `${totals.accumulatedTrades.toLocaleString()} sells saved` : 'Loading DB'}
+              {totals ? `${totals.accumulatedTrades.toLocaleString()} verified sells` : 'Loading…'}
             </Badge>
             {data?.updatedAt && <span>Updated {timeAgo(data.updatedAt)}</span>}
           </div>
@@ -190,7 +190,7 @@ export default function KolsPage() {
             </CardHeader>
             <CardContent className="text-xs text-[#5c5c5c]">
               {totals
-                ? `${totals.kolsScanned} of ${totals.kolsTracked} KOL wallets scanned into SQLite history.`
+                ? `${totals.kolsScanned} of ${totals.kolsTracked} public KOL wallets audited.`
                 : 'Loading tracker totals…'}
             </CardContent>
           </Card>
@@ -450,10 +450,10 @@ export default function KolsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <TrendingDown className="h-4 w-4 text-[#b42318]" />
-                Biggest single-sell slippages (accumulated database)
+                Largest single-sell slippages
               </CardTitle>
               <CardDescription>
-                Individual KOL sells stored permanently over time for ongoing liquidity research.
+                Largest individual slippage events across tracked KOL wallets.
               </CardDescription>
             </CardHeader>
             <CardContent>

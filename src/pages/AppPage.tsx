@@ -598,8 +598,8 @@ export default function AppPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-medium text-[#171717]">
                 <Radar className="h-3.5 w-3.5 text-[#5b45b8]" />
-                <span>Long-Tail Scanner</span>
-                <span className="text-[#737373]">· CoinGecko Megafilter (single pool ≥ 70% volume)</span>
+                <span>Thin-Liquidity Watch</span>
+                <span className="text-[#737373]">· Tokens where one pool holds 70%+ of volume</span>
               </div>
               <span className="font-mono text-[11px] text-[#737373]">
                 {discoveredTokens.length} live traps found
@@ -1115,7 +1115,7 @@ export default function AppPage() {
                           </div>
                         )}
                         <p className="text-[11px] text-[#737373]">
-                          Source: {plan.attribution?.text ?? 'CoinGecko Onchain Pro API'}
+                          Source: {plan.attribution?.text ?? 'Data by CoinGecko'}
                         </p>
                       </CardContent>
                     </Card>

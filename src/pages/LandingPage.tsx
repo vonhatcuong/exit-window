@@ -543,7 +543,7 @@ export function LandingPage() {
                   </TableBody>
                 </Table>
                 <div className="rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3 text-sm text-[#5c5c5c]">
-                  <strong className="text-[#171717]">How we check:</strong> Our server automatically picks real USDC buys and re-checks live Jupiter quotes every 5 minutes—zero fake numbers.
+                  <strong className="text-[#171717]">How we check:</strong> We automatically track real Solana buys and re-check live Jupiter quotes every 5 minutes.
                 </div>
               </TabsContent>
 
