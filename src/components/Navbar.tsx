@@ -8,12 +8,15 @@ import { useSession, walletOf } from '@/lib/auth';
 import { shortAddr } from '@/lib/markets';
 
 const NAV_LINKS = [
-  { to: '/#tax', label: 'How it works' },
-  { to: '/kols', label: 'KOLs' },
-  { to: '/live-proof', label: 'Live proof' },
-  { to: '/bots', label: 'For bots' },
   { to: '/app', label: 'Markets' },
-  { to: '/app/wallet', label: 'Wallet check' },
+  { to: '/app/wallet', label: 'Wallet' },
+  { to: '/kols', label: 'KOLs' },
+  { to: '/live-proof', label: 'Live Proof' },
+];
+
+const EXTRA_MOBILE_LINKS = [
+  { to: '/bots', label: 'For bots & MCP' },
+  { to: '/app/settings', label: 'Settings & API keys' },
 ];
 
 export function PixelBrand() {
@@ -42,16 +45,8 @@ export function Navbar() {
           <PixelBrand />
           <nav className="hidden md:flex items-center gap-6" aria-label="Primary">
             {NAV_LINKS.map((item) => {
-              const active = item.to !== '/#tax' && pathname.startsWith(item.to);
-              return item.to.startsWith('/#') ? (
-                <a
-                  key={item.to}
-                  href={item.to}
-                  className="whitespace-nowrap text-sm font-medium text-[#5c5c5c] transition-colors hover:text-[#171717]"
-                >
-                  {item.label}
-                </a>
-              ) : (
+              const active = pathname === item.to || (item.to === '/app' && pathname.startsWith('/app/markets'));
+              return (
                 <Link
                   key={item.to}
                   to={item.to}
@@ -78,9 +73,9 @@ export function Navbar() {
           ) : sessionState.mode === 'accounts' && pathname !== '/login' ? (
             <Link
               to="/login"
-              className="hidden sm:inline-flex text-sm font-medium text-[#5c5c5c] hover:text-[#171717] px-2"
+              className="hidden sm:inline-flex whitespace-nowrap text-sm font-medium text-[#5b45b8] hover:text-[#171717] px-2"
             >
-              Sign in
+              Connect Solana
             </Link>
           ) : null}
 
@@ -99,34 +94,26 @@ export function Navbar() {
               <div className="mt-2 flex flex-col gap-5">
                 <PixelBrand />
                 <div className="flex flex-col gap-2 border-t border-[#e6e6e1] pt-4">
-                  {NAV_LINKS.map((item) =>
-                    item.to.startsWith('/#') ? (
-                      <a
-                        key={item.to}
-                        href={item.to}
-                        onClick={() => setOpen(false)}
-                        className="rounded-md px-2 py-2 text-base font-medium text-[#171717] hover:bg-[#f1f1ec]"
-                      >
-                        {item.label}
-                      </a>
-                    ) : (
-                      <Link
-                        key={item.to}
-                        to={item.to}
-                        onClick={() => setOpen(false)}
-                        className="rounded-md px-2 py-2 text-base font-medium text-[#171717] hover:bg-[#f1f1ec]"
-                      >
-                        {item.label}
-                      </Link>
-                    ),
-                  )}
-                  <Link
-                    to="/app/settings"
-                    onClick={() => setOpen(false)}
-                    className="rounded-md px-2 py-2 text-base font-medium text-[#5c5c5c] hover:bg-[#f1f1ec]"
-                  >
-                    Settings &amp; API keys
-                  </Link>
+                  {NAV_LINKS.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setOpen(false)}
+                      className="rounded-md px-2 py-2 text-base font-medium text-[#171717] hover:bg-[#f1f1ec]"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                  {EXTRA_MOBILE_LINKS.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setOpen(false)}
+                      className="rounded-md px-2 py-2 text-base font-medium text-[#5c5c5c] hover:bg-[#f1f1ec]"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
                 </div>
                 <div className="flex flex-col gap-2 pt-2 border-t border-[#e6e6e1]">
                   <Button asChild onClick={() => setOpen(false)}>
@@ -134,7 +121,7 @@ export function Navbar() {
                   </Button>
                   {sessionState.mode === 'accounts' && !wallet && (
                     <Button variant="outline" asChild onClick={() => setOpen(false)}>
-                      <Link to="/login">Sign in with Solana</Link>
+                      <Link to="/login">Connect Solana wallet</Link>
                     </Button>
                   )}
                 </div>

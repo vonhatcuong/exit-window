@@ -28,10 +28,10 @@ import { MARKETS, marketRoute, movedPath } from './public/markets.js';
 const fileRoot = fileURLToPath(new URL('./public/', import.meta.url));
 const distRoot = fileURLToPath(new URL('./dist/', import.meta.url));
 const browserSdk = new URL('./node_modules/@supabase/supabase-js/dist/umd/supabase.js', import.meta.url);
-// Reachable without an account: sign-in config, evidence board, KOL leaderboard, wallet check and landing sample.
+// Reachable without an account: sign-in config, evidence board, KOL leaderboard, wallet check, discover & landing sample.
 const PUBLIC_API = new Set([
-  '/api/auth/config', '/api/live-proof', '/api/sample', '/api/kol-tracker', '/api/kol-tracker/history',
-  '/api/execution-report',
+  '/api/auth/config', '/api/live-proof', '/api/sample', '/api/discover',
+  '/api/kol-tracker', '/api/kol-tracker/history', '/api/execution-report',
 ]);
 const PAGES = {
   '/': 'landing.html', '/login': 'login.html', '/app': 'app.html', '/app/wallet': 'wallet.html',
@@ -128,6 +128,7 @@ export function createApp({
 } = {}) {
   const limiter = createRateLimiter(rateLimit);
   const reportCache = new Map();
+  const discoveredMints = new Set();
   const REPORT_CACHE_TTL_MS = 5 * 60_000;
   // Without Supabase there are no accounts: the gate is off and the account routes answer 503.
   const authenticate = watchAuth ? createAuthenticator({ verifyOwner: watchAuth.verifyOwner, accounts }) : null;
@@ -263,7 +264,7 @@ export function createApp({
         else if (pathname === '/api/kol-tracker/history') payload = kolTracker.history(checkWallet(searchParams.get('wallet')));
         else if (pathname === '/api/sample') {
           const sample = searchParams.get('mint') ?? MARKETS[0].mint;
-          if (!MARKETS.some(market => market.mint === sample)) {
+          if (!MARKETS.some(market => market.mint === sample) && !discoveredMints.has(sample)) {
             throw new PublicError(`The public sample covers ${MARKETS.map(market => market.symbol).join(', ')}. Sign in to plan any token.`, 400);
           }
           const rawSize = searchParams.get('size');
@@ -289,7 +290,12 @@ export function createApp({
           noteRequest(mint, identity);
           payload = await loadInsights(mint);
         }
-        else if (pathname === '/api/discover') payload = await loadDiscover();
+        else if (pathname === '/api/discover') {
+          payload = await loadDiscover();
+          for (const token of payload?.tokens ?? []) {
+            if (token?.mint) discoveredMints.add(token.mint);
+          }
+        }
         else if (pathname === '/api/quote') payload = await loadQuote(mint, roundPositionUsd(searchParams.get('size')));
         else if (pathname === '/api/ladder') payload = await loadLadder(mint, roundPositionUsd(searchParams.get('size')));
         else throw new PublicError('Unknown API route.', 404);

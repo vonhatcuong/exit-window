@@ -123,6 +123,17 @@ test('with accounts configured the data API needs a session or an API key, and p
     assert.equal(custom.status, 400, 'the public sample covers the presets only');
   });
 
+  // Public long-tail discovery + discovered mints work through /api/sample without sign-in
+  const longTailMint = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+  await withApp(async base => {
+    const disc = await fetch(`${base}/api/discover`);
+    assert.equal(disc.status, 200);
+    assert.equal((await fetch(`${base}/api/sample?mint=${longTailMint}&size=10000`)).status, 200);
+    assert.equal((await fetch(`${base}/api/sample?mint=So11111111111111111111111111111111111111112`)).status, 400);
+  }, {
+    loadDiscover: async () => ({ tokens: [{ mint: longTailMint, symbol: 'BONK', tvlUsd: 100_000, largestPoolShare: 0.85 }] }),
+  });
+
   // Public execution-report check (no auth required) + 5-minute cache deduplication
   let reportCalls = 0;
   await withApp(async base => {

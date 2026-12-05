@@ -118,6 +118,7 @@ function SpreadSparkline({
 
 export function LiveProofPage() {
   const [rows, setRows] = useState<LiveProofRow[]>([]);
+  const [marketSymbols, setMarketSymbols] = useState<string[]>(['JUP', 'WIF', 'JitoSOL']);
   const [filter, setFilter] = useState<string>('ALL');
   const [everyMin, setEveryMin] = useState(5);
   const [loading, setLoading] = useState(true);
@@ -127,6 +128,9 @@ export function LiveProofPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.checkEveryMinutes) setEveryMin(data.checkEveryMinutes);
+        if (Array.isArray(data?.markets) && data.markets.length) {
+          setMarketSymbols(data.markets.map((m: { symbol: string }) => m.symbol));
+        }
         if (Array.isArray(data?.rows)) setRows(data.rows);
       })
       .finally(() => setLoading(false));
@@ -167,7 +171,7 @@ export function LiveProofPage() {
   }, [rows]);
 
   const tokenCards = useMemo(() => {
-    return TOKENS.map((sym) => {
+    return marketSymbols.map((sym) => {
       const symbolRows = rows.filter((r) => r.symbol === sym);
       const latest = symbolRows[0] ?? null;
       const sparkPoints = symbolRows
@@ -178,7 +182,7 @@ export function LiveProofPage() {
       const meta = SAMPLE_MARKETS.find((m) => m.symbol === sym);
       return { symbol: sym, mint: latest?.mint ?? meta?.mint ?? '', latest, sparkPoints };
     });
-  }, [rows]);
+  }, [rows, marketSymbols]);
 
   const filtered = filter === 'ALL' ? rows : rows.filter((r) => r.symbol === filter);
   const stepRow = metrics.showcaseRow;
@@ -489,7 +493,7 @@ export function LiveProofPage() {
               </p>
             </div>
             <div className="inline-flex self-start rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] p-1">
-              {['ALL', 'JUP', 'JitoSOL', 'WIF'].map((sym) => (
+              {['ALL', ...marketSymbols].map((sym) => (
                 <button
                   key={sym}
                   type="button"

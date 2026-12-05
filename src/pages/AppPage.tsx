@@ -11,11 +11,14 @@ import {
   Check,
   ExternalLink,
   RefreshCw,
+  Radar,
   Search,
   Share2,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
+  Zap,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
@@ -55,6 +58,17 @@ interface PoolEntry {
   tvlUsd?: number | null;
   liquidityUsd?: number | null;
   error?: string;
+}
+
+interface DiscoveredToken {
+  mint: string;
+  symbol: string | null;
+  name: string | null;
+  tvlUsd: number;
+  volume24hUsd: number;
+  poolCount: number;
+  largestPoolShare: number;
+  largestPool?: { address?: string; dex?: string };
 }
 
 interface WatchItem {
@@ -140,10 +154,14 @@ export default function AppPage() {
 
   const [plan, setPlan] = useState<any | null>(null);
   const [pools, setPools] = useState<PoolEntry[]>([]);
+  const [discoveredTokens, setDiscoveredTokens] = useState<DiscoveredToken[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [needsSignInForCustom, setNeedsSignInForCustom] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const [execBusy, setExecBusy] = useState(false);
+  const [execMsg, setExecMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [watches, setWatches] = useState<WatchItem[]>([]);
   const [watchHorizon, setWatchHorizon] = useState<1 | 6 | 24 | 72>(24);
@@ -152,16 +170,27 @@ export default function AppPage() {
 
   const loginHref = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
 
+  useEffect(() => {
+    fetch('/api/discover')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.tokens)) setDiscoveredTokens(data.tokens.slice(0, 8));
+      })
+      .catch(() => {});
+  }, []);
+
   const fetchPlan = useCallback(
     async (mint: string, size: number, maxLoss: number) => {
       setLoading(true);
       setError(null);
       setNeedsSignInForCustom(false);
+      setExecMsg(null);
 
       const isAnonymous = sessionState.mode === 'accounts' && !signedWallet;
-      const isPreset = SAMPLE_MARKETS.some((m) => m.mint === mint);
+      const isPublicAllowed =
+        SAMPLE_MARKETS.some((m) => m.mint === mint) || discoveredTokens.some((t) => t.mint === mint);
 
-      if (isAnonymous && !isPreset) {
+      if (isAnonymous && !isPublicAllowed) {
         setPlan(null);
         setPools([]);
         setNeedsSignInForCustom(true);
@@ -170,7 +199,7 @@ export default function AppPage() {
       }
 
       try {
-        if (isAnonymous && isPreset) {
+        if (isAnonymous && isPublicAllowed) {
           const sampleRes = await fetch(
             `/api/sample?mint=${encodeURIComponent(mint)}&size=${encodeURIComponent(
               String(size),
@@ -228,7 +257,7 @@ export default function AppPage() {
         setLoading(false);
       }
     },
-    [sessionState.mode, signedWallet],
+    [sessionState.mode, signedWallet, discoveredTokens],
   );
 
   const fetchWatches = useCallback(
@@ -246,7 +275,7 @@ export default function AppPage() {
         // Silent fallback if watches are unavailable
       }
     },
-    [sessionState.mode, signedWallet],
+    [sessionState.mode, signedWallet, discoveredTokens],
   );
 
   useEffect(() => {
@@ -336,6 +365,54 @@ export default function AppPage() {
       }
     } catch {
       // Ignore
+    }
+  };
+
+  const handleBuildSolanaTx = async (sliceUsd: number) => {
+    setExecBusy(true);
+    setExecMsg(null);
+    try {
+      let account = signedWallet;
+      if (!account) {
+        const w = (window as any).phantom?.solana ?? (window as any).solana;
+        if (!w || typeof w.connect !== 'function') {
+          setExecMsg({
+            ok: false,
+            text: 'No Solana wallet extension found in this browser — use "Execute via Solana Blink" to inspect & sign cleanly.',
+          });
+          setExecBusy(false);
+          return;
+        }
+        const connected = await w.connect();
+        account = connected?.publicKey?.toBase58?.() ?? connected?.publicKey?.toString?.() ?? '';
+      }
+      if (!account) {
+        setExecMsg({ ok: false, text: 'Could not read your Solana public key.' });
+        setExecBusy(false);
+        return;
+      }
+      const res = await fetch(
+        `/actions/exit?mint=${encodeURIComponent(activeMint)}&usd=${encodeURIComponent(String(sliceUsd))}`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ account }),
+        },
+      );
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setExecMsg({ ok: false, text: data?.message ?? 'Could not build Solana swap transaction.' });
+        setExecBusy(false);
+        return;
+      }
+      setExecMsg({
+        ok: true,
+        text: `${data.message} Ready in wallet (${shortAddr(account, 4, 4)}).`,
+      });
+    } catch {
+      setExecMsg({ ok: false, text: 'Wallet connection or swap build cancelled.' });
+    } finally {
+      setExecBusy(false);
     }
   };
 
@@ -501,6 +578,49 @@ export default function AppPage() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Live Long-Tail Scanner (CoinGecko Megafilter) */}
+        {discoveredTokens.length > 0 && (
+          <div className="mt-4 rounded-xl border border-[#e6e6e1] bg-white px-4 py-3.5 sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#171717]">
+                <Radar className="h-3.5 w-3.5 text-[#5b45b8]" />
+                <span>Long-Tail Scanner</span>
+                <span className="text-[#737373]">· CoinGecko Megafilter (single pool ≥ 70% volume)</span>
+              </div>
+              <span className="font-mono text-[11px] text-[#737373]">
+                {discoveredTokens.length} live traps found
+              </span>
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {discoveredTokens.slice(0, 6).map((t) => (
+                <button
+                  key={t.mint}
+                  type="button"
+                  onClick={() => {
+                    setMintInput(t.mint);
+                    setActiveMint(t.mint);
+                    navigate(`/app/markets/${t.mint}?size=${activeSize}`, { replace: true });
+                  }}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors',
+                    activeMint === t.mint
+                      ? 'border-[#5b45b8] bg-[#f3f0fc] text-[#5b45b8] font-semibold'
+                      : 'border-[#e6e6e1] bg-[#f7f7f4] text-[#171717] hover:border-[#c8c8c0]',
+                  )}
+                >
+                  <span>{t.symbol ?? shortAddr(t.mint, 4, 4)}</span>
+                  <span className="font-mono text-[11px] text-[#b45309]">
+                    {Math.round(t.largestPoolShare * 100)}% 1-pool
+                  </span>
+                  <span className="font-mono text-[11px] text-[#737373]">
+                    {formatUsd(t.tvlUsd)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Soft Prompt for Custom Mints */}
         {needsSignInForCustom && (
@@ -683,16 +803,63 @@ export default function AppPage() {
               </Card>
             )}
 
-            {/* Tabs: Plan, Timing, Pools, Watch */}
+            {/* Tabs: Sell & Execute, Risk & Timing, Pools, Alerts */}
             <Tabs defaultValue="ladder" className="mt-6">
               <TabsList className="w-full justify-start overflow-x-auto sm:w-auto">
-                <TabsTrigger value="ladder">Sell schedule ({slices.length || 1})</TabsTrigger>
-                <TabsTrigger value="timing">Best hours</TabsTrigger>
-                <TabsTrigger value="pools">Liquidity pools ({pools.length})</TabsTrigger>
-                <TabsTrigger value="watch">Auto alerts ({watches.filter((w) => w.active).length})</TabsTrigger>
+                <TabsTrigger value="ladder">Sell &amp; Execute ({slices.length || 1})</TabsTrigger>
+                <TabsTrigger value="timing">Risk &amp; Timing</TabsTrigger>
+                <TabsTrigger value="pools">Pools ({pools.length})</TabsTrigger>
+                <TabsTrigger value="watch">Alerts ({watches.filter((w) => w.active).length})</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="ladder" className="mt-4">
+              <TabsContent value="ladder" className="mt-4 space-y-4">
+                {/* Solana Execution Box */}
+                <Card className="border-[#dfd9f6] bg-[#faf9fe]">
+                  <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <div className="flex items-center gap-2 text-sm font-semibold text-[#171717]">
+                        <Zap className="h-4 w-4 text-[#5b45b8]" />
+                        Execute Slice #1 on Solana ({formatUsd(recommendedSlice ?? safeHourlyRoom)})
+                      </div>
+                      <p className="mt-1 text-xs text-[#5c5c5c]">
+                        Solana Actions v2.4 · Jupiter Swap V2 → USDC · Non-custodial, signed in your wallet.
+                      </p>
+                      {execMsg && (
+                        <p
+                          className={cn(
+                            'mt-2 text-xs font-medium',
+                            execMsg.ok ? 'text-[#0a7f56]' : 'text-[#b45309]',
+                          )}
+                        >
+                          {execMsg.text}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={execBusy}
+                        onClick={() => handleBuildSolanaTx(recommendedSlice ?? safeHourlyRoom ?? 500)}
+                      >
+                        {execBusy ? 'Building tx…' : 'Build Solana swap tx'}
+                      </Button>
+                      {plan?.actions?.blink && (
+                        <Button asChild variant="outline" size="sm" className="bg-white">
+                          <a
+                            href={`https://dial.to/?action=${encodeURIComponent(`solana-action:${plan.actions.blink}`)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <Sparkles className="mr-1.5 h-3.5 w-3.5 text-[#5b45b8]" />
+                            Execute via Blink
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
                 <Card>
                   <CardHeader>
                     <CardTitle className="text-lg">Recommended sell chunks</CardTitle>
@@ -748,7 +915,140 @@ export default function AppPage() {
                 </Card>
               </TabsContent>
 
-              <TabsContent value="timing" className="mt-4">
+              <TabsContent value="timing" className="mt-4 space-y-4">
+                {/* CoinGecko Onchain Risk & Flow */}
+                {plan.insights && (
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardDescription>24h Buy vs Sell Flow</CardDescription>
+                        <CardTitle className="font-mono text-xl">
+                          {plan.insights.flow24h
+                            ? `${Math.round((plan.insights.flow24h.sellShare ?? 0) * 100)}% sells`
+                            : 'Unavailable'}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-2 text-xs text-[#5c5c5c]">
+                        {plan.insights.flow24h ? (
+                          <>
+                            <div className="flex justify-between font-mono">
+                              <span className="text-[#0a7f56]">
+                                Buys {formatUsd(plan.insights.flow24h.buyUsd)}
+                              </span>
+                              <span className="text-[#b42318]">
+                                Sells {formatUsd(plan.insights.flow24h.sellUsd)}
+                              </span>
+                            </div>
+                            <div className="flex h-2 overflow-hidden rounded-full bg-[#e6e6e1]">
+                              <div
+                                style={{
+                                  width: `${Math.round((1 - (plan.insights.flow24h.sellShare ?? 0.5)) * 100)}%`,
+                                }}
+                                className="bg-[#0a7f56]"
+                              />
+                              <div
+                                style={{
+                                  width: `${Math.round((plan.insights.flow24h.sellShare ?? 0.5) * 100)}%`,
+                                }}
+                                className="bg-[#b42318]"
+                              />
+                            </div>
+                            <p>{plan.insights.flow24h.trades ?? 0} on-chain trades analyzed.</p>
+                          </>
+                        ) : (
+                          <p>Recent trade flow unavailable.</p>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardDescription>Token Security &amp; Holders</CardDescription>
+                        <CardTitle className="font-mono text-xl">
+                          {typeof plan.insights.token?.holders === 'number'
+                            ? `${plan.insights.token.holders.toLocaleString()} holders`
+                            : 'Solana SPL'}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-1 text-xs text-[#5c5c5c]">
+                        <div>
+                          Mint authority:{' '}
+                          <b className="text-[#171717]">
+                            {plan.insights.token?.mintAuthority === false
+                              ? 'Revoked'
+                              : plan.insights.token?.mintAuthority === true
+                                ? 'Enabled'
+                                : 'Unknown'}
+                          </b>{' '}
+                          · Freeze:{' '}
+                          <b className="text-[#171717]">
+                            {plan.insights.token?.freezeAuthority === false
+                              ? 'Revoked'
+                              : plan.insights.token?.freezeAuthority === true
+                                ? 'Enabled'
+                                : 'Unknown'}
+                          </b>
+                        </div>
+                        {typeof plan.insights.token?.top10HolderPct === 'number' && (
+                          <div>
+                            Top 10 holders own{' '}
+                            <b className="font-mono text-[#171717]">
+                              {plan.insights.token.top10HolderPct.toFixed(1)}%
+                            </b>
+                          </div>
+                        )}
+                        {plan.insights.holdersTrend && (
+                          <div>
+                            7-day holder trend:{' '}
+                            <b
+                              className={
+                                (plan.insights.holdersTrend.changePct ?? 0) >= 0
+                                  ? 'text-[#0a7f56]'
+                                  : 'text-[#b42318]'
+                              }
+                            >
+                              {plan.insights.holdersTrend.changePct > 0 ? '+' : ''}
+                              {plan.insights.holdersTrend.changePct ?? 0}%
+                            </b>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardDescription>Concentration &amp; Stampede Risk</CardDescription>
+                        <CardTitle className="font-mono text-xl capitalize">
+                          {plan.stampede?.level ?? 'Monitored'}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-1 text-xs text-[#5c5c5c]">
+                        {plan.insights.concentration && (
+                          <div>
+                            Top pool holds{' '}
+                            <b className="font-mono text-[#171717]">
+                              {Math.round(plan.insights.concentration.largestPoolShare * 100)}%
+                            </b>{' '}
+                            of 24h volume
+                          </div>
+                        )}
+                        {plan.insights.topTraders?.sellDominance && (
+                          <div>
+                            Top 3 sellers account for{' '}
+                            <b className="font-mono text-[#171717]">
+                              {Math.round(plan.insights.topTraders.sellDominance.top3 * 100)}%
+                            </b>{' '}
+                            of top-trader sells
+                          </div>
+                        )}
+                        <p className="text-[11px] text-[#737373]">
+                          Source: {plan.attribution?.text ?? 'CoinGecko Onchain Pro API'}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  </div>
+                )}
+
                 <Card>
                   <CardHeader>
                     <div className="flex flex-wrap items-center justify-between gap-2">
