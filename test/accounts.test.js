@@ -119,6 +119,23 @@ test('with accounts configured the data API needs a session or an API key, and p
     const custom = await fetch(`${base}/api/sample?mint=So11111111111111111111111111111111111111112`);
     assert.equal(custom.status, 400, 'the public sample covers the presets only');
   });
+
+  // Public execution-report check (no auth required) + 5-minute cache deduplication
+  let reportCalls = 0;
+  await withApp(async base => {
+    const wallet = 'CyaE1VxvBrahnPWkqm5VsdCvyS2QmNht2UFrKJHga54o';
+    const first = await fetch(`${base}/api/execution-report?wallet=${wallet}&days=30`);
+    assert.equal(first.status, 200);
+    assert.equal((await first.json()).wallet, wallet);
+    const second = await fetch(`${base}/api/execution-report?wallet=${wallet}&days=30`);
+    assert.equal(second.status, 200);
+    assert.equal(reportCalls, 1, 'cached execution report should reuse result within 5 minutes');
+  }, {
+    loadExecutionReport: async (wallet, opts) => {
+      reportCalls += 1;
+      return { asOf: new Date().toISOString(), wallet, window: { days: opts.days }, totals: { sells: 0, soldUsd: 0, hiddenCostUsd: 0 } };
+    },
+  });
 });
 
 test('a session manages settings and keys; an API key can use the data API but cannot mint keys', async () => {

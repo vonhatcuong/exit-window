@@ -28,8 +28,11 @@ import { MARKETS, marketRoute, movedPath } from './public/markets.js';
 const fileRoot = fileURLToPath(new URL('./public/', import.meta.url));
 const distRoot = fileURLToPath(new URL('./dist/', import.meta.url));
 const browserSdk = new URL('./node_modules/@supabase/supabase-js/dist/umd/supabase.js', import.meta.url);
-// Reachable without an account: sign-in configuration, evidence board, KOL leaderboard and landing sample.
-const PUBLIC_API = new Set(['/api/auth/config', '/api/live-proof', '/api/sample', '/api/kol-tracker', '/api/kol-tracker/history']);
+// Reachable without an account: sign-in config, evidence board, KOL leaderboard, wallet check and landing sample.
+const PUBLIC_API = new Set([
+  '/api/auth/config', '/api/live-proof', '/api/sample', '/api/kol-tracker', '/api/kol-tracker/history',
+  '/api/execution-report',
+]);
 const PAGES = {
   '/': 'landing.html', '/login': 'login.html', '/app': 'app.html', '/app/wallet': 'wallet.html',
   '/app/settings': 'settings.html', '/bots': 'bots.html', '/live-proof': 'live-proof.html', '/kols': 'landing.html',
@@ -124,6 +127,8 @@ export function createApp({
   loadActionTransaction = actionTransaction,
 } = {}) {
   const limiter = createRateLimiter(rateLimit);
+  const reportCache = new Map();
+  const REPORT_CACHE_TTL_MS = 5 * 60_000;
   // Without Supabase there are no accounts: the gate is off and the account routes answer 503.
   const authenticate = watchAuth ? createAuthenticator({ verifyOwner: watchAuth.verifyOwner, accounts }) : null;
   const proofRows = () => poolProof.read().rows;
@@ -239,9 +244,18 @@ export function createApp({
           payload = history.summary(checkMint(mint));
         }
         else if (pathname === '/api/execution-report') {
-          payload = await loadExecutionReport(checkWallet(searchParams.get('wallet')), {
-            mint: searchParams.get('mint') || null, days: checkDays(searchParams.get('days') ?? undefined),
-          });
+          const wallet = checkWallet(searchParams.get('wallet'));
+          const filterMint = searchParams.get('mint') || null;
+          const reportDays = checkDays(searchParams.get('days') ?? undefined);
+          const cacheKey = `${wallet}:${filterMint ?? ''}:${reportDays}`;
+          const cached = reportCache.get(cacheKey);
+          if (cached && Date.now() - cached.at < REPORT_CACHE_TTL_MS) {
+            payload = cached.data;
+          } else {
+            payload = await loadExecutionReport(wallet, { mint: filterMint, days: reportDays });
+            if (reportCache.size >= 100) reportCache.delete(reportCache.keys().next().value);
+            reportCache.set(cacheKey, { at: Date.now(), data: payload });
+          }
         } else if (pathname === '/api/auth/config') {
           payload = watchAuth ? { ...watchAuth.config, canImport: hasBrowserWatches(request, watches) } : null;
         } else if (pathname === '/api/live-proof') payload = poolProof.read();

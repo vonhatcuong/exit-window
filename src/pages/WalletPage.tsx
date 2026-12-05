@@ -71,6 +71,12 @@ interface ExecutionReport {
 
 const DAY_WINDOWS = [7, 30, 90] as const;
 
+const DEMO_WALLETS = [
+  { name: 'Cented', handle: '@Cented7', wallet: 'CyaE1VxvBrahnPWkqm5VsdCvyS2QmNht2UFrKJHga54o' },
+  { name: 'Gake', handle: '@Ga__ke', wallet: 'DNfuF1L62WWyW3pNakVkyGGFzVVhj4Yr52jSmdTyeBHm' },
+  { name: 'Cupsey', handle: '@Cupseyy', wallet: '2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f' },
+] as const;
+
 export default function WalletPage() {
   const location = useLocation();
   const sessionState = useSession();
@@ -151,12 +157,11 @@ export default function WalletPage() {
     [],
   );
 
-  // Auto-run once if a valid ?wallet= param is provided or user is already signed in
+  // Auto-run immediately when ?wallet= is provided or when user is already signed in
   useEffect(() => {
     if (sessionState.mode === 'loading' || autoCheckedRef.current) return;
     const targetWallet = queryWallet || signedWallet;
     if (!targetWallet) return;
-    if (sessionState.mode === 'accounts' && !signedWallet) return;
     autoCheckedRef.current = true;
     runReport(targetWallet, queryWallet ? queryDays : days);
   }, [sessionState.mode, queryWallet, queryDays, signedWallet, days, runReport]);
@@ -255,54 +260,55 @@ export default function WalletPage() {
               </div>
             </form>
 
-            {signedWallet && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#737373]">
-                <span>Signed-in wallet:</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setWalletInput(signedWallet);
-                    runReport(signedWallet, days, mintFilter);
-                  }}
-                  className="font-mono font-medium text-[#635bff] hover:underline"
-                >
-                  {shortAddr(signedWallet, 6, 4)} (use my wallet)
-                </button>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f0eb] pt-3.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[#737373]">Try live wallet:</span>
+                {DEMO_WALLETS.map((demo) => (
+                  <button
+                    key={demo.wallet}
+                    type="button"
+                    onClick={() => {
+                      setWalletInput(demo.wallet);
+                      runReport(demo.wallet, days, mintFilter);
+                    }}
+                    className={cn(
+                      'rounded-full border px-3 py-1 font-medium transition-colors',
+                      walletInput.trim() === demo.wallet
+                        ? 'border-[#171717] bg-[#171717] text-white'
+                        : 'border-[#e6e6e1] bg-[#f7f7f4] text-[#171717] hover:border-[#c8c8c0]',
+                    )}
+                  >
+                    {demo.name}{' '}
+                    <span className={walletInput.trim() === demo.wallet ? 'text-white/75' : 'text-[#737373]'}>
+                      {demo.handle}
+                    </span>
+                  </button>
+                ))}
+                {signedWallet && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWalletInput(signedWallet);
+                      runReport(signedWallet, days, mintFilter);
+                    }}
+                    className="rounded-full border border-[#dfd9f6] bg-[#f3f0fc] px-3 py-1 font-mono font-medium text-[#5b45b8] hover:border-[#b5aaee]"
+                  >
+                    My wallet ({shortAddr(signedWallet, 4, 4)})
+                  </button>
+                )}
               </div>
-            )}
+              <Link to="/kols" className="font-medium text-[#635bff] hover:underline">
+                See all 12 KOLs →
+              </Link>
+            </div>
           </CardContent>
         </Card>
 
-        {sessionState.mode === 'accounts' && !signedWallet && !report && !error && (
-          <Card className="mt-6 border-[#dfd9f6] bg-[#faf9fe]">
-            <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-medium text-[#171717]">
-                  Sign in with Solana to audit any wallet’s past sells
-                </p>
-                <p className="mt-0.5 text-xs text-[#5c5c5c]">
-                  Free, read-only signature. No funds permission required.
-                </p>
-              </div>
-              <Button asChild size="sm">
-                <Link to={loginHref}>Sign in with Solana</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
         {error && (
           <Card className="mt-6 border-[#f5c2c7] bg-[#fdf2f2]">
-            <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-2.5 text-sm text-[#7a271a]">
-                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#b42318]" />
-                <span>{error}</span>
-              </div>
-              {sessionState.mode === 'accounts' && !signedWallet && (
-                <Button asChild size="sm">
-                  <Link to={loginHref}>Sign in with Solana</Link>
-                </Button>
-              )}
+            <CardContent className="flex items-start gap-2.5 p-5 text-sm text-[#7a271a]">
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#b42318]" />
+              <span>{error}</span>
             </CardContent>
           </Card>
         )}
@@ -530,6 +536,22 @@ export default function WalletPage() {
                 )}
               </CardContent>
             </Card>
+
+            {sessionState.mode === 'accounts' && !signedWallet && (
+              <div className="mt-6 flex flex-col gap-3 rounded-xl border border-[#dfd9f6] bg-[#faf9fe] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-sm font-medium text-[#171717]">
+                    Want automatic 5-minute exit alerts and bot API keys?
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#5c5c5c]">
+                    Sign in with Solana for free — read-only, never touches your funds.
+                  </p>
+                </div>
+                <Button asChild size="sm" className="shrink-0">
+                  <Link to={loginHref}>Sign in with Solana</Link>
+                </Button>
+              </div>
+            )}
           </>
         )}
       </main>
