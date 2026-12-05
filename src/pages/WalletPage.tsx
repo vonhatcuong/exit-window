@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Check,
   Copy,
   ExternalLink,
   Search,
+  Share2,
   ShieldAlert,
   TrendingDown,
   Wallet,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
+import { ShareCardDialog } from '@/components/ShareCardDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -74,21 +76,37 @@ export default function WalletPage() {
   const sessionState = useSession();
   const signedWallet = walletOf(sessionState.session);
 
-  const [walletInput, setWalletInput] = useState('');
+  const queryParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const queryWallet = useMemo(() => {
+    const w = queryParams.get('wallet')?.trim() ?? '';
+    return SOLANA_MINT_RE.test(w) ? w : '';
+  }, [queryParams]);
+  const queryDays = useMemo<7 | 30 | 90>(() => {
+    const d = Number(queryParams.get('days'));
+    return d === 7 || d === 30 || d === 90 ? d : 30;
+  }, [queryParams]);
+
+  const [walletInput, setWalletInput] = useState(queryWallet);
   const [mintFilter, setMintFilter] = useState('');
-  const [days, setDays] = useState<7 | 30 | 90>(30);
+  const [days, setDays] = useState<7 | 30 | 90>(queryDays);
   const [report, setReport] = useState<ExecutionReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedTx, setCopiedTx] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const autoCheckedRef = useRef(false);
 
-  const loginHref = `/login?next=${encodeURIComponent(location.pathname)}`;
+  const loginHref = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
 
   useEffect(() => {
-    if (signedWallet && !walletInput) {
+    if (queryWallet) {
+      setWalletInput(queryWallet);
+      setDays(queryDays);
+      autoCheckedRef.current = false;
+    } else if (signedWallet && !walletInput) {
       setWalletInput(signedWallet);
     }
-  }, [signedWallet, walletInput]);
+  }, [queryWallet, queryDays, signedWallet, walletInput]);
 
   const runReport = useCallback(
     async (addr: string, windowDays: number, mint?: string) => {
@@ -133,13 +151,15 @@ export default function WalletPage() {
     [],
   );
 
-  // Auto-run once if user is already signed in with a wallet and visits /app/wallet
+  // Auto-run once if a valid ?wallet= param is provided or user is already signed in
   useEffect(() => {
-    if (sessionState.mode === 'loading') return;
-    if (signedWallet && !report && !loading && !error) {
-      runReport(signedWallet, days);
-    }
-  }, [sessionState.mode, signedWallet, report, loading, error, days, runReport]);
+    if (sessionState.mode === 'loading' || autoCheckedRef.current) return;
+    const targetWallet = queryWallet || signedWallet;
+    if (!targetWallet) return;
+    if (sessionState.mode === 'accounts' && !signedWallet) return;
+    autoCheckedRef.current = true;
+    runReport(targetWallet, queryWallet ? queryDays : days);
+  }, [sessionState.mode, queryWallet, queryDays, signedWallet, days, runReport]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -289,8 +309,17 @@ export default function WalletPage() {
 
         {report && (
           <>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs font-mono text-[#737373]">
+                Audited {shortAddr(report.wallet, 6, 4)} · {report.window.days}d lookback
+              </p>
+              <Button type="button" size="sm" variant="outline" onClick={() => setShareOpen(true)} className="bg-white">
+                <Share2 className="mr-1.5 h-3.5 w-3.5" /> Share receipt
+              </Button>
+            </div>
+
             {/* 3-Metric Summary */}
-            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
+            <div className="mt-3 grid grid-cols-1 gap-5 md:grid-cols-3">
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Total sold ({report.window.days}d)</CardDescription>
@@ -506,6 +535,31 @@ export default function WalletPage() {
       </main>
 
       <Footer />
+
+      <ShareCardDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        payload={
+          report
+            ? {
+                kind: 'wallet',
+                wallet: report.wallet,
+                days: report.window.days,
+                sells: report.totals?.sells ?? 0,
+                soldUsd: report.totals?.soldUsd ?? 0,
+                hiddenCostUsd: report.totals?.hiddenCostUsd ?? 0,
+                hiddenCostPct: report.totals?.hiddenCostPct ?? null,
+                ladderSavingsUsd: (report.ladderComparison ?? []).reduce(
+                  (sum, r) =>
+                    typeof r.ladderCostUsd === 'number'
+                      ? sum + Math.max(0, r.actualCostUsd - r.ladderCostUsd)
+                      : sum,
+                  0,
+                ),
+              }
+            : null
+        }
+      />
     </div>
   );
 }

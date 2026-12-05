@@ -22,16 +22,17 @@ import { handleWatch, hasBrowserWatches, readJsonBody, sendJson, startWatchWorke
 import { configureWatchAuth } from './lib/watch-auth.js';
 import { evaluateWatch } from './lib/watch-rules.js';
 import { startPoolProof } from './lib/pool-proof.js';
+import { startKolTracker } from './lib/kol-tracker.js';
 import { MARKETS, marketRoute, movedPath } from './public/markets.js';
 
 const fileRoot = fileURLToPath(new URL('./public/', import.meta.url));
 const distRoot = fileURLToPath(new URL('./dist/', import.meta.url));
 const browserSdk = new URL('./node_modules/@supabase/supabase-js/dist/umd/supabase.js', import.meta.url);
-// Reachable without an account: sign-in configuration, the evidence board and the landing page's sample.
-const PUBLIC_API = new Set(['/api/auth/config', '/api/live-proof', '/api/sample']);
+// Reachable without an account: sign-in configuration, evidence board, KOL leaderboard and landing sample.
+const PUBLIC_API = new Set(['/api/auth/config', '/api/live-proof', '/api/sample', '/api/kol-tracker', '/api/kol-tracker/history']);
 const PAGES = {
   '/': 'landing.html', '/login': 'login.html', '/app': 'app.html', '/app/wallet': 'wallet.html',
-  '/app/settings': 'settings.html', '/bots': 'bots.html', '/live-proof': 'live-proof.html',
+  '/app/settings': 'settings.html', '/bots': 'bots.html', '/live-proof': 'live-proof.html', '/kols': 'landing.html',
 };
 const SPA_MARKET_ROUTE = /^\/app\/markets\/[1-9A-HJ-NP-Za-km-z]{32,44}(?:\/(?:capacity|timing|impact|flow|execute|replay|watch))?\/?$/;
 const SAFE_STATIC_PATH = /^[a-z0-9/_.-]+$/i;
@@ -50,6 +51,52 @@ const contentTypes = {
   '.woff2': 'font/woff2',
 };
 
+const escapeAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function injectOgMeta(html, page, url) {
+  let title = 'Exit Window · Know your exit before you enter';
+  let description = 'See how much of a Solana token you can sell on a slow day, what slippage it will cost, and which hours have the deepest liquidity.';
+  const mintMatch = url.pathname.match(/^\/app\/markets\/([1-9A-HJ-NP-Za-km-z]{32,44})/);
+  if (page === '/kols') {
+    title = 'Solana KOL Exit & Slippage Tracker · Exit Window';
+    description = 'See how much hidden slippage top Solana KOL wallets paid on their exits over 30 days, and what splitting sells would have saved.';
+  } else if (page === '/live-proof') {
+    title = 'Live Mainnet Exit Proof · Exit Window';
+    description = 'Real Solana buys checked every 5 minutes against 28-day pool liquidity and live Jupiter quotes.';
+  } else if (page === '/bots') {
+    title = 'For Trading Bots & MCP · Exit Window';
+    description = 'Connect Claude, Cursor, OpenClaw, n8n, or custom Solana agents via MCP or REST API.';
+  } else if (page === '/app/wallet') {
+    const w = url.searchParams.get('wallet');
+    title = w && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w)
+      ? `Wallet Audit (${w.slice(0, 4)}…${w.slice(-4)}) · Exit Window`
+      : 'Wallet Slippage Audit · Exit Window';
+    description = 'Check how much invisible slippage any Solana wallet paid on past sells and compare against a 4-slice Jupiter ladder.';
+  } else if (mintMatch) {
+    const mint = mintMatch[1];
+    const known = MARKETS.find(m => m.mint === mint);
+    const label = known ? `${known.symbol} (${known.name})` : `${mint.slice(0, 6)}…${mint.slice(-4)}`;
+    const sizeParam = Number(url.searchParams.get('size'));
+    const sizeText = Number.isFinite(sizeParam) && sizeParam >= 100 ? ` · $${Math.round(sizeParam).toLocaleString('en-US')} exit plan` : '';
+    title = `${label}${sizeText} · Exit Window`;
+    description = `Check safe order size, slow-day exit room, best UTC hours, and top-pool outage stress test for ${label} on Solana.`;
+  } else if (page === '/app') {
+    title = 'Exit Planner · Exit Window';
+  }
+  const tags = [
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:title" content="${escapeAttr(title)}">`,
+    `<meta property="og:description" content="${escapeAttr(description)}">`,
+    `<meta property="og:url" content="${escapeAttr(url.origin + url.pathname + url.search)}">`,
+    `<meta name="twitter:card" content="summary">`,
+    `<meta name="twitter:title" content="${escapeAttr(title)}">`,
+    `<meta name="twitter:description" content="${escapeAttr(description)}">`,
+  ].join('\n  ');
+  return html
+    .replace(/<title>[^<]*<\/title>/, `<title>${escapeAttr(title)}</title>`)
+    .replace('</head>', `  ${tags}\n</head>`);
+}
+
 function errorResponse(response, error) {
   const status = error instanceof PublicError ? error.status : 500;
   const headers = status === 429 && error.retryAfter > 0 ? { 'retry-after': String(error.retryAfter) } : {};
@@ -63,6 +110,7 @@ export function createApp({
   watchAuth = configureWatchAuth(),
   accounts = openAccountStore(),
   poolProof = startPoolProof(),
+  kolTracker = startKolTracker({ enabled: false }),
   history = null,
   rateLimit = {},
   loadMarket = getMarket,
@@ -197,6 +245,8 @@ export function createApp({
         } else if (pathname === '/api/auth/config') {
           payload = watchAuth ? { ...watchAuth.config, canImport: hasBrowserWatches(request, watches) } : null;
         } else if (pathname === '/api/live-proof') payload = poolProof.read();
+        else if (pathname === '/api/kol-tracker') payload = kolTracker.read();
+        else if (pathname === '/api/kol-tracker/history') payload = kolTracker.history(checkWallet(searchParams.get('wallet')));
         else if (pathname === '/api/sample') {
           const sample = searchParams.get('mint') ?? MARKETS[0].mint;
           if (!MARKETS.some(market => market.mint === sample)) {
@@ -249,7 +299,8 @@ export function createApp({
     if (isSpaRoute) {
       try {
         const body = await readFile(distRoot + 'index.html');
-        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }).end(body);
+        const html = page === '/' ? body : injectOgMeta(body.toString('utf8'), page, url);
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }).end(html);
         return;
       } catch {
         // Fall through to legacy static HTML when dist/ is absent.
@@ -290,12 +341,13 @@ export function createApp({
     close: () => {
       watches.close();
       accounts.close();
+      kolTracker.close?.();
     },
   };
 }
 
 // The app as it runs: every loader reads through the history store. Anything in `options` overrides a default of createApp.
-export function buildRuntime({ history, upstream, now, poolProof, ...options } = {}) {
+export function buildRuntime({ history, upstream, now, poolProof, kolTracker, ...options } = {}) {
   const loaders = createLoaders(createHistoryData({ store: history, upstream, now }));
   const app = createApp({
     history,
@@ -304,6 +356,7 @@ export function buildRuntime({ history, upstream, now, poolProof, ...options } =
     poolProof: poolProof ?? startPoolProof({
       loaders: { loadMarket: loaders.loadMarket, loadTrades: loaders.loadTrades, loadQuote: loaders.loadTokenQuote },
     }),
+    kolTracker: kolTracker ?? startKolTracker(),
   });
   return { app, loaders };
 }

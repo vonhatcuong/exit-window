@@ -699,13 +699,21 @@ export function LandingPage() {
                 Paste any Solana address to see how much slippage you paid—free, instant, and read-only.
               </p>
             </div>
-            <Link
-              to="/app"
-              className="relative z-10 inline-flex h-11 shrink-0 items-center gap-3 rounded-md bg-white px-4 text-sm font-semibold text-[#171717] transition-transform hover:-translate-y-0.5"
-            >
-              <span>Launch app</span>
-              <span className="grid h-6 w-6 place-items-center rounded bg-[#171717] text-xs text-white">→</span>
-            </Link>
+            <div className="relative z-10 flex flex-wrap items-center gap-3">
+              <Link
+                to="/kols"
+                className="inline-flex h-11 shrink-0 items-center rounded-md border border-white/25 bg-white/10 px-4 text-sm font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+              >
+                KOL Tracker
+              </Link>
+              <Link
+                to="/app"
+                className="inline-flex h-11 shrink-0 items-center gap-3 rounded-md bg-white px-4 text-sm font-semibold text-[#171717] transition-transform hover:-translate-y-0.5"
+              >
+                <span>Launch app</span>
+                <span className="grid h-6 w-6 place-items-center rounded bg-[#171717] text-xs text-white">→</span>
+              </Link>
+            </div>
           </div>
         </section>
       </main>

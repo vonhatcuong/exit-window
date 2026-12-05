@@ -3,6 +3,7 @@ import { LandingPage } from '@/pages/LandingPage';
 import { LiveProofPage } from '@/pages/LiveProofPage';
 import { BotsPage } from '@/pages/BotsPage';
 import { LoginPage } from '@/pages/LoginPage';
+import KolsPage from '@/pages/KolsPage';
 import AppPage from '@/pages/AppPage';
 import WalletPage from '@/pages/WalletPage';
 import SettingsPage from '@/pages/SettingsPage';
@@ -12,6 +13,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/kols" element={<KolsPage />} />
         <Route path="/live-proof" element={<LiveProofPage />} />
         <Route path="/bots" element={<BotsPage />} />
         <Route path="/login" element={<LoginPage />} />

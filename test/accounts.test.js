@@ -188,12 +188,16 @@ test('the landing page and login are public shells, every feature has an app URL
     assert.match(app.body, /<div id="root"><\/div>/);
     assert.match(app.body, /type="module"/);
     for (const feature of ['', '/capacity', '/timing', '/impact', '/flow', '/execute', '/replay', '/watch']) {
-      assert.equal((await page(`/app/markets/${jup}${feature}`)).body, app.body, feature || 'overview');
+      const res = await page(`/app/markets/${jup}${feature}`);
+      assert.equal(res.status, 200, feature || 'overview');
+      assert.match(res.body, /<div id="root"><\/div>/, feature || 'overview');
+      assert.match(res.body, /JUP \(Jupiter\) · Exit Window/, feature || 'overview');
     }
     assert.equal((await page(`/app/markets/${jup}/secrets`)).status, 404);
     assert.equal((await page('/app/markets/not-a-mint')).status, 404);
-    assert.equal((await page('/app/wallet')).body, app.body);
-    assert.equal((await page('/app/settings')).body, app.body);
+    assert.match((await page('/app/wallet')).body, /Wallet Slippage Audit · Exit Window/);
+    assert.match((await page('/app/settings')).body, /<div id="root"><\/div>/);
+    assert.match((await page('/kols')).body, /Solana KOL Exit &amp; Slippage Tracker · Exit Window/);
     assert.equal((await page('/bots')).status, 200);
     assert.equal((await page('/live-proof')).status, 200);
     assert.deepEqual(await page(`/markets/${jup}`), { status: 302, location: `/app/markets/${jup}`, body: '' });

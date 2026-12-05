@@ -6,6 +6,7 @@ RUN npm ci
 
 COPY index.html vite.config.ts tsconfig.json components.json ./
 COPY src ./src
+COPY data ./data
 COPY server.js mcp.js ./
 COPY lib ./lib
 COPY public ./public

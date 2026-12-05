@@ -12,12 +12,14 @@ import {
   ExternalLink,
   RefreshCw,
   Search,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
+import { ShareCardDialog } from '@/components/ShareCardDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -131,7 +133,10 @@ export default function AppPage() {
   const [sizeInput, setSizeInput] = useState(String(initialSize));
   const [activeSize, setActiveSize] = useState(initialSize);
   const [maxLossInput, setMaxLossInput] = useState('3');
-  const [simulateOutage, setSimulateOutage] = useState(false);
+  const [simulateOutage, setSimulateOutage] = useState(
+    () => new URLSearchParams(location.search).get('outage') === '1',
+  );
+  const [shareOpen, setShareOpen] = useState(false);
 
   const [plan, setPlan] = useState<any | null>(null);
   const [pools, setPools] = useState<PoolEntry[]>([]);
@@ -551,17 +556,22 @@ export default function AppPage() {
                 )}
               </div>
 
-              {scoreValue !== null && (
-                <div className="flex shrink-0 items-center gap-4 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3">
-                  <div>
-                    <div className="text-xs text-[#737373]">Exit safety score</div>
-                    <div className="font-mono text-2xl font-semibold text-[#171717]">
-                      {Math.round(scoreValue)}
-                      <span className="text-sm font-normal text-[#737373]">/100</span>
+              <div className="flex shrink-0 items-center gap-3">
+                {scoreValue !== null && (
+                  <div className="flex items-center gap-4 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3">
+                    <div>
+                      <div className="text-xs text-[#737373]">Exit safety score</div>
+                      <div className="font-mono text-2xl font-semibold text-[#171717]">
+                        {Math.round(scoreValue)}
+                        <span className="text-sm font-normal text-[#737373]">/100</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
+                <Button type="button" variant="outline" size="sm" onClick={() => setShareOpen(true)}>
+                  <Share2 className="mr-1.5 h-3.5 w-3.5" /> Share
+                </Button>
+              </div>
             </div>
 
             {/* Key Metrics */}
@@ -913,6 +923,30 @@ export default function AppPage() {
       </main>
 
       <Footer />
+
+      <ShareCardDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        payload={
+          plan
+            ? {
+                kind: 'market',
+                symbol,
+                name: tokenName,
+                mint: activeMint,
+                sizeUsd: activeSize,
+                verdictLabel: verdict.label,
+                scoreValue,
+                safeLimitUsd: safe24hRoom ?? null,
+                bestHours: timing.label,
+                simulateOutage,
+                slicesCount: slices.length || 1,
+                recommendedSliceUsd: recommendedSlice ?? null,
+                blinkUrl: plan.actions?.blink,
+              }
+            : null
+        }
+      />
     </div>
   );
 }
