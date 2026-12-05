@@ -23,7 +23,7 @@ import { configureWatchAuth } from './lib/watch-auth.js';
 import { evaluateWatch } from './lib/watch-rules.js';
 import { startPoolProof } from './lib/pool-proof.js';
 import { startKolTracker } from './lib/kol-tracker.js';
-import { MARKETS, marketRoute, movedPath } from './public/markets.js';
+import { FEATURED_MARKETS, MARKETS, marketRoute, movedPath } from './public/markets.js';
 
 const fileRoot = fileURLToPath(new URL('./public/', import.meta.url));
 const distRoot = fileURLToPath(new URL('./dist/', import.meta.url));
@@ -264,8 +264,8 @@ export function createApp({
         else if (pathname === '/api/kol-tracker/history') payload = kolTracker.history(checkWallet(searchParams.get('wallet')));
         else if (pathname === '/api/sample') {
           const sample = searchParams.get('mint') ?? MARKETS[0].mint;
-          if (!MARKETS.some(market => market.mint === sample) && !discoveredMints.has(sample)) {
-            throw new PublicError(`The public sample covers ${MARKETS.map(market => market.symbol).join(', ')}. Sign in to plan any token.`, 400);
+          if (!FEATURED_MARKETS.some(market => market.mint === sample) && !discoveredMints.has(sample)) {
+            throw new PublicError(`The public sample covers ${FEATURED_MARKETS.map(market => market.symbol).join(', ')}. Sign in to plan any token.`, 400);
           }
           const rawSize = searchParams.get('size');
           const rawLoss = searchParams.get('maxLossPct');
@@ -379,6 +379,7 @@ export function buildRuntime({ history, upstream, now, poolProof, kolTracker, ..
     ...options,
     poolProof: poolProof ?? startPoolProof({
       loaders: { loadMarket: loaders.loadMarket, loadTrades: loaders.loadTrades, loadQuote: loaders.loadTokenQuote },
+      loadDiscover: () => discoverLongTail(),
     }),
     kolTracker: kolTracker ?? startKolTracker(),
   });

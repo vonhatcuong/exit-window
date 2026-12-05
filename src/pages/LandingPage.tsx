@@ -22,13 +22,18 @@ import {
 } from '@/lib/markets';
 
 const FALLBACK_SAMPLES: Record<string, { score: number; limitOutage: number; limitNormal: number; hours: string; topPool: string; topShare: number; verdict: 'safe' | 'split' }> = {
-  JUP: { score: 89, limitOutage: 9516, limitNormal: 31033, hours: '14–17 UTC', topPool: 'ZeroFi', topShare: 67, verdict: 'safe' },
-  WIF: { score: 61, limitOutage: 3900, limitNormal: 8900, hours: '15–18 UTC', topPool: 'Raydium', topShare: 72, verdict: 'split' },
-  JitoSOL: { score: 94, limitOutage: 28400, limitNormal: 54200, hours: '13–17 UTC', topPool: 'Orca', topShare: 41, verdict: 'safe' },
+  JUP: { score: 89, limitOutage: 9516, limitNormal: 31033, hours: '14–17 UTC', topPool: 'ZeroFi', topShare: 64, verdict: 'safe' },
+  BONK: { score: 84, limitOutage: 14200, limitNormal: 29500, hours: '14–18 UTC', topPool: 'Orca', topShare: 58, verdict: 'safe' },
+  RAY: { score: 78, limitOutage: 6800, limitNormal: 24100, hours: '13–17 UTC', topPool: 'Raydium', topShare: 79, verdict: 'safe' },
+  PENGU: { score: 72, limitOutage: 4200, limitNormal: 13800, hours: '15–18 UTC', topPool: 'Orca', topShare: 65, verdict: 'split' },
+  WBTC: { score: 86, limitOutage: 18500, limitNormal: 52000, hours: '13–16 UTC', topPool: 'Orca', topShare: 74, verdict: 'safe' },
+  JitoSOL: { score: 94, limitOutage: 0, limitNormal: 12697, hours: '13–17 UTC', topPool: 'Orca', topShare: 100, verdict: 'split' },
 };
 
+const HERO_SYMBOLS = ['JUP', 'BONK', 'RAY', 'PENGU', 'WBTC', 'JitoSOL'];
+
 export function LandingPage() {
-  const [selectedSymbol, setSelectedSymbol] = useState<'JUP' | 'WIF' | 'JitoSOL'>('JUP');
+  const [selectedSymbol, setSelectedSymbol] = useState<string>('JUP');
   const [withoutBiggest, setWithoutBiggest] = useState(true);
   const [sampleData, setSampleData] = useState<Record<string, ExitPlanResponse>>({});
   const [proofRows, setProofRows] = useState<LiveProofRow[]>([]);
@@ -76,7 +81,7 @@ export function LandingPage() {
 
   const live = sampleData[market.symbol];
   const hasLive = Boolean(live);
-  const fb = FALLBACK_SAMPLES[market.symbol];
+  const fb = FALLBACK_SAMPLES[market.symbol] ?? FALLBACK_SAMPLES.JUP;
   const score = hasLive
     ? (typeof live.exitScore === 'number' ? live.exitScore : (live.exitScore?.value ?? null))
     : fb.score;
@@ -132,13 +137,13 @@ export function LandingPage() {
                     <span className="h-2 w-2 rounded-full bg-[#0d9468]" />
                     <span>Live check · $5,000 sell</span>
                   </div>
-                  <div className="inline-flex rounded-lg border border-[#e6e6e1] bg-[#f1f1ec] p-1">
-                    {SAMPLE_MARKETS.map((m) => (
+                  <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#e6e6e1] bg-[#f1f1ec] p-1">
+                    {SAMPLE_MARKETS.filter((m) => HERO_SYMBOLS.includes(m.symbol)).map((m) => (
                       <button
                         key={m.symbol}
                         type="button"
-                        onClick={() => setSelectedSymbol(m.symbol as 'JUP' | 'WIF' | 'JitoSOL')}
-                        className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                        onClick={() => setSelectedSymbol(m.symbol)}
+                        className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                           selectedSymbol === m.symbol
                             ? 'bg-[#171717] text-white'
                             : 'text-[#5c5c5c] hover:text-[#171717]'

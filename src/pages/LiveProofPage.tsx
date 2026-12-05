@@ -116,9 +116,19 @@ function SpreadSparkline({
   );
 }
 
+interface LiveProofMarket {
+  symbol: string;
+  name?: string;
+  mint: string;
+  dynamic?: boolean;
+  issue?: string | null;
+}
+
 export function LiveProofPage() {
   const [rows, setRows] = useState<LiveProofRow[]>([]);
-  const [marketSymbols, setMarketSymbols] = useState<string[]>(['JUP', 'WIF', 'JitoSOL']);
+  const [marketsList, setMarketsList] = useState<LiveProofMarket[]>(
+    SAMPLE_MARKETS.map((m) => ({ symbol: m.symbol, name: m.name, mint: m.mint })),
+  );
   const [filter, setFilter] = useState<string>('ALL');
   const [everyMin, setEveryMin] = useState(5);
   const [loading, setLoading] = useState(true);
@@ -129,7 +139,7 @@ export function LiveProofPage() {
       .then((data) => {
         if (data?.checkEveryMinutes) setEveryMin(data.checkEveryMinutes);
         if (Array.isArray(data?.markets) && data.markets.length) {
-          setMarketSymbols(data.markets.map((m: { symbol: string }) => m.symbol));
+          setMarketsList(data.markets);
         }
         if (Array.isArray(data?.rows)) setRows(data.rows);
       })
@@ -171,18 +181,26 @@ export function LiveProofPage() {
   }, [rows]);
 
   const tokenCards = useMemo(() => {
-    return marketSymbols.map((sym) => {
-      const symbolRows = rows.filter((r) => r.symbol === sym);
+    return marketsList.map((mkt) => {
+      const symbolRows = rows.filter((r) => r.symbol === mkt.symbol || r.mint === mkt.mint);
       const latest = symbolRows[0] ?? null;
       const sparkPoints = symbolRows
         .slice(0, 20)
         .reverse()
         .map((r) => spreadPctOf(r))
         .filter((v): v is number => v !== null && Number.isFinite(v));
-      const meta = SAMPLE_MARKETS.find((m) => m.symbol === sym);
-      return { symbol: sym, mint: latest?.mint ?? meta?.mint ?? '', latest, sparkPoints };
+      return {
+        symbol: mkt.symbol,
+        mint: latest?.mint ?? mkt.mint ?? '',
+        dynamic: Boolean(mkt.dynamic),
+        marketIssue: mkt.issue ?? null,
+        latest,
+        sparkPoints,
+      };
     });
-  }, [rows, marketSymbols]);
+  }, [rows, marketsList]);
+
+  const marketSymbols = useMemo(() => marketsList.map((m) => m.symbol), [marketsList]);
 
   const filtered = filter === 'ALL' ? rows : rows.filter((r) => r.symbol === filter);
   const stepRow = metrics.showcaseRow;
@@ -245,7 +263,7 @@ export function LiveProofPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-[#5c5c5c]">
-              Stored in SQLite across JUP, WIF, and JitoSOL every {everyMin} minutes.
+              Stored in SQLite across {marketSymbols.length} Solana tokens (core + CoinGecko long-tail) every {everyMin} minutes.
             </CardContent>
           </Card>
 
@@ -348,9 +366,9 @@ export function LiveProofPage() {
           </div>
         )}
 
-        {/* 3. Three Token Visual Showcase Cards */}
-        <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
-          {tokenCards.map(({ symbol, mint, latest, sparkPoints }) => {
+        {/* 3. Multi-Market Visual Showcase Cards */}
+        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {tokenCards.map(({ symbol, mint, dynamic, marketIssue, latest, sparkPoints }) => {
             const st = latest ? statusOf(latest) : '';
             const badge = statusMeta(st);
             const spread = latest ? spreadPctOf(latest) : null;
@@ -366,8 +384,13 @@ export function LiveProofPage() {
               <Card key={symbol} className="flex flex-col justify-between">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <CardTitle className="text-xl">{symbol}</CardTitle>
+                      {dynamic && (
+                        <Badge variant="outline" className="border-[#dfd9f6] bg-[#f3f0fc] text-[10px] text-[#5b45b8]">
+                          Long-Tail
+                        </Badge>
+                      )}
                       {latest?.sample?.dex && (
                         <span className="font-mono text-xs text-[#737373]">
                           {latest.sample.dex}
@@ -378,7 +401,7 @@ export function LiveProofPage() {
                   </div>
                   <CardDescription className="text-xs leading-relaxed">
                     {latest?.assessment?.reason ??
-                      (latest?.issue ? latest.issue : 'Waiting for next 5-minute check…')}
+                      (latest?.issue || marketIssue || 'Waiting for next 5-minute check…')}
                   </CardDescription>
                 </CardHeader>
 
@@ -492,7 +515,7 @@ export function LiveProofPage() {
                 Showing latest {Math.min(filtered.length, 30)} recorded checks from SQLite.
               </p>
             </div>
-            <div className="inline-flex self-start rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] p-1">
+            <div className="flex flex-wrap self-start gap-1 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] p-1">
               {['ALL', ...marketSymbols].map((sym) => (
                 <button
                   key={sym}

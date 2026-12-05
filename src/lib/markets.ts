@@ -5,6 +5,7 @@ export interface MarketMeta {
   symbol: string;
   name: string;
   mint: string;
+  category?: string;
   defaultTopPool: string;
   defaultSharePct: number;
 }
@@ -14,13 +15,15 @@ export const SAMPLE_MARKETS: MarketMeta[] = [
     symbol: 'JUP',
     name: 'Jupiter',
     mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
+    category: 'DeFi',
     defaultTopPool: 'ZeroFi',
-    defaultSharePct: 67,
+    defaultSharePct: 64,
   },
   {
     symbol: 'WIF',
     name: 'dogwifhat',
     mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',
+    category: 'Meme',
     defaultTopPool: 'Raydium',
     defaultSharePct: 72,
   },
@@ -28,8 +31,49 @@ export const SAMPLE_MARKETS: MarketMeta[] = [
     symbol: 'JitoSOL',
     name: 'Jito Staked SOL',
     mint: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn',
+    category: 'LST',
     defaultTopPool: 'Orca',
-    defaultSharePct: 41,
+    defaultSharePct: 100,
+  },
+  {
+    symbol: 'BONK',
+    name: 'Bonk',
+    mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+    category: 'Meme',
+    defaultTopPool: 'Orca',
+    defaultSharePct: 58,
+  },
+  {
+    symbol: 'RAY',
+    name: 'Raydium',
+    mint: '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R',
+    category: 'DeFi',
+    defaultTopPool: 'Raydium',
+    defaultSharePct: 79,
+  },
+  {
+    symbol: 'PENGU',
+    name: 'Pudgy Penguins',
+    mint: '2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv',
+    category: 'Consumer',
+    defaultTopPool: 'Orca',
+    defaultSharePct: 65,
+  },
+  {
+    symbol: 'WBTC',
+    name: 'Wrapped BTC',
+    mint: '3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh',
+    category: 'Cross-chain',
+    defaultTopPool: 'Orca',
+    defaultSharePct: 74,
+  },
+  {
+    symbol: 'WETH',
+    name: 'Wrapped ETH',
+    mint: '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs',
+    category: 'Cross-chain',
+    defaultTopPool: 'Orca',
+    defaultSharePct: 68,
   },
 ];
 
