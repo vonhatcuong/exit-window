@@ -67,5 +67,5 @@ jobs:
 
       - name: Verify live HTTPS endpoint
         run: |
-          curl -fsS https://ahaform.tech/ | grep -q "Space Grotesk"
+          curl -fsS https://ahaform.tech/ | grep -q "Space+Grotesk"
           curl -fsS https://ahaform.tech/exit-window-icon.svg | grep -q "<svg"
