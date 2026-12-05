@@ -75,16 +75,22 @@ export function LandingPage() {
   }, []);
 
   const live = sampleData[market.symbol];
+  const hasLive = Boolean(live);
   const fb = FALLBACK_SAMPLES[market.symbol];
-  const score = live?.exitScore?.value ?? fb.score;
-  const outageLimit = live?.capacity?.p10OutageUsd ?? fb.limitOutage;
-  const normalLimit = live?.capacity?.p10Usd ?? fb.limitNormal;
+  const score = hasLive
+    ? (typeof live.exitScore === 'number' ? live.exitScore : (live.exitScore?.value ?? null))
+    : fb.score;
+  const outageLimit = hasLive ? (live.capacity?.p10OutageUsd ?? null) : fb.limitOutage;
+  const normalLimit = hasLive ? (live.capacity?.p10Usd ?? null) : fb.limitNormal;
   const displayedLimit = withoutBiggest ? outageLimit : normalLimit;
   const topPoolName = live?.capacity?.excludedPool?.dex ?? fb.topPool;
-  const isSplit = displayedLimit < 5000 || (withoutBiggest && live?.verdict === 'wait');
+  const isBlocked = hasLive && live.verdict === 'blocked';
+  const isSplit = hasLive
+    ? live.verdict !== 'fits' && (displayedLimit === null || displayedLimit < 5000)
+    : displayedLimit !== null && displayedLimit < 5000;
   const timing = bestHoursFromProfile(live?.timing?.profile);
-  const slices = isSplit ? 6 : 4;
-  const perOrder = Math.round(5000 / slices);
+  const slices = live?.ladder?.slices?.length ?? (isSplit ? 6 : 4);
+  const perOrder = live?.ladder?.slices?.[0]?.sizeUsd ?? Math.round(5000 / slices);
 
   return (
     <div className="min-h-screen bg-[#f7f7f4] text-[#171717]">
@@ -147,24 +153,30 @@ export function LandingPage() {
                 {/* Plain-English Verdict Banner */}
                 <div
                   className={`mt-4 flex flex-col gap-1 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
-                    isSplit
-                      ? 'border-[#fde68a] bg-[#fffbeb]'
-                      : 'border-[#a7f3d0] bg-[#ecfdf5]'
+                    isBlocked
+                      ? 'border-[#f5c2c7] bg-[#fdf2f2]'
+                      : isSplit
+                        ? 'border-[#fde68a] bg-[#fffbeb]'
+                        : 'border-[#a7f3d0] bg-[#ecfdf5]'
                   }`}
                 >
                   <span
                     className={`text-sm font-bold ${
-                      isSplit ? 'text-[#b45309]' : 'text-[#0d9468]'
+                      isBlocked ? 'text-[#b42318]' : isSplit ? 'text-[#b45309]' : 'text-[#0d9468]'
                     }`}
                   >
-                    {isSplit ? 'Split your sell' : 'Safe to sell'}
+                    {isBlocked ? 'Blocked — high risk' : isSplit ? 'Split or wait' : 'Safe to sell'}
                   </span>
                   <p className="text-sm text-[#171717]">
-                    {withoutBiggest
-                      ? isSplit
-                        ? `Slow-day limit (${formatUsd(displayedLimit)}) is tight without ${topPoolName}.`
-                        : `Even if the biggest pool (${topPoolName}) goes offline.`
-                      : `All active pools easily cover a $5,000 exit.`}
+                    {isBlocked
+                      ? 'Blocked by safety checks (e.g. active mint authority).'
+                      : displayedLimit === null
+                        ? `Insufficient 28-day pool history to size ${withoutBiggest ? 'outage ' : ''}capacity safely.`
+                        : withoutBiggest
+                          ? isSplit
+                            ? `Slow-day limit (${formatUsd(displayedLimit)}) is tight without ${topPoolName}.`
+                            : `Even if the biggest pool (${topPoolName}) goes offline.`
+                          : `24h slow-day depth covers ${formatUsd(displayedLimit)}.`}
                   </p>
                 </div>
 
@@ -172,14 +184,14 @@ export function LandingPage() {
                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="rounded-xl border border-[#e6e6e1] bg-[#f7f7f4] p-3.5">
                     <span className="block text-xs text-[#737373]">Exit Score</span>
-                    <strong className="mt-1 block text-xl font-semibold tracking-tight text-[#0d9468]">
-                      {score} / 100
+                    <strong className={`mt-1 block text-xl font-semibold tracking-tight ${score !== null && score < 50 ? 'text-[#b42318]' : 'text-[#0d9468]'}`}>
+                      {score !== null ? `${score} / 100` : '—'}
                     </strong>
                   </div>
                   <div className="rounded-xl border border-[#e6e6e1] bg-[#f7f7f4] p-3.5">
                     <span className="block text-xs text-[#737373]">Slow-day limit</span>
                     <strong className="mt-1 block text-xl font-semibold tracking-tight text-[#171717]">
-                      {formatUsd(displayedLimit)}
+                      {displayedLimit !== null ? formatUsd(displayedLimit) : 'Unknown'}
                     </strong>
                   </div>
                   <div className="rounded-xl border border-[#e6e6e1] bg-[#f7f7f4] p-3.5">
@@ -498,7 +510,7 @@ export function LandingPage() {
                           },
                         ]
                     ).map((row) => {
-                      const ok = row.assessment?.verdict === 'fits_under_stress';
+                      const ok = (row.assessment?.status ?? row.assessment?.verdict) === 'fits_under_stress';
                       return (
                         <TableRow key={row.symbol}>
                           <TableCell><b className="text-[#171717]">{row.symbol}</b></TableCell>

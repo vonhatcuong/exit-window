@@ -108,13 +108,14 @@ export function shortAddr(addr: string | null | undefined, head = 6, tail = 4): 
   return `${addr.slice(0, head)}…${addr.slice(-tail)}`;
 }
 
-export function formatUsd(n: number | null | undefined, digits = 0): string {
+export function formatUsd(n: number | null | undefined, digits?: number): string {
   if (typeof n !== 'number' || !Number.isFinite(n)) return '—';
+  const resolved = digits ?? (Math.abs(n) > 0 && Math.abs(n) < 10 ? 2 : 0);
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
-    maximumFractionDigits: digits,
-    minimumFractionDigits: digits,
+    maximumFractionDigits: resolved,
+    minimumFractionDigits: resolved,
   }).format(n);
 }
 

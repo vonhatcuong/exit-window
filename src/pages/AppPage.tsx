@@ -93,25 +93,25 @@ interface WatchItem {
 const QUICK_SIZES = [2500, 10000, 50000, 100000];
 const HORIZON_OPTIONS = [1, 6, 24, 72] as const;
 
-function friendlyVerdict(verdict?: string, blockersCount = 0) {
+function friendlyVerdict(verdict?: string, _blockersCount = 0) {
   const v = (verdict ?? '').toLowerCase();
-  if (blockersCount > 0 || v.includes('avoid') || v.includes('block')) {
+  if (v === 'blocked' || v.includes('avoid') || v.includes('block')) {
     return {
-      label: 'Caution — thin exit',
+      label: 'Blocked — high risk',
       tone: 'border-[#f5c2c7] bg-[#fdf2f2] text-[#b42318]',
       icon: ShieldAlert,
     };
   }
-  if (v.includes('split') || v.includes('slice') || v.includes('wait')) {
+  if (v === 'tight' || v.includes('split') || v.includes('slice') || v.includes('wait')) {
     return {
-      label: 'Split your sell',
+      label: 'Split or wait',
       tone: 'border-[#fde68a] bg-[#fffbeb] text-[#92400e]',
       icon: AlertTriangle,
     };
   }
-  if (v.includes('easy') || v.includes('clear') || v.includes('clean') || v.includes('ready')) {
+  if (v === 'fits' || v.includes('easy') || v.includes('clear') || v.includes('clean') || v.includes('ready')) {
     return {
-      label: 'Clean exit available',
+      label: 'Safe to sell',
       tone: 'border-[#bce6d4] bg-[#eefaf4] text-[#0a7f56]',
       icon: ShieldCheck,
     };
@@ -174,7 +174,15 @@ export default function AppPage() {
     fetch('/api/discover')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (Array.isArray(data?.tokens)) setDiscoveredTokens(data.tokens.slice(0, 8));
+        if (Array.isArray(data?.tokens)) {
+          const clean = (data.tokens as DiscoveredToken[]).filter(
+            (t) =>
+              (!t.symbol || /^[\x20-\x7E]+$/.test(t.symbol)) &&
+              Number.isFinite(t.tvlUsd) &&
+              t.tvlUsd <= 10_000_000_000,
+          );
+          setDiscoveredTokens(clean.slice(0, 8));
+        }
       })
       .catch(() => {});
   }, []);
@@ -213,7 +221,7 @@ export default function AppPage() {
             return;
           }
           setPlan(sampleData);
-          setPools([]);
+          setPools(Array.isArray(sampleData?.pools) ? sampleData.pools : []);
           setLoading(false);
           return;
         }
@@ -245,10 +253,14 @@ export default function AppPage() {
 
         if (marketRes.ok) {
           const marketData = await marketRes.json().catch(() => null);
-          const list = Array.isArray(marketData?.pools) ? marketData.pools : [];
+          const list = Array.isArray(marketData?.pools) && marketData.pools.length
+            ? marketData.pools
+            : Array.isArray(planData?.pools)
+              ? planData.pools
+              : [];
           setPools(list);
         } else {
-          setPools([]);
+          setPools(Array.isArray(planData?.pools) ? planData.pools : []);
         }
       } catch {
         setError('Network error while checking Solana liquidity. Please try again.');
@@ -1095,11 +1107,11 @@ export default function AppPage() {
               <TabsContent value="pools" className="mt-4">
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-lg">On-chain liquidity sources</CardTitle>
+                    <CardTitle className="text-lg">Direct USDC liquidity pools</CardTitle>
                     <CardDescription>
                       {topPool
-                        ? `Largest venue is ${topPool.dex ?? topPool.name ?? 'top pool'}. Toggle "What if top pool goes offline?" above to stress-test.`
-                        : 'Tracked Solana DEX pools for this mint.'}
+                        ? `Largest direct USDC pool is ${topPool.dex ?? topPool.name ?? 'top pool'}. Note: Jupiter also routes multi-hop through SOL pairs.`
+                        : 'Direct token / USDC pools tracked on Solana (Jupiter routes multi-hop through SOL automatically).'}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>

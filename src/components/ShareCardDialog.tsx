@@ -205,9 +205,9 @@ function renderCardToCanvas(
       cardW,
       cardH,
       'Hidden slippage paid',
-      `-${formatUsd(payload.hiddenCostUsd)}`,
+      payload.hiddenCostUsd > 0 ? `-${formatUsd(payload.hiddenCostUsd)}` : '$0',
       slipPctText,
-      '#b42318',
+      payload.hiddenCostUsd > 0 ? '#b42318' : '#171717',
     );
     drawStatBox(
       ctx,
@@ -222,17 +222,20 @@ function renderCardToCanvas(
     );
 
     // Insight strip
-    ctx.fillStyle = '#fdf2f2';
+    const hasWorst = Boolean(payload.worstHiddenCostUsd && payload.worstHiddenCostUsd > 0);
+    const hasSells = payload.sells > 0;
+    ctx.fillStyle = hasWorst ? '#fdf2f2' : '#f7f7f4';
     roundRect(ctx, 78, 424, W - 156, 72, 12);
     ctx.fill();
-    ctx.strokeStyle = '#f5c2c7';
+    ctx.strokeStyle = hasWorst ? '#f5c2c7' : '#e6e6e1';
     ctx.stroke();
-    ctx.fillStyle = '#7a271a';
+    ctx.fillStyle = hasWorst ? '#7a271a' : '#5c5c5c';
     ctx.font = '500 20px "Plus Jakarta Sans", -apple-system, sans-serif';
-    const worstLine =
-      payload.worstHiddenCostUsd && payload.worstHiddenCostUsd > 0
-        ? `Worst single sell cost ${formatUsd(payload.worstHiddenCostUsd)} in avoidable slippage (${shortAddr(payload.worstTx, 6, 4)}).`
-        : `All ${payload.sells} recent sells scored cleanly against pre-trade pool liquidity.`;
+    const worstLine = hasWorst
+      ? `Worst single sell cost ${formatUsd(payload.worstHiddenCostUsd)} in avoidable slippage (${shortAddr(payload.worstTx, 6, 4)}).`
+      : hasSells
+        ? `All ${payload.sells} recent sells scored cleanly against pre-trade pool liquidity.`
+        : `No on-chain sells recorded for this public wallet in the last ${payload.days} days.`;
     ctx.fillText(worstLine, 102, 467);
   } else if (payload.kind === 'wallet') {
     ctx.fillStyle = '#171717';
