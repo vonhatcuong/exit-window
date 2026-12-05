@@ -1,0 +1,172 @@
+export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+export const SOLANA_MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+export interface MarketMeta {
+  symbol: string;
+  name: string;
+  mint: string;
+  defaultTopPool: string;
+  defaultSharePct: number;
+}
+
+export const SAMPLE_MARKETS: MarketMeta[] = [
+  {
+    symbol: 'JUP',
+    name: 'Jupiter',
+    mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
+    defaultTopPool: 'ZeroFi',
+    defaultSharePct: 67,
+  },
+  {
+    symbol: 'WIF',
+    name: 'dogwifhat',
+    mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',
+    defaultTopPool: 'Raydium',
+    defaultSharePct: 72,
+  },
+  {
+    symbol: 'JitoSOL',
+    name: 'Jito Staked SOL',
+    mint: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn',
+    defaultTopPool: 'Orca',
+    defaultSharePct: 41,
+  },
+];
+
+export interface ExitPlanResponse {
+  asOf?: string;
+  mint: string;
+  sizeUsd: number;
+  maxLossPct?: number;
+  verdict?: string;
+  verdictText?: string;
+  token?: { symbol?: string; name?: string; image?: string; priceUsd?: number };
+  capacity?: {
+    nowUsd?: number | null;
+    p10Usd?: number | null;
+    p10OutageUsd?: number | null;
+    horizonHours?: number;
+    hourlyP10Usd?: number | null;
+    hourlyP10OutageUsd?: number | null;
+    coveragePct?: number;
+    excludedPool?: { dex?: string; address?: string; sharePct?: number };
+  };
+  timing?: {
+    profile?: Array<{ hourUtc: number; medianCapacityUsd: number; p10CapacityUsd: number }>;
+  };
+  ladder?: {
+    source?: string;
+    slices?: Array<{ sizeUsd: number; outUsd: number; priceImpactPct?: number | null; gapBps?: number | null }>;
+  };
+  exitScore?: {
+    value?: number;
+    band?: string;
+    contributions?: Array<{ factor: string; points: number; max: number; text: string }>;
+  };
+  blockers?: Array<{ code: string; severity: string; text: string }>;
+  confidence?: { level?: string; reasons?: string[] };
+}
+
+export interface LiveProofRow {
+  mint: string;
+  symbol: string;
+  checkedAt: string;
+  issue?: string | null;
+  sample?: {
+    tx: string;
+    tradedAt: string;
+    inputUsdc: number;
+    pool: string;
+    dex: string;
+  } | null;
+  assessment?: {
+    verdict?: string;
+    status?: string;
+  } | null;
+  quote?: {
+    outputUsdc?: number;
+    receivedAt?: string;
+    venues?: string[];
+  } | null;
+}
+
+export function shortAddr(addr: string | null | undefined, head = 6, tail = 4): string {
+  if (!addr) return '—';
+  if (addr.length <= head + tail + 2) return addr;
+  return `${addr.slice(0, head)}…${addr.slice(-tail)}`;
+}
+
+export function formatUsd(n: number | null | undefined, digits = 0): string {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return '—';
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: digits,
+    minimumFractionDigits: digits,
+  }).format(n);
+}
+
+export function bestHoursFromProfile(
+  profile?: Array<{ hourUtc: number; p10CapacityUsd: number }>,
+): { label: string; bars: Array<{ hour: number; heightPct: number; kind: 'low' | 'mid' | 'best' }> } {
+  if (!profile?.length) {
+    const heights = [40, 24, 20, 46, 56, 70, 92, 100, 84, 62, 48, 28];
+    return {
+      label: '14–17 UTC',
+      bars: heights.map((h, idx) => ({
+        hour: idx * 2,
+        heightPct: h,
+        kind: h >= 80 ? 'best' : h <= 30 ? 'low' : 'mid',
+      })),
+    };
+  }
+  const twoHour = [];
+  for (let h = 0; h < 24; h += 2) {
+    const a = profile.find((x) => x.hourUtc === h)?.p10CapacityUsd ?? 0;
+    const b = profile.find((x) => x.hourUtc === h + 1)?.p10CapacityUsd ?? a;
+    twoHour.push({ hour: h, val: (a + b) / 2 });
+  }
+  const maxVal = Math.max(...twoHour.map((x) => x.val), 1);
+  let bestStart = 14;
+  let bestScore = -1;
+  for (let i = 0; i < profile.length; i++) {
+    const sum = [0, 1, 2].reduce(
+      (acc, k) => acc + (profile[(i + k) % profile.length]?.p10CapacityUsd ?? 0),
+      0,
+    );
+    if (sum > bestScore) {
+      bestScore = sum;
+      bestStart = profile[i].hourUtc;
+    }
+  }
+  const endHour = (bestStart + 3) % 24;
+  const pad = (x: number) => String(x).padStart(2, '0');
+  const bars = twoHour.map((item) => {
+    const pct = Math.max(18, Math.round((item.val / maxVal) * 100));
+    const kind: 'low' | 'mid' | 'best' = pct >= 76 ? 'best' : pct <= 36 ? 'low' : 'mid';
+    return { hour: item.hour, heightPct: pct, kind };
+  });
+  return { label: `${pad(bestStart)}–${pad(endHour)} UTC`, bars };
+}
+
+export function timeAgo(iso?: string | null): string {
+  if (!iso) return 'Just now';
+  const diffSec = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
+  if (diffSec < 60) return `${diffSec}s ago`;
+  const min = Math.floor(diffSec / 60);
+  if (min < 60) return `${min}m ago`;
+  const hr = Math.floor(min / 60);
+  return `${hr}h ago`;
+}
+
+export const BOT_LOGOS = [
+  { name: 'OpenClaw', src: '/assets/bots-light/openclaw.svg' },
+  { name: 'Muse', src: '/assets/bots-light/muse.svg' },
+  { name: 'Claude', src: '/assets/bots-light/claude.svg' },
+  { name: 'Cursor', src: '/assets/bots-light/cursor.svg' },
+  { name: 'Codex', src: '/assets/bots-light/openai.svg' },
+  { name: 'Manus', src: '/assets/bots-light/manus.svg' },
+  { name: 'elizaOS', src: '/assets/bots-light/elizaos.png' },
+  { name: 'Telegram', src: '/assets/bots-light/telegram.svg' },
+  { name: 'n8n', src: '/assets/bots-light/n8n.svg' },
+];

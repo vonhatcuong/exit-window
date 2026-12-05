@@ -25,6 +25,7 @@ import { startPoolProof } from './lib/pool-proof.js';
 import { MARKETS, marketRoute, movedPath } from './public/markets.js';
 
 const fileRoot = fileURLToPath(new URL('./public/', import.meta.url));
+const distRoot = fileURLToPath(new URL('./dist/', import.meta.url));
 const browserSdk = new URL('./node_modules/@supabase/supabase-js/dist/umd/supabase.js', import.meta.url);
 // Reachable without an account: sign-in configuration, the evidence board and the landing page's sample.
 const PUBLIC_API = new Set(['/api/auth/config', '/api/live-proof', '/api/sample']);
@@ -32,11 +33,20 @@ const PAGES = {
   '/': 'landing.html', '/login': 'login.html', '/app': 'app.html', '/app/wallet': 'wallet.html',
   '/app/settings': 'settings.html', '/bots': 'bots.html', '/live-proof': 'live-proof.html',
 };
+const SPA_MARKET_ROUTE = /^\/app\/markets\/[1-9A-HJ-NP-Za-km-z]{32,44}(?:\/(?:capacity|timing|impact|flow|execute|replay|watch))?\/?$/;
+const SAFE_STATIC_PATH = /^[a-z0-9/_.-]+$/i;
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8',
+  '.woff': 'font/woff',
   '.woff2': 'font/woff2',
 };
 
@@ -232,14 +242,28 @@ export function createApp({
       return;
     }
     const page = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;
+    const isSpaRoute = Boolean(
+      PAGES[page] || page === '/settings' || page === '/audit' || marketRoute(pathname) || SPA_MARKET_ROUTE.test(pathname),
+    );
     const file = PAGES[page] ?? (marketRoute(pathname) ? 'app.html' : pathname.slice(1));
+    if (isSpaRoute) {
+      try {
+        const body = await readFile(distRoot + 'index.html');
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' }).end(body);
+        return;
+      } catch {
+        // Fall through to legacy static HTML when dist/ is absent.
+      }
+    }
     const type = contentTypes[extname(file)];
-    if (!type || !/^[a-z0-9.-]+$/i.test(file)) {
+    if (!type || !SAFE_STATIC_PATH.test(file) || file.includes('..') || file.startsWith('/') || file.includes('//')) {
       response.writeHead(404).end('Not found');
       return;
     }
     try {
-      const body = await readFile(watchAuth && file === 'supabase.js' ? browserSdk : fileRoot + file);
+      const body = watchAuth && file === 'supabase.js'
+        ? await readFile(browserSdk)
+        : await readFile(distRoot + file).catch(() => readFile(fileRoot + file));
       response.writeHead(200, { 'content-type': type, 'x-content-type-options': 'nosniff' }).end(body);
     } catch {
       response.writeHead(404).end('Not found');

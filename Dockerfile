@@ -4,12 +4,14 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
+COPY index.html vite.config.ts tsconfig.json components.json ./
+COPY src ./src
 COPY server.js mcp.js ./
 COPY lib ./lib
 COPY public ./public
 COPY test ./test
 
-RUN npm test && npm prune --omit=dev
+RUN npm run build && npm test && npm prune --omit=dev
 
 USER node
 ENV NODE_ENV=production \

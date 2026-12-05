@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+:root {
+  --background: #f7f7f4;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --muted: #f1f1ec;
+  --muted-foreground: #5c5c5c;
+  --subtle: #737373;
+  --border: #e6e6e1;
+  --border-strong: #d5d5ce;
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+  --accent-emerald: #0d9468;
+  --accent-violet: #5b45b8;
+  --radius: 0.5rem;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+}
+
+.pixel-mark {
+  display: grid;
+  grid-template-columns: repeat(3, 5px);
+  grid-template-rows: repeat(3, 5px);
+  gap: 1.5px;
+}
+.pixel-mark i {
+  display: block;
+  border-radius: 1px;
+}
+.pixel-mark .p1 { background: #8a74e6; }
+.pixel-mark .p2 { background: #8bb8f0; }
+.pixel-mark .p3 { background: #f2a08e; }
+.pixel-mark .p0 { background: transparent; }
+
+.footer-wave {
+  height: 16px;
+  width: 100%;
+  background: linear-gradient(90deg, #b8c6f8, #d4bbf7, #f4c2b8, #a7e4cf, #b8c6f8);
+  filter: blur(10px);
+  opacity: 0.55;
+}

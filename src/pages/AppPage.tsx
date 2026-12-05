@@ -1,0 +1,918 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowUpRight,
+  Bell,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Check,
+  ExternalLink,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  SlidersHorizontal,
+} from 'lucide-react';
+import { Navbar } from '@/components/Navbar';
+import { Footer } from '@/components/Footer';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { apiFetch, useSession, walletOf } from '@/lib/auth';
+import {
+  bestHoursFromProfile,
+  formatUsd,
+  SAMPLE_MARKETS,
+  shortAddr,
+  SOLANA_MINT_RE,
+  timeAgo,
+} from '@/lib/markets';
+import { cn } from '@/lib/utils';
+
+interface PoolEntry {
+  address?: string;
+  dex?: string;
+  name?: string;
+  sharePct?: number;
+  volume24hUsd?: number | null;
+  volumeUsd?: number | null;
+  tvlUsd?: number | null;
+  liquidityUsd?: number | null;
+  error?: string;
+}
+
+interface WatchItem {
+  id: string;
+  active: boolean;
+  createdAt?: string;
+  nextCheckAt?: string | null;
+  plan?: {
+    mint: string;
+    positionUsd: number;
+    horizonHours: number;
+    participationPct: number;
+    maxGapBps: number | null;
+  };
+  lastCheck?: {
+    checkedAt?: string;
+    status?: string;
+    plan?: { verdict?: string } | null;
+  } | null;
+}
+
+const QUICK_SIZES = [2500, 10000, 50000, 100000];
+const HORIZON_OPTIONS = [1, 6, 24, 72] as const;
+
+function friendlyVerdict(verdict?: string, blockersCount = 0) {
+  const v = (verdict ?? '').toLowerCase();
+  if (blockersCount > 0 || v.includes('avoid') || v.includes('block')) {
+    return {
+      label: 'Caution — thin exit',
+      tone: 'border-[#f5c2c7] bg-[#fdf2f2] text-[#b42318]',
+      icon: ShieldAlert,
+    };
+  }
+  if (v.includes('split') || v.includes('slice') || v.includes('wait')) {
+    return {
+      label: 'Split your sell',
+      tone: 'border-[#fde68a] bg-[#fffbeb] text-[#92400e]',
+      icon: AlertTriangle,
+    };
+  }
+  if (v.includes('easy') || v.includes('clear') || v.includes('clean') || v.includes('ready')) {
+    return {
+      label: 'Clean exit available',
+      tone: 'border-[#bce6d4] bg-[#eefaf4] text-[#0a7f56]',
+      icon: ShieldCheck,
+    };
+  }
+  return {
+    label: verdict || 'Checked',
+    tone: 'border-[#dfd9f6] bg-[#f3f0fc] text-[#5b45b8]',
+    icon: ShieldCheck,
+  };
+}
+
+export default function AppPage() {
+  const params = useParams<{ mint?: string; feature?: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const sessionState = useSession();
+  const signedWallet = walletOf(sessionState.session);
+
+  const initialMint = useMemo(() => {
+    const q = new URLSearchParams(location.search).get('mint');
+    if (params.mint && SOLANA_MINT_RE.test(params.mint)) return params.mint;
+    if (q && SOLANA_MINT_RE.test(q)) return q;
+    return SAMPLE_MARKETS[0].mint;
+  }, [params.mint, location.search]);
+
+  const initialSize = useMemo(() => {
+    const q = Number(new URLSearchParams(location.search).get('size'));
+    return Number.isFinite(q) && q >= 100 && q <= 10_000_000 ? q : 50000;
+  }, [location.search]);
+
+  const [mintInput, setMintInput] = useState(initialMint);
+  const [activeMint, setActiveMint] = useState(initialMint);
+  const [sizeInput, setSizeInput] = useState(String(initialSize));
+  const [activeSize, setActiveSize] = useState(initialSize);
+  const [maxLossInput, setMaxLossInput] = useState('3');
+  const [simulateOutage, setSimulateOutage] = useState(false);
+
+  const [plan, setPlan] = useState<any | null>(null);
+  const [pools, setPools] = useState<PoolEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const [watches, setWatches] = useState<WatchItem[]>([]);
+  const [watchHorizon, setWatchHorizon] = useState<1 | 6 | 24 | 72>(24);
+  const [watchBusy, setWatchBusy] = useState(false);
+  const [watchNote, setWatchNote] = useState<string | null>(null);
+
+  const loginHref = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
+
+  const fetchPlan = useCallback(
+    async (mint: string, size: number, maxLoss: number) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const [planRes, marketRes] = await Promise.all([
+          apiFetch(
+            `/api/exit-plan?mint=${encodeURIComponent(mint)}&size=${encodeURIComponent(
+              String(size),
+            )}&maxLossPct=${encodeURIComponent(String(maxLoss))}`,
+          ),
+          apiFetch(`/api/market?mint=${encodeURIComponent(mint)}`),
+        ]);
+
+        if (planRes.status === 401) {
+          if (sessionState.mode === 'accounts') {
+            setError('Sign in with your Solana wallet to run custom market exit plans.');
+          } else {
+            setError('Please sign in to load this market.');
+          }
+          setPlan(null);
+          setLoading(false);
+          return;
+        }
+
+        const planData = await planRes.json().catch(() => null);
+        if (!planRes.ok) {
+          setError(planData?.error ?? 'Could not load an exit plan for this token right now.');
+          setPlan(null);
+          setLoading(false);
+          return;
+        }
+        setPlan(planData);
+
+        if (marketRes.ok) {
+          const marketData = await marketRes.json().catch(() => null);
+          const list = Array.isArray(marketData?.pools) ? marketData.pools : [];
+          setPools(list);
+        } else {
+          setPools([]);
+        }
+      } catch {
+        setError('Network error while checking Solana liquidity. Please try again.');
+        setPlan(null);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [sessionState.mode],
+  );
+
+  const fetchWatches = useCallback(
+    async (mint: string) => {
+      if (sessionState.mode === 'accounts' && !signedWallet) {
+        setWatches([]);
+        return;
+      }
+      try {
+        const res = await apiFetch(`/api/watches?mint=${encodeURIComponent(mint)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        setWatches(Array.isArray(data?.watches) ? data.watches : []);
+      } catch {
+        // Silent fallback if watches are unavailable
+      }
+    },
+    [sessionState.mode, signedWallet],
+  );
+
+  useEffect(() => {
+    setMintInput(initialMint);
+    setActiveMint(initialMint);
+  }, [initialMint]);
+
+  useEffect(() => {
+    if (sessionState.mode === 'loading') return;
+    const ml = Number(maxLossInput);
+    const maxLoss = Number.isFinite(ml) && ml >= 0.5 && ml <= 20 ? ml : 3;
+    fetchPlan(activeMint, activeSize, maxLoss);
+    fetchWatches(activeMint);
+  }, [activeMint, activeSize, maxLossInput, sessionState.mode, sessionState.session, fetchPlan, fetchWatches]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = mintInput.trim();
+    if (!SOLANA_MINT_RE.test(cleaned)) {
+      setError('Paste a valid Solana token mint address (32–44 characters).');
+      return;
+    }
+    const parsedSize = Number(sizeInput.replace(/[^0-9.]/g, ''));
+    if (!Number.isFinite(parsedSize) || parsedSize < 100 || parsedSize > 10_000_000) {
+      setError('Enter a position size between $100 and $10,000,000.');
+      return;
+    }
+    setActiveMint(cleaned);
+    setActiveSize(parsedSize);
+    if (params.mint !== cleaned) {
+      navigate(`/app/markets/${cleaned}?size=${parsedSize}`, { replace: true });
+    }
+  };
+
+  const handleCopy = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 1600);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
+  const handleStartWatch = async () => {
+    if (sessionState.mode === 'accounts' && !signedWallet) {
+      navigate(loginHref);
+      return;
+    }
+    setWatchBusy(true);
+    setWatchNote(null);
+    try {
+      const res = await apiFetch('/api/watches', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          mint: activeMint,
+          positionUsd: activeSize,
+          horizonHours: watchHorizon,
+          participationPct: 5,
+          maxGapBps: activeSize > 100 ? 150 : null,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.status === 401) {
+        navigate(loginHref);
+        return;
+      }
+      if (!res.ok) {
+        setWatchNote(data?.error ?? 'Could not start watch.');
+        return;
+      }
+      setWatchNote('Watch active — checked every 5 minutes.');
+      await fetchWatches(activeMint);
+    } catch {
+      setWatchNote('Failed to create watch.');
+    } finally {
+      setWatchBusy(false);
+    }
+  };
+
+  const handleStopWatch = async (id: string) => {
+    try {
+      const res = await apiFetch(`/api/watches/${id}/stop`, { method: 'POST' });
+      if (res.ok) {
+        setWatches((prev) => prev.map((w) => (w.id === id ? { ...w, active: false } : w)));
+      }
+    } catch {
+      // Ignore
+    }
+  };
+
+  const symbol = plan?.token?.symbol ?? SAMPLE_MARKETS.find((m) => m.mint === activeMint)?.symbol ?? 'Token';
+  const tokenName = plan?.token?.name ?? SAMPLE_MARKETS.find((m) => m.mint === activeMint)?.name ?? '';
+  const slices = Array.isArray(plan?.ladder?.slices) ? plan.ladder.slices : [];
+  const recommendedSlice =
+    plan?.ladder?.recommendedSliceUsd ??
+    slices[0]?.sizeUsd ??
+    (simulateOutage ? plan?.capacity?.hourlyP10OutageUsd : plan?.capacity?.hourlyP10Usd);
+  const safe24hRoom = simulateOutage
+    ? (plan?.capacity?.p10OutageUsd ?? plan?.capacity?.p10Usd)
+    : plan?.capacity?.p10Usd;
+  const safeHourlyRoom = simulateOutage
+    ? (plan?.capacity?.hourlyP10OutageUsd ?? plan?.capacity?.hourlyP10Usd)
+    : plan?.capacity?.hourlyP10Usd;
+  const blockers: Array<{ code?: string; severity?: string; text?: string }> = Array.isArray(plan?.blockers)
+    ? plan.blockers
+    : [];
+  const verdict = friendlyVerdict(plan?.verdict, blockers.length);
+  const VerdictIcon = verdict.icon;
+
+  const timing = bestHoursFromProfile(plan?.timing?.profile);
+  const scoreValue =
+    typeof plan?.exitScore === 'number'
+      ? plan.exitScore
+      : typeof plan?.exitScore?.value === 'number'
+        ? plan.exitScore.value
+        : null;
+
+  const totalOutUsd = plan?.ladder?.totalOutUsd;
+  const estCostUsd =
+    typeof totalOutUsd === 'number' && typeof activeSize === 'number'
+      ? Math.max(0, activeSize - totalOutUsd)
+      : null;
+
+  const topPool = pools.find((p) => !p.error) ?? null;
+
+  return (
+    <div className="min-h-screen bg-[#f7f7f4] text-[#171717]">
+      <Navbar />
+
+      <main className="mx-auto max-w-[1260px] px-4 pt-24 pb-20 sm:px-6 lg:px-12">
+        {/* Header & Presets */}
+        <div className="flex flex-col gap-4 border-b border-[#e6e6e1] pb-6 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#737373]">
+              Market Workspace
+            </p>
+            <h1 className="mt-1.5 text-3xl font-semibold tracking-tight sm:text-4xl">
+              Plan your exit before you sell
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-sm text-[#5c5c5c] sm:text-base">
+              Pick a Solana token and your position size. We measure 28 days of slow trading days
+              and live Jupiter quotes so you can split sells cleanly without moving the market.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {SAMPLE_MARKETS.map((m) => (
+              <button
+                key={m.mint}
+                type="button"
+                onClick={() => {
+                  setMintInput(m.mint);
+                  setActiveMint(m.mint);
+                  navigate(`/app/markets/${m.mint}?size=${activeSize}`, { replace: true });
+                }}
+                className={cn(
+                  'rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors',
+                  activeMint === m.mint
+                    ? 'border-[#171717] bg-[#171717] text-white'
+                    : 'border-[#e6e6e1] bg-white text-[#5c5c5c] hover:text-[#171717]',
+                )}
+              >
+                {m.symbol}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Input Controls */}
+        <Card className="mt-6">
+          <CardContent className="p-4 sm:p-6">
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
+              <div className="md:col-span-5">
+                <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                  Solana token mint
+                </label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#737373]" />
+                  <Input
+                    value={mintInput}
+                    onChange={(e) => setMintInput(e.target.value)}
+                    placeholder="Paste Solana mint address..."
+                    className="pl-9 font-mono text-xs sm:text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-3">
+                <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                  Your position (USD)
+                </label>
+                <Input
+                  type="number"
+                  min={100}
+                  max={10000000}
+                  value={sizeInput}
+                  onChange={(e) => setSizeInput(e.target.value)}
+                  className="font-mono"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                  Max acceptable slip (%)
+                </label>
+                <Input
+                  type="number"
+                  step="0.5"
+                  min={0.5}
+                  max={20}
+                  value={maxLossInput}
+                  onChange={(e) => setMaxLossInput(e.target.value)}
+                  className="font-mono"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? 'Checking…' : 'Check exit'}
+                </Button>
+              </div>
+            </form>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f0eb] pt-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-[#737373]">Quick sizes:</span>
+                {QUICK_SIZES.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => {
+                      setSizeInput(String(s));
+                      setActiveSize(s);
+                    }}
+                    className={cn(
+                      'rounded-md border px-2.5 py-1 font-mono text-xs transition-colors',
+                      activeSize === s
+                        ? 'border-[#635bff] bg-[#f3f0fc] font-semibold text-[#5b45b8]'
+                        : 'border-[#e6e6e1] bg-[#f7f7f4] text-[#5c5c5c] hover:text-[#171717]',
+                    )}
+                  >
+                    {formatUsd(s)}
+                  </button>
+                ))}
+              </div>
+
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-3 py-1.5 text-xs font-medium text-[#171717]">
+                <Switch checked={simulateOutage} onCheckedChange={setSimulateOutage} />
+                <span>What if top pool goes offline?</span>
+              </label>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Auth or API Error Banner */}
+        {error && (
+          <Card className="mt-6 border-[#f5c2c7] bg-[#fdf2f2]">
+            <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#b42318]" />
+                <div>
+                  <p className="text-sm font-medium text-[#7a271a]">{error}</p>
+                  {sessionState.mode === 'accounts' && !signedWallet && (
+                    <p className="mt-1 text-xs text-[#912018]">
+                      Signing in is free, read-only, and unlocks live exit checks for any Solana mint.
+                    </p>
+                  )}
+                </div>
+              </div>
+              {sessionState.mode === 'accounts' && !signedWallet && (
+                <Button asChild size="sm">
+                  <Link to={loginHref}>Sign in with Solana</Link>
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Results */}
+        {loading && !plan ? (
+          <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <Card key={i}>
+                <CardContent className="space-y-3 p-6">
+                  <div className="h-4 w-28 animate-pulse rounded bg-[#eaeae4]" />
+                  <div className="h-9 w-36 animate-pulse rounded bg-[#eaeae4]" />
+                  <div className="h-3 w-full animate-pulse rounded bg-[#f1f1ec]" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : plan ? (
+          <>
+            {/* Summary Strip */}
+            <div className="mt-6 flex flex-col gap-4 rounded-xl border border-[#e6e6e1] bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-2xl font-semibold tracking-tight">{symbol}</h2>
+                  {tokenName && <span className="text-sm text-[#737373]">{tokenName}</span>}
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium',
+                      verdict.tone,
+                    )}
+                  >
+                    <VerdictIcon className="h-3.5 w-3.5" />
+                    {verdict.label}
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#737373]">
+                  <button
+                    type="button"
+                    onClick={() => handleCopy('mint', activeMint)}
+                    className="inline-flex items-center gap-1 font-mono text-[#5c5c5c] hover:text-[#171717]"
+                  >
+                    <span>Mint: {shortAddr(activeMint, 6, 4)}</span>
+                    {copiedId === 'mint' ? (
+                      <Check className="h-3 w-3 text-[#0a7f56]" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                  </button>
+                  <a
+                    href={`https://solscan.io/token/${activeMint}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 hover:text-[#171717]"
+                  >
+                    Solscan <ExternalLink className="h-3 w-3" />
+                  </a>
+                  <span>Updated {timeAgo(plan.asOf)}</span>
+                </div>
+                {plan.verdictText && (
+                  <p className="mt-2.5 text-sm text-[#5c5c5c]">{plan.verdictText}</p>
+                )}
+              </div>
+
+              {scoreValue !== null && (
+                <div className="flex shrink-0 items-center gap-4 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3">
+                  <div>
+                    <div className="text-xs text-[#737373]">Exit safety score</div>
+                    <div className="font-mono text-2xl font-semibold text-[#171717]">
+                      {Math.round(scoreValue)}
+                      <span className="text-sm font-normal text-[#737373]">/100</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Key Metrics */}
+            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>
+                    {simulateOutage ? 'Safe single order (top pool offline)' : 'Safe single order'}
+                  </CardDescription>
+                  <CardTitle className="font-mono text-3xl">
+                    {formatUsd(recommendedSlice ?? safeHourlyRoom)}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-xs leading-relaxed text-[#5c5c5c]">
+                  {slices.length > 1
+                    ? `Split ${formatUsd(activeSize)} into ${slices.length} equal chunks so you don't push the price down.`
+                    : `Your ${formatUsd(activeSize)} sell fits comfortably in a single order.`}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>
+                    {simulateOutage ? '24h slow-day room (backup pools only)' : '24h slow-day exit room'}
+                  </CardDescription>
+                  <CardTitle className="font-mono text-3xl">{formatUsd(safe24hRoom)}</CardTitle>
+                </CardHeader>
+                <CardContent className="text-xs leading-relaxed text-[#5c5c5c]">
+                  Based on the quietest 10% of trading days over the last{' '}
+                  {plan.capacity?.windowDays ?? 28} days.
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Live Jupiter route estimate</CardDescription>
+                  <CardTitle className="font-mono text-3xl">
+                    {typeof totalOutUsd === 'number' ? formatUsd(totalOutUsd) : 'Live quote'}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-xs leading-relaxed text-[#5c5c5c]">
+                  {estCostUsd !== null
+                    ? `Estimated slip cost: ~${formatUsd(estCostUsd)} across ${slices.length || 1} order${slices.length > 1 ? 's' : ''}.`
+                    : 'Fetched directly from Jupiter Swap V2.'}
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Blockers / Warnings */}
+            {blockers.length > 0 && (
+              <Card className="mt-6 border-[#fde68a] bg-[#fffbeb]">
+                <CardHeader className="pb-2">
+                  <CardTitle className="flex items-center gap-2 text-base text-[#92400e]">
+                    <AlertTriangle className="h-4 w-4" />
+                    Heads up before selling
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-1.5 text-sm text-[#78350f]">
+                  {blockers.map((b, idx) => (
+                    <p key={b.code ?? idx}>• {b.text}</p>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Tabs: Plan, Timing, Pools, Watch */}
+            <Tabs defaultValue="ladder" className="mt-6">
+              <TabsList className="w-full justify-start overflow-x-auto sm:w-auto">
+                <TabsTrigger value="ladder">Sell schedule ({slices.length || 1})</TabsTrigger>
+                <TabsTrigger value="timing">Best hours</TabsTrigger>
+                <TabsTrigger value="pools">Liquidity pools ({pools.length})</TabsTrigger>
+                <TabsTrigger value="watch">Auto alerts ({watches.filter((w) => w.active).length})</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="ladder" className="mt-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Recommended sell chunks</CardTitle>
+                    <CardDescription>
+                      Space each chunk roughly an hour apart during active trading hours to protect your fill price.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {slices.length ? (
+                      <div className="overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Chunk</TableHead>
+                              <TableHead>Sell amount</TableHead>
+                              <TableHead>Est. USDC received</TableHead>
+                              <TableHead>Est. price impact</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {slices.slice(0, 10).map((s: any, i: number) => (
+                              <TableRow key={i}>
+                                <TableCell className="font-mono text-xs text-[#737373]">
+                                  Order #{i + 1}
+                                </TableCell>
+                                <TableCell className="font-mono font-medium">
+                                  {formatUsd(s.sizeUsd)}
+                                </TableCell>
+                                <TableCell className="font-mono">
+                                  {typeof s.outUsd === 'number' ? formatUsd(s.outUsd) : '—'}
+                                </TableCell>
+                                <TableCell className="font-mono text-xs">
+                                  {typeof s.priceImpactPct === 'number'
+                                    ? `${s.priceImpactPct.toFixed(2)}%`
+                                    : 'Low'}
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                        {slices.length > 10 && (
+                          <p className="mt-3 text-xs text-[#737373]">
+                            Showing first 10 of {slices.length} equal chunks ({formatUsd(slices[0].sizeUsd)} each).
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-[#5c5c5c]">
+                        Live quote slices will appear here once Jupiter returns a quote for this pair.
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="timing" className="mt-4">
+                <Card>
+                  <CardHeader>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <CardTitle className="text-lg">Best trading hours</CardTitle>
+                        <CardDescription>
+                          Deepest exit window is usually around{' '}
+                          <span className="font-medium text-[#171717]">{timing.label}</span>.
+                        </CardDescription>
+                      </div>
+                      <Badge variant="outline" className="font-mono">
+                        <Clock className="mr-1 h-3 w-3" /> {timing.label}
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex h-40 items-end gap-2 pt-4">
+                      {timing.bars.map((bar) => (
+                        <div key={bar.hour} className="flex flex-1 flex-col items-center gap-1.5">
+                          <div className="flex h-28 w-full items-end">
+                            <div
+                              style={{ height: `${bar.heightPct}%` }}
+                              className={cn(
+                                'w-full rounded-t-sm transition-all',
+                                bar.kind === 'best'
+                                  ? 'bg-[#635bff]'
+                                  : bar.kind === 'low'
+                                    ? 'bg-[#e6e6e1]'
+                                    : 'bg-[#b5b2f7]',
+                              )}
+                              title={`${String(bar.hour).padStart(2, '0')}:00 UTC`}
+                            />
+                          </div>
+                          <span className="font-mono text-[10px] text-[#737373]">
+                            {String(bar.hour).padStart(2, '0')}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="pools" className="mt-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">On-chain liquidity sources</CardTitle>
+                    <CardDescription>
+                      {topPool
+                        ? `Largest venue is ${topPool.dex ?? topPool.name ?? 'top pool'}. Toggle "What if top pool goes offline?" above to stress-test.`
+                        : 'Tracked Solana DEX pools for this mint.'}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {pools.length ? (
+                      <div className="overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>DEX</TableHead>
+                              <TableHead>Pool address</TableHead>
+                              <TableHead>24h volume</TableHead>
+                              <TableHead>Share</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {pools.map((pool, idx) => (
+                              <TableRow key={pool.address ?? idx}>
+                                <TableCell className="font-medium capitalize">
+                                  {pool.dex ?? pool.name ?? 'DEX pool'}
+                                </TableCell>
+                                <TableCell className="font-mono text-xs">
+                                  {pool.address ? (
+                                    <a
+                                      href={`https://solscan.io/account/${pool.address}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center gap-1 text-[#5c5c5c] hover:text-[#171717]"
+                                    >
+                                      {shortAddr(pool.address, 6, 4)}
+                                      <ExternalLink className="h-3 w-3" />
+                                    </a>
+                                  ) : (
+                                    '—'
+                                  )}
+                                </TableCell>
+                                <TableCell className="font-mono text-xs">
+                                  {formatUsd(pool.volume24hUsd ?? pool.volumeUsd)}
+                                </TableCell>
+                                <TableCell className="font-mono text-xs">
+                                  {typeof pool.sharePct === 'number' ? `${Math.round(pool.sharePct)}%` : '—'}
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-[#5c5c5c]">
+                        No individual pool breakdown was returned for this check.
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="watch" className="mt-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Exit alerts (checked every 5 minutes)</CardTitle>
+                    <CardDescription>
+                      Get alerted automatically if pool depth shrinks or slippage spikes above your target.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex flex-col gap-3 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-medium text-[#5c5c5c]">Target window:</span>
+                        {HORIZON_OPTIONS.map((h) => (
+                          <button
+                            key={h}
+                            type="button"
+                            onClick={() => setWatchHorizon(h)}
+                            className={cn(
+                              'rounded-md border px-2.5 py-1 font-mono text-xs',
+                              watchHorizon === h
+                                ? 'border-[#171717] bg-[#171717] text-white'
+                                : 'border-[#e6e6e1] bg-white text-[#5c5c5c]',
+                            )}
+                          >
+                            {h}h
+                          </button>
+                        ))}
+                      </div>
+                      <Button onClick={handleStartWatch} disabled={watchBusy} size="sm">
+                        <Bell className="mr-1.5 h-3.5 w-3.5" />
+                        {watchBusy ? 'Starting…' : 'Start live watch'}
+                      </Button>
+                    </div>
+
+                    {watchNote && (
+                      <p className="text-xs font-medium text-[#0a7f56]">{watchNote}</p>
+                    )}
+
+                    {watches.length > 0 ? (
+                      <div className="space-y-2.5">
+                        {watches.map((w) => (
+                          <div
+                            key={w.id}
+                            className="flex flex-col gap-2 rounded-lg border border-[#e6e6e1] p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={cn(
+                                    'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium',
+                                    w.active
+                                      ? 'bg-[#eefaf4] text-[#0a7f56]'
+                                      : 'bg-[#f1f1ec] text-[#737373]',
+                                  )}
+                                >
+                                  {w.active ? 'Active' : 'Stopped'}
+                                </span>
+                                <span className="font-mono text-xs font-medium">
+                                  {formatUsd(w.plan?.positionUsd)} over {w.plan?.horizonHours}h
+                                </span>
+                              </div>
+                              <p className="text-xs text-[#737373]">
+                                {w.lastCheck?.checkedAt
+                                  ? `Last check ${timeAgo(w.lastCheck.checkedAt)} · ${w.lastCheck.plan?.verdict ?? w.lastCheck.status ?? 'ok'}`
+                                  : 'Queued for first 5-minute check.'}
+                              </p>
+                            </div>
+                            {w.active && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleStopWatch(w.id)}
+                              >
+                                Stop
+                              </Button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-[#737373]">
+                        No watches on this token yet. Start one above to monitor exit safety around the clock.
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+
+            {/* Quick cross-links */}
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e6e6e1] bg-white px-5 py-4 text-sm">
+              <span className="text-[#5c5c5c]">
+                Want to see how much slippage you already paid on past sells?
+              </span>
+              <div className="flex items-center gap-3">
+                <Link
+                  to="/app/wallet"
+                  className="inline-flex items-center gap-1 font-medium text-[#171717] hover:text-[#635bff]"
+                >
+                  Open Wallet Check <ArrowUpRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  to="/live-proof"
+                  className="inline-flex items-center gap-1 font-medium text-[#5c5c5c] hover:text-[#171717]"
+                >
+                  View live proof
+                </Link>
+              </div>
+            </div>
+          </>
+        ) : null}
+      </main>
+
+      <Footer />
+    </div>
+  );
+}

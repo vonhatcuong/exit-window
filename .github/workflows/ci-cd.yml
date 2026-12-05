@@ -25,6 +25,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build frontend bundle
+        run: npm run build
+
       - name: Run test suite
         run: npm test
 
@@ -67,5 +70,5 @@ jobs:
 
       - name: Verify live HTTPS endpoint
         run: |
-          curl -fsS https://ahaform.tech/ | grep -q "Space+Grotesk"
+          curl -fsS https://ahaform.tech/ | grep -q "Exit Window"
           curl -fsS https://ahaform.tech/exit-window-icon.svg | grep -q "<svg"

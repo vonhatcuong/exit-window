@@ -1,0 +1,511 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  Search,
+  ShieldAlert,
+  TrendingDown,
+  Wallet,
+} from 'lucide-react';
+import { Navbar } from '@/components/Navbar';
+import { Footer } from '@/components/Footer';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { apiFetch, useSession, walletOf } from '@/lib/auth';
+import { formatUsd, shortAddr, SOLANA_MINT_RE, timeAgo } from '@/lib/markets';
+import { cn } from '@/lib/utils';
+
+interface ExecutionReport {
+  asOf: string;
+  wallet: string;
+  window: { days: number };
+  coverage?: { tradesFetched?: number; sellsScored?: number; complete?: boolean; note?: string | null };
+  totals?: {
+    sells: number;
+    soldUsd: number;
+    hiddenCostUsd: number;
+    hiddenCostPct: number | null;
+    worst?: { tx: string | null; slippagePct: number | null; hiddenCostUsd: number | null } | null;
+  };
+  byToken?: Array<{
+    mint: string;
+    symbol: string | null;
+    sells: number;
+    soldUsd: number;
+    hiddenCostUsd: number;
+    hiddenCostPct: number | null;
+  }>;
+  ladderComparison?: Array<{
+    mint: string;
+    symbol: string | null;
+    soldUsd: number;
+    actualCostUsd: number;
+    ladderCostUsd: number | null;
+    note: string | null;
+  }>;
+  trades?: Array<{
+    at: string;
+    tx: string | null;
+    pool: string | null;
+    dex: string | null;
+    token: { mint: string; symbol: string | null };
+    fillUsd: number;
+    slippagePct: number | null;
+    hiddenCostUsd: number | null;
+  }>;
+  reasons?: { trades?: string | null; ladderComparison?: string | null };
+}
+
+const DAY_WINDOWS = [7, 30, 90] as const;
+
+export default function WalletPage() {
+  const location = useLocation();
+  const sessionState = useSession();
+  const signedWallet = walletOf(sessionState.session);
+
+  const [walletInput, setWalletInput] = useState('');
+  const [mintFilter, setMintFilter] = useState('');
+  const [days, setDays] = useState<7 | 30 | 90>(30);
+  const [report, setReport] = useState<ExecutionReport | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copiedTx, setCopiedTx] = useState<string | null>(null);
+
+  const loginHref = `/login?next=${encodeURIComponent(location.pathname)}`;
+
+  useEffect(() => {
+    if (signedWallet && !walletInput) {
+      setWalletInput(signedWallet);
+    }
+  }, [signedWallet, walletInput]);
+
+  const runReport = useCallback(
+    async (addr: string, windowDays: number, mint?: string) => {
+      const cleaned = addr.trim();
+      if (!SOLANA_MINT_RE.test(cleaned)) {
+        setError('Paste a valid Solana wallet address (32–44 characters).');
+        return;
+      }
+      if (mint && !SOLANA_MINT_RE.test(mint.trim())) {
+        setError('Optional token filter must be a valid Solana mint address.');
+        return;
+      }
+
+      setLoading(true);
+      setError(null);
+      try {
+        const qs = new URLSearchParams({
+          wallet: cleaned,
+          days: String(windowDays),
+        });
+        if (mint?.trim()) qs.set('mint', mint.trim());
+
+        const res = await apiFetch(`/api/execution-report?${qs.toString()}`);
+        if (res.status === 401) {
+          setError('Sign in with your Solana wallet to audit past sells.');
+          setReport(null);
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          setError(data?.error ?? 'Could not inspect this wallet right now.');
+          setReport(null);
+          return;
+        }
+        setReport(data);
+      } catch {
+        setError('Network error while checking wallet trades.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
+
+  // Auto-run once if user is already signed in with a wallet and visits /app/wallet
+  useEffect(() => {
+    if (sessionState.mode === 'loading') return;
+    if (signedWallet && !report && !loading && !error) {
+      runReport(signedWallet, days);
+    }
+  }, [sessionState.mode, signedWallet, report, loading, error, days, runReport]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    runReport(walletInput, days, mintFilter);
+  };
+
+  const copyAddr = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedTx(text);
+      setTimeout(() => setCopiedTx(null), 1500);
+    } catch {
+      // Ignore
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f7f7f4] text-[#171717]">
+      <Navbar />
+
+      <main className="mx-auto max-w-[1260px] px-4 pt-24 pb-20 sm:px-6 lg:px-12">
+        <div className="border-b border-[#e6e6e1] pb-6">
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#737373]">
+            Wallet Execution Check
+          </p>
+          <h1 className="mt-1.5 text-3xl font-semibold tracking-tight sm:text-4xl">
+            See how much slippage cost your past sells
+          </h1>
+          <p className="mt-1.5 max-w-2xl text-sm text-[#5c5c5c] sm:text-base">
+            Paste any Solana wallet address. We compare each sell fill price against the pool price
+            right before your order and show what splitting into 4 chunks would have saved.
+          </p>
+        </div>
+
+        <Card className="mt-6">
+          <CardContent className="p-4 sm:p-6">
+            <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
+              <div className="md:col-span-5">
+                <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                  Solana wallet address
+                </label>
+                <div className="relative">
+                  <Wallet className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#737373]" />
+                  <Input
+                    value={walletInput}
+                    onChange={(e) => setWalletInput(e.target.value)}
+                    placeholder="Paste Solana wallet address..."
+                    className="pl-9 font-mono text-xs sm:text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-3">
+                <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                  Filter by token (optional)
+                </label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#737373]" />
+                  <Input
+                    value={mintFilter}
+                    onChange={(e) => setMintFilter(e.target.value)}
+                    placeholder="All tokens"
+                    className="pl-9 font-mono text-xs sm:text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                  Lookback
+                </label>
+                <div className="flex rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] p-1">
+                  {DAY_WINDOWS.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => setDays(d)}
+                      className={cn(
+                        'flex-1 rounded-md py-1.5 font-mono text-xs font-medium transition-colors',
+                        days === d ? 'bg-[#171717] text-white' : 'text-[#5c5c5c] hover:text-[#171717]',
+                      )}
+                    >
+                      {d}d
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="md:col-span-2">
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? 'Checking…' : 'Audit wallet'}
+                </Button>
+              </div>
+            </form>
+
+            {signedWallet && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-[#737373]">
+                <span>Signed-in wallet:</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWalletInput(signedWallet);
+                    runReport(signedWallet, days, mintFilter);
+                  }}
+                  className="font-mono font-medium text-[#635bff] hover:underline"
+                >
+                  {shortAddr(signedWallet, 6, 4)} (use my wallet)
+                </button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {sessionState.mode === 'accounts' && !signedWallet && !report && !error && (
+          <Card className="mt-6 border-[#dfd9f6] bg-[#faf9fe]">
+            <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-medium text-[#171717]">
+                  Sign in with Solana to audit any wallet’s past sells
+                </p>
+                <p className="mt-0.5 text-xs text-[#5c5c5c]">
+                  Free, read-only signature. No funds permission required.
+                </p>
+              </div>
+              <Button asChild size="sm">
+                <Link to={loginHref}>Sign in with Solana</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {error && (
+          <Card className="mt-6 border-[#f5c2c7] bg-[#fdf2f2]">
+            <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-2.5 text-sm text-[#7a271a]">
+                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#b42318]" />
+                <span>{error}</span>
+              </div>
+              {sessionState.mode === 'accounts' && !signedWallet && (
+                <Button asChild size="sm">
+                  <Link to={loginHref}>Sign in with Solana</Link>
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {report && (
+          <>
+            {/* 3-Metric Summary */}
+            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Total sold ({report.window.days}d)</CardDescription>
+                  <CardTitle className="font-mono text-3xl">
+                    {formatUsd(report.totals?.soldUsd)}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-xs text-[#5c5c5c]">
+                  Across {report.totals?.sells ?? 0} on-chain sell transactions.
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Estimated exit slippage cost</CardDescription>
+                  <CardTitle className="font-mono text-3xl text-[#b42318]">
+                    {formatUsd(report.totals?.hiddenCostUsd)}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-xs text-[#5c5c5c]">
+                  {typeof report.totals?.hiddenCostPct === 'number'
+                    ? `Average ${report.totals.hiddenCostPct.toFixed(2)}% below pre-trade pool price.`
+                    : 'Compared against pool prices right before each sell.'}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Worst single sell</CardDescription>
+                  <CardTitle className="font-mono text-3xl">
+                    {report.totals?.worst ? formatUsd(report.totals.worst.hiddenCostUsd) : '$0'}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-xs text-[#5c5c5c]">
+                  {report.totals?.worst?.tx ? (
+                    <a
+                      href={`https://solscan.io/tx/${report.totals.worst.tx}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 font-mono text-[#635bff] hover:underline"
+                    >
+                      Inspect tx {shortAddr(report.totals.worst.tx, 6, 4)}
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  ) : (
+                    'No large slippage events found.'
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            {report.coverage?.note && (
+              <p className="mt-3 text-xs text-[#737373]">{report.coverage.note}</p>
+            )}
+
+            {/* 4-Slice Ladder Savings Comparison */}
+            <Card className="mt-6">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <TrendingDown className="h-4 w-4 text-[#0a7f56]" />
+                  What splitting into 4 orders would have cost
+                </CardTitle>
+                <CardDescription>
+                  Tokens with at least 3 sells are compared against live 4-slice Jupiter exit quotes.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {report.ladderComparison?.length ? (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Token</TableHead>
+                          <TableHead>Total sold</TableHead>
+                          <TableHead>Actual slip cost</TableHead>
+                          <TableHead>4-slice estimate</TableHead>
+                          <TableHead>Notes</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {report.ladderComparison.map((row) => (
+                          <TableRow key={row.mint}>
+                            <TableCell className="font-medium">
+                              <div>{row.symbol ?? shortAddr(row.mint)}</div>
+                              <div className="font-mono text-[11px] text-[#737373]">
+                                {shortAddr(row.mint, 5, 4)}
+                              </div>
+                            </TableCell>
+                            <TableCell className="font-mono">{formatUsd(row.soldUsd)}</TableCell>
+                            <TableCell className="font-mono text-[#b42318]">
+                              {formatUsd(row.actualCostUsd)}
+                            </TableCell>
+                            <TableCell className="font-mono text-[#0a7f56]">
+                              {typeof row.ladderCostUsd === 'number'
+                                ? formatUsd(row.ladderCostUsd)
+                                : '—'}
+                            </TableCell>
+                            <TableCell className="max-w-xs text-xs text-[#5c5c5c]">
+                              {row.note ?? '—'}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                ) : (
+                  <p className="text-sm text-[#5c5c5c]">
+                    {report.reasons?.ladderComparison ??
+                      'Need at least 3 sells of the same token to run the 4-slice comparison.'}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Trade-by-Trade Audit */}
+            <Card className="mt-6">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <CardTitle className="text-lg">Verified on-chain sells</CardTitle>
+                    <CardDescription>
+                      Audited wallet{' '}
+                      <button
+                        type="button"
+                        onClick={() => copyAddr(report.wallet)}
+                        className="inline-flex items-center gap-1 font-mono text-[#171717] hover:text-[#635bff]"
+                      >
+                        {shortAddr(report.wallet, 6, 4)}
+                        {copiedTx === report.wallet ? (
+                          <Check className="h-3 w-3 text-[#0a7f56]" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </button>{' '}
+                      · updated {timeAgo(report.asOf)}
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {report.trades?.length ? (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>When</TableHead>
+                          <TableHead>Token</TableHead>
+                          <TableHead>DEX / Pool</TableHead>
+                          <TableHead>Sold (USD)</TableHead>
+                          <TableHead>Slip cost</TableHead>
+                          <TableHead>Solscan Tx</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {report.trades.slice(0, 40).map((t, idx) => (
+                          <TableRow key={t.tx ?? idx}>
+                            <TableCell className="whitespace-nowrap text-xs text-[#737373]">
+                              {timeAgo(t.at)}
+                            </TableCell>
+                            <TableCell className="font-medium">
+                              {t.token.symbol ?? shortAddr(t.token.mint, 4, 4)}
+                            </TableCell>
+                            <TableCell className="text-xs text-[#5c5c5c]">
+                              <span className="capitalize">{t.dex ?? 'Pool'}</span>
+                              {t.pool ? ` · ${shortAddr(t.pool, 4, 4)}` : ''}
+                            </TableCell>
+                            <TableCell className="font-mono">{formatUsd(t.fillUsd)}</TableCell>
+                            <TableCell className="font-mono text-xs">
+                              {t.hiddenCostUsd !== null ? (
+                                <span
+                                  className={
+                                    t.hiddenCostUsd > 20 ? 'font-medium text-[#b42318]' : 'text-[#5c5c5c]'
+                                  }
+                                >
+                                  {formatUsd(t.hiddenCostUsd)}
+                                  {typeof t.slippagePct === 'number'
+                                    ? ` (${t.slippagePct.toFixed(2)}%)`
+                                    : ''}
+                                </span>
+                              ) : (
+                                '—'
+                              )}
+                            </TableCell>
+                            <TableCell className="font-mono text-xs">
+                              {t.tx ? (
+                                <a
+                                  href={`https://solscan.io/tx/${t.tx}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-[#635bff] hover:underline"
+                                >
+                                  {shortAddr(t.tx, 5, 4)}
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              ) : (
+                                '—'
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                ) : (
+                  <p className="text-sm text-[#5c5c5c]">
+                    {report.reasons?.trades ?? 'No sells found for this wallet in the selected window.'}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        )}
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
