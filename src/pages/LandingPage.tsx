@@ -10,6 +10,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
+import { TokenAvatar } from '@/components/TokenAvatar';
 import {
   BOT_LOGOS,
   SAMPLE_MARKETS,
@@ -143,13 +144,14 @@ export function LandingPage() {
                         key={m.symbol}
                         type="button"
                         onClick={() => setSelectedSymbol(m.symbol)}
-                        className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                           selectedSymbol === m.symbol
                             ? 'bg-[#171717] text-white'
                             : 'text-[#5c5c5c] hover:text-[#171717]'
                         }`}
                       >
-                        {m.symbol}
+                        <TokenAvatar symbol={m.symbol} mint={m.mint} image={m.image} size="xs" />
+                        <span>{m.symbol}</span>
                       </button>
                     ))}
                   </div>
@@ -518,7 +520,12 @@ export function LandingPage() {
                       const ok = (row.assessment?.status ?? row.assessment?.verdict) === 'fits_under_stress';
                       return (
                         <TableRow key={row.symbol}>
-                          <TableCell><b className="text-[#171717]">{row.symbol}</b></TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <TokenAvatar symbol={row.symbol} mint={row.mint} image={row.image} size="sm" />
+                              <b className="text-[#171717]">{row.symbol}</b>
+                            </div>
+                          </TableCell>
                           <TableCell>
                             <a
                               href={`https://solscan.io/tx/${row.sample?.tx ?? ''}`}

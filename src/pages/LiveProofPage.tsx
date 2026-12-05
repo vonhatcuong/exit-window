@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
+import { TokenAvatar } from '@/components/TokenAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -120,6 +121,7 @@ interface LiveProofMarket {
   symbol: string;
   name?: string;
   mint: string;
+  image?: string | null;
   dynamic?: boolean;
   issue?: string | null;
 }
@@ -180,6 +182,24 @@ export function LiveProofPage() {
     };
   }, [rows]);
 
+  const { imageByMint, imageBySymbol } = useMemo(() => {
+    const byMint = new Map<string, string>();
+    const bySymbol = new Map<string, string>();
+    for (const mkt of marketsList) {
+      if (mkt.image) {
+        if (mkt.mint) byMint.set(mkt.mint, mkt.image);
+        if (mkt.symbol) bySymbol.set(mkt.symbol, mkt.image);
+      }
+    }
+    for (const row of rows) {
+      if (row.image) {
+        if (row.mint && !byMint.has(row.mint)) byMint.set(row.mint, row.image);
+        if (row.symbol && !bySymbol.has(row.symbol)) bySymbol.set(row.symbol, row.image);
+      }
+    }
+    return { imageByMint: byMint, imageBySymbol: bySymbol };
+  }, [marketsList, rows]);
+
   const tokenCards = useMemo(() => {
     return marketsList.map((mkt) => {
       const symbolRows = rows.filter((r) => r.symbol === mkt.symbol || r.mint === mkt.mint);
@@ -192,6 +212,7 @@ export function LiveProofPage() {
       return {
         symbol: mkt.symbol,
         mint: latest?.mint ?? mkt.mint ?? '',
+        image: mkt.image ?? latest?.image ?? null,
         dynamic: Boolean(mkt.dynamic),
         marketIssue: mkt.issue ?? null,
         latest,
@@ -302,8 +323,16 @@ export function LiveProofPage() {
                 <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#5b45b8]">
                   Step 1 · Pick real buy
                 </div>
-                <div className="mt-1.5 text-base font-semibold text-[#171717]">
-                  {formatUsd(stepRow.sample?.inputUsdc)} {stepRow.symbol}
+                <div className="mt-1.5 flex items-center gap-2 text-base font-semibold text-[#171717]">
+                  <TokenAvatar
+                    symbol={stepRow.symbol}
+                    mint={stepRow.mint}
+                    image={stepRow.image ?? imageByMint.get(stepRow.mint)}
+                    size="sm"
+                  />
+                  <span>
+                    {formatUsd(stepRow.sample?.inputUsdc)} {stepRow.symbol}
+                  </span>
                 </div>
                 <p className="mt-1 text-xs text-[#5c5c5c]">
                   Bought on {stepRow.sample?.dex ?? 'Solana DEX'} ·{' '}
@@ -367,7 +396,7 @@ export function LiveProofPage() {
 
         {/* 3. Multi-Market Visual Showcase Cards */}
         <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {tokenCards.map(({ symbol, mint, dynamic, marketIssue, latest, sparkPoints }) => {
+          {tokenCards.map(({ symbol, mint, image, dynamic, marketIssue, latest, sparkPoints }) => {
             const st = latest ? statusOf(latest) : '';
             const badge = statusMeta(st);
             const spread = latest ? spreadPctOf(latest) : null;
@@ -384,6 +413,7 @@ export function LiveProofPage() {
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
+                      <TokenAvatar symbol={symbol} mint={mint} image={image} size="md" />
                       <CardTitle className="text-xl">{symbol}</CardTitle>
                       {dynamic && (
                         <Badge variant="outline" className="border-[#dfd9f6] bg-[#f3f0fc] text-[10px] text-[#5b45b8]">
@@ -521,13 +551,16 @@ export function LiveProofPage() {
                   type="button"
                   onClick={() => setFilter(sym)}
                   className={cn(
-                    'cursor-pointer rounded-md px-3 py-1 text-xs font-semibold transition-colors',
+                    'inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors',
                     filter === sym
                       ? 'bg-[#171717] text-white'
                       : 'text-[#5c5c5c] hover:text-[#171717]',
                   )}
                 >
-                  {sym}
+                  {sym !== 'ALL' && (
+                    <TokenAvatar symbol={sym} image={imageBySymbol.get(sym)} size="xs" />
+                  )}
+                  <span>{sym}</span>
                 </button>
               ))}
             </div>
@@ -566,7 +599,15 @@ export function LiveProofPage() {
                           {timeAgo(row.checkedAt)}
                         </TableCell>
                         <TableCell>
-                          <b className="text-[#171717]">{row.symbol}</b>
+                          <div className="flex items-center gap-2">
+                            <TokenAvatar
+                              symbol={row.symbol}
+                              mint={row.mint}
+                              image={row.image ?? imageByMint.get(row.mint)}
+                              size="sm"
+                            />
+                            <b className="text-[#171717]">{row.symbol}</b>
+                          </div>
                         </TableCell>
                         <TableCell>
                           {row.sample?.tx ? (

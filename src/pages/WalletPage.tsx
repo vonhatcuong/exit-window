@@ -13,6 +13,7 @@ import {
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { ShareCardDialog } from '@/components/ShareCardDialog';
+import { TokenAvatar } from '@/components/TokenAvatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -409,9 +410,14 @@ export default function WalletPage() {
                         {report.ladderComparison.map((row) => (
                           <TableRow key={row.mint}>
                             <TableCell className="font-medium">
-                              <div>{row.symbol ?? shortAddr(row.mint)}</div>
-                              <div className="font-mono text-[11px] text-[#737373]">
-                                {shortAddr(row.mint, 5, 4)}
+                              <div className="flex items-center gap-2.5">
+                                <TokenAvatar symbol={row.symbol} mint={row.mint} size="sm" />
+                                <div>
+                                  <div>{row.symbol ?? shortAddr(row.mint)}</div>
+                                  <div className="font-mono text-[11px] text-[#737373]">
+                                    {shortAddr(row.mint, 5, 4)}
+                                  </div>
+                                </div>
                               </div>
                             </TableCell>
                             <TableCell className="font-mono">{formatUsd(row.soldUsd)}</TableCell>
@@ -486,7 +492,10 @@ export default function WalletPage() {
                               {timeAgo(t.at)}
                             </TableCell>
                             <TableCell className="font-medium">
-                              {t.token.symbol ?? shortAddr(t.token.mint, 4, 4)}
+                              <div className="inline-flex items-center gap-2">
+                                <TokenAvatar symbol={t.token.symbol} mint={t.token.mint} size="xs" />
+                                <span>{t.token.symbol ?? shortAddr(t.token.mint, 4, 4)}</span>
+                              </div>
                             </TableCell>
                             <TableCell className="text-xs text-[#5c5c5c]">
                               <span className="capitalize">{t.dex ?? 'Pool'}</span>

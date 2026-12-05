@@ -1,16 +1,56 @@
 export const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 export const MARKETS = [
-  { symbol: 'JUP', name: 'Jupiter', mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN' },
-  { symbol: 'WIF', name: 'dogwifhat', mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm' },
-  { symbol: 'JitoSOL', name: 'Jito Staked SOL', mint: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn' },
+  {
+    symbol: 'JUP',
+    name: 'Jupiter',
+    mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
+    image: 'https://coin-images.coingecko.com/coins/images/34188/large/jup.png?1704266489',
+  },
+  {
+    symbol: 'WIF',
+    name: 'dogwifhat',
+    mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',
+    image: 'https://coin-images.coingecko.com/coins/images/33566/large/dogwifhat.jpg?1702499428',
+  },
+  {
+    symbol: 'JitoSOL',
+    name: 'Jito Staked SOL',
+    mint: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn',
+    image: 'https://coin-images.coingecko.com/coins/images/28046/large/JitoSOL_Token_Logo_Green.png?1779807693',
+  },
 ];
 export const FEATURED_MARKETS = [
   ...MARKETS,
-  { symbol: 'BONK', name: 'Bonk', mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' },
-  { symbol: 'RAY', name: 'Raydium', mint: '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R' },
-  { symbol: 'PENGU', name: 'Pudgy Penguins', mint: '2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv' },
-  { symbol: 'WBTC', name: 'Wrapped BTC', mint: '3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh' },
-  { symbol: 'WETH', name: 'Wrapped ETH', mint: '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs' },
+  {
+    symbol: 'BONK',
+    name: 'Bonk',
+    mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+    image: 'https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587',
+  },
+  {
+    symbol: 'RAY',
+    name: 'Raydium',
+    mint: '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R',
+    image: 'https://coin-images.coingecko.com/coins/images/13928/large/PSigc4ie_400x400.jpg?1696513668',
+  },
+  {
+    symbol: 'PENGU',
+    name: 'Pudgy Penguins',
+    mint: '2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv',
+    image: 'https://coin-images.coingecko.com/coins/images/52622/large/PUDGY_PENGUINS_PENGU_PFP.png?1733809110',
+  },
+  {
+    symbol: 'WBTC',
+    name: 'Wrapped BTC',
+    mint: '3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh',
+    image: 'https://coin-images.coingecko.com/coins/images/23004/large/WBTC_wh_small.png?1696522299',
+  },
+  {
+    symbol: 'WETH',
+    name: 'Wrapped ETH',
+    mint: '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs',
+    image: 'https://coin-images.coingecko.com/coins/images/22990/large/ETH_wh_small.png?1696522286',
+  },
 ];
 export const HORIZONS = [1, 6, 24, 72];
 export const HISTORY_HOURS = 28 * 24;

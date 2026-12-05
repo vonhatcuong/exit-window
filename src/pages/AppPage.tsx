@@ -23,6 +23,7 @@ import {
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { ShareCardDialog } from '@/components/ShareCardDialog';
+import { TokenAvatar } from '@/components/TokenAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -64,6 +65,7 @@ interface DiscoveredToken {
   mint: string;
   symbol: string | null;
   name: string | null;
+  image?: string | null;
   tvlUsd: number;
   volume24hUsd: number;
   poolCount: number;
@@ -494,13 +496,14 @@ export default function AppPage() {
                   navigate(`/app/markets/${m.mint}?size=${activeSize}`, { replace: true });
                 }}
                 className={cn(
-                  'rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors',
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
                   activeMint === m.mint
                     ? 'border-[#171717] bg-[#171717] text-white'
                     : 'border-[#e6e6e1] bg-white text-[#5c5c5c] hover:text-[#171717]',
                 )}
               >
-                {m.symbol}
+                <TokenAvatar symbol={m.symbol} mint={m.mint} image={m.image} size="xs" />
+                <span>{m.symbol}</span>
               </button>
             ))}
           </div>
@@ -622,6 +625,7 @@ export default function AppPage() {
                       : 'border-[#e6e6e1] bg-[#f7f7f4] text-[#171717] hover:border-[#c8c8c0]',
                   )}
                 >
+                  <TokenAvatar symbol={t.symbol} mint={t.mint} image={t.image} size="xs" />
                   <span>{t.symbol ?? shortAddr(t.mint, 4, 4)}</span>
                   <span className="font-mono text-[11px] text-[#b45309]">
                     {Math.round(t.largestPoolShare * 100)}% 1-pool
@@ -695,6 +699,7 @@ export default function AppPage() {
             <div className="mt-6 flex flex-col gap-4 rounded-xl border border-[#e6e6e1] bg-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5">
+                  <TokenAvatar symbol={symbol} mint={activeMint} image={plan.token?.image} size="lg" />
                   <h2 className="text-2xl font-semibold tracking-tight">{symbol}</h2>
                   {tokenName && <span className="text-sm text-[#737373]">{tokenName}</span>}
                   <span

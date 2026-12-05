@@ -13,6 +13,7 @@ import {
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { ShareCardDialog, type SharePayload } from '@/components/ShareCardDialog';
+import { TokenAvatar } from '@/components/TokenAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -480,9 +481,10 @@ export default function KolsPage() {
                         <TableCell>
                           <Link
                             to={`/app/markets/${trade.tokenMint}`}
-                            className="font-medium text-[#171717] hover:text-[#635bff] hover:underline"
+                            className="inline-flex items-center gap-1.5 font-medium text-[#171717] hover:text-[#635bff] hover:underline"
                           >
-                            {trade.tokenSymbol ?? shortAddr(trade.tokenMint, 4, 4)}
+                            <TokenAvatar symbol={trade.tokenSymbol} mint={trade.tokenMint} size="xs" />
+                            <span>{trade.tokenSymbol ?? shortAddr(trade.tokenMint, 4, 4)}</span>
                           </Link>
                         </TableCell>
                         <TableCell className="text-xs capitalize text-[#5c5c5c]">

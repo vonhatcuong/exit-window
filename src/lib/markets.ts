@@ -5,6 +5,7 @@ export interface MarketMeta {
   symbol: string;
   name: string;
   mint: string;
+  image?: string;
   category?: string;
   defaultTopPool: string;
   defaultSharePct: number;
@@ -15,6 +16,7 @@ export const SAMPLE_MARKETS: MarketMeta[] = [
     symbol: 'JUP',
     name: 'Jupiter',
     mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
+    image: 'https://coin-images.coingecko.com/coins/images/34188/large/jup.png?1704266489',
     category: 'DeFi',
     defaultTopPool: 'ZeroFi',
     defaultSharePct: 64,
@@ -23,6 +25,7 @@ export const SAMPLE_MARKETS: MarketMeta[] = [
     symbol: 'WIF',
     name: 'dogwifhat',
     mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',
+    image: 'https://coin-images.coingecko.com/coins/images/33566/large/dogwifhat.jpg?1702499428',
     category: 'Meme',
     defaultTopPool: 'Raydium',
     defaultSharePct: 72,
@@ -31,6 +34,7 @@ export const SAMPLE_MARKETS: MarketMeta[] = [
     symbol: 'JitoSOL',
     name: 'Jito Staked SOL',
     mint: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn',
+    image: 'https://coin-images.coingecko.com/coins/images/28046/large/JitoSOL_Token_Logo_Green.png?1779807693',
     category: 'LST',
     defaultTopPool: 'Orca',
     defaultSharePct: 100,
@@ -39,6 +43,7 @@ export const SAMPLE_MARKETS: MarketMeta[] = [
     symbol: 'BONK',
     name: 'Bonk',
     mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
+    image: 'https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587',
     category: 'Meme',
     defaultTopPool: 'Orca',
     defaultSharePct: 58,
@@ -47,6 +52,7 @@ export const SAMPLE_MARKETS: MarketMeta[] = [
     symbol: 'RAY',
     name: 'Raydium',
     mint: '4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R',
+    image: 'https://coin-images.coingecko.com/coins/images/13928/large/PSigc4ie_400x400.jpg?1696513668',
     category: 'DeFi',
     defaultTopPool: 'Raydium',
     defaultSharePct: 79,
@@ -55,6 +61,7 @@ export const SAMPLE_MARKETS: MarketMeta[] = [
     symbol: 'PENGU',
     name: 'Pudgy Penguins',
     mint: '2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv',
+    image: 'https://coin-images.coingecko.com/coins/images/52622/large/PUDGY_PENGUINS_PENGU_PFP.png?1733809110',
     category: 'Consumer',
     defaultTopPool: 'Orca',
     defaultSharePct: 65,
@@ -63,6 +70,7 @@ export const SAMPLE_MARKETS: MarketMeta[] = [
     symbol: 'WBTC',
     name: 'Wrapped BTC',
     mint: '3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh',
+    image: 'https://coin-images.coingecko.com/coins/images/23004/large/WBTC_wh_small.png?1696522299',
     category: 'Cross-chain',
     defaultTopPool: 'Orca',
     defaultSharePct: 74,
@@ -71,11 +79,26 @@ export const SAMPLE_MARKETS: MarketMeta[] = [
     symbol: 'WETH',
     name: 'Wrapped ETH',
     mint: '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs',
+    image: 'https://coin-images.coingecko.com/coins/images/22990/large/ETH_wh_small.png?1696522286',
     category: 'Cross-chain',
     defaultTopPool: 'Orca',
     defaultSharePct: 68,
   },
 ];
+
+export const TOKEN_LOGO_BY_MINT: Record<string, string> = {
+  ...Object.fromEntries(SAMPLE_MARKETS.filter((m) => m.image).map((m) => [m.mint, m.image as string])),
+  So11111111111111111111111111111111111111112: 'https://coin-images.coingecko.com/coins/images/4128/large/solana.png',
+  [USDC_MINT]: 'https://coin-images.coingecko.com/coins/images/6319/large/usdc.png',
+  '2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo': 'https://coin-images.coingecko.com/coins/images/31212/large/PYUSD_Logo_%282%29.png',
+};
+
+export const TOKEN_LOGO_BY_SYMBOL: Record<string, string> = {
+  ...Object.fromEntries(SAMPLE_MARKETS.filter((m) => m.image).map((m) => [m.symbol.toLowerCase(), m.image as string])),
+  sol: 'https://coin-images.coingecko.com/coins/images/4128/large/solana.png',
+  usdc: 'https://coin-images.coingecko.com/coins/images/6319/large/usdc.png',
+  pyusd: 'https://coin-images.coingecko.com/coins/images/31212/large/PYUSD_Logo_%282%29.png',
+};
 
 export interface ExitPlanResponse {
   asOf?: string;
@@ -114,6 +137,7 @@ export interface ExitPlanResponse {
 export interface LiveProofRow {
   mint: string;
   symbol: string;
+  image?: string | null;
   checkedAt: string;
   issue?: string | null;
   positionUsd?: number | null;
