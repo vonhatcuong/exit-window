@@ -115,6 +115,9 @@ test('with accounts configured the data API needs a session or an API key, and p
     const sample = await fetch(`${base}/api/sample`);
     assert.equal(sample.status, 200);
     assert.deepEqual(await sample.json(), { mint: jup, sizeUsd: 5000, maxLossPct: 3 });
+    const sizedSample = await fetch(`${base}/api/sample?mint=${jup}&size=50000&maxLossPct=2`);
+    assert.equal(sizedSample.status, 200);
+    assert.deepEqual(await sizedSample.json(), { mint: jup, sizeUsd: 50000, maxLossPct: 2 });
     assert.equal((await fetch(`${base}/api/sample?mint=EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm`)).status, 200);
     const custom = await fetch(`${base}/api/sample?mint=So11111111111111111111111111111111111111112`);
     assert.equal(custom.status, 400, 'the public sample covers the presets only');

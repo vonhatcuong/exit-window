@@ -142,6 +142,7 @@ export default function AppPage() {
   const [pools, setPools] = useState<PoolEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [needsSignInForCustom, setNeedsSignInForCustom] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const [watches, setWatches] = useState<WatchItem[]>([]);
@@ -155,7 +156,39 @@ export default function AppPage() {
     async (mint: string, size: number, maxLoss: number) => {
       setLoading(true);
       setError(null);
+      setNeedsSignInForCustom(false);
+
+      const isAnonymous = sessionState.mode === 'accounts' && !signedWallet;
+      const isPreset = SAMPLE_MARKETS.some((m) => m.mint === mint);
+
+      if (isAnonymous && !isPreset) {
+        setPlan(null);
+        setPools([]);
+        setNeedsSignInForCustom(true);
+        setLoading(false);
+        return;
+      }
+
       try {
+        if (isAnonymous && isPreset) {
+          const sampleRes = await fetch(
+            `/api/sample?mint=${encodeURIComponent(mint)}&size=${encodeURIComponent(
+              String(size),
+            )}&maxLossPct=${encodeURIComponent(String(maxLoss))}`,
+          );
+          const sampleData = await sampleRes.json().catch(() => null);
+          if (!sampleRes.ok) {
+            setError(sampleData?.error ?? 'Could not load an exit plan for this token right now.');
+            setPlan(null);
+            setLoading(false);
+            return;
+          }
+          setPlan(sampleData);
+          setPools([]);
+          setLoading(false);
+          return;
+        }
+
         const [planRes, marketRes] = await Promise.all([
           apiFetch(
             `/api/exit-plan?mint=${encodeURIComponent(mint)}&size=${encodeURIComponent(
@@ -166,11 +199,7 @@ export default function AppPage() {
         ]);
 
         if (planRes.status === 401) {
-          if (sessionState.mode === 'accounts') {
-            setError('Sign in with your Solana wallet to run custom market exit plans.');
-          } else {
-            setError('Please sign in to load this market.');
-          }
+          setNeedsSignInForCustom(true);
           setPlan(null);
           setLoading(false);
           return;
@@ -199,7 +228,7 @@ export default function AppPage() {
         setLoading(false);
       }
     },
-    [sessionState.mode],
+    [sessionState.mode, signedWallet],
   );
 
   const fetchWatches = useCallback(
@@ -473,28 +502,45 @@ export default function AppPage() {
           </CardContent>
         </Card>
 
-        {/* Auth or API Error Banner */}
-        {error && (
-          <Card className="mt-6 border-[#f5c2c7] bg-[#fdf2f2]">
+        {/* Soft Prompt for Custom Mints */}
+        {needsSignInForCustom && (
+          <Card className="mt-6 border-[#dfd9f6] bg-[#faf9fe]">
             <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#b42318]" />
-                <div>
-                  <p className="text-sm font-medium text-[#7a271a]">{error}</p>
-                  {sessionState.mode === 'accounts' && !signedWallet && (
-                    <p className="mt-1 text-xs text-[#912018]">
-                      Signing in is free, read-only, and unlocks live exit checks for any Solana mint.
-                    </p>
-                  )}
-                </div>
+              <div>
+                <p className="text-sm font-medium text-[#171717]">
+                  Sign in with Solana to plan custom token mints
+                </p>
+                <p className="mt-0.5 text-xs text-[#5c5c5c]">
+                  Free and read-only — or pick JUP, WIF, or JitoSOL above to test live liquidity immediately without signing in.
+                </p>
               </div>
-              {sessionState.mode === 'accounts' && !signedWallet && (
-                <Button asChild size="sm">
-                  <Link to={loginHref}>Sign in with Solana</Link>
-                </Button>
-              )}
+              <Button asChild size="sm" className="shrink-0">
+                <Link to={loginHref}>Sign in with Solana</Link>
+              </Button>
             </CardContent>
           </Card>
+        )}
+
+        {/* API Error Banner */}
+        {error && (
+          <Card className="mt-6 border-[#f5c2c7] bg-[#fdf2f2]">
+            <CardContent className="flex items-start gap-3 p-5">
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#b42318]" />
+              <p className="text-sm font-medium text-[#7a271a]">{error}</p>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Free Preset Info Strip */}
+        {sessionState.mode === 'accounts' && !signedWallet && plan && !needsSignInForCustom && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dfd9f6] bg-[#faf9fe] px-4 py-2.5 text-xs text-[#5c5c5c]">
+            <span>
+              <strong className="text-[#171717]">Free preview for JUP, WIF &amp; JitoSOL</strong> · Sign in with Solana to unlock any custom token mint &amp; 5-minute alerts.
+            </span>
+            <Link to={loginHref} className="font-semibold text-[#5b45b8] hover:underline">
+              Sign in (free) →
+            </Link>
+          </div>
         )}
 
         {/* Results */}

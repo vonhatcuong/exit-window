@@ -266,8 +266,12 @@ export function createApp({
           if (!MARKETS.some(market => market.mint === sample)) {
             throw new PublicError(`The public sample covers ${MARKETS.map(market => market.symbol).join(', ')}. Sign in to plan any token.`, 400);
           }
+          const rawSize = searchParams.get('size');
+          const rawLoss = searchParams.get('maxLossPct');
+          const sizeUsd = rawSize ? roundPositionUsd(checkSize(rawSize)) : DEFAULT_SETTINGS.defaultSizeUsd;
+          const maxLossPct = rawLoss ? checkMaxLoss(rawLoss) : DEFAULT_SETTINGS.maxLossPct;
           payload = await loadExitPlan(sample, {
-            sizeUsd: DEFAULT_SETTINGS.defaultSizeUsd, maxLossPct: DEFAULT_SETTINGS.maxLossPct, baseUrl: publicBaseUrl(request),
+            sizeUsd, maxLossPct, baseUrl: publicBaseUrl(request),
           }, planDependencies);
         }
         else if (pathname === '/api/market') {
