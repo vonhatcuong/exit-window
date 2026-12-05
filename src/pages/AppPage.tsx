@@ -161,6 +161,7 @@ export default function AppPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const [execBusy, setExecBusy] = useState(false);
+  const [execHalf, setExecHalf] = useState(false);
   const [execMsg, setExecMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [watches, setWatches] = useState<WatchItem[]>([]);
@@ -825,52 +826,112 @@ export default function AppPage() {
               </TabsList>
 
               <TabsContent value="ladder" className="mt-4 space-y-4">
-                {/* Solana Execution Box */}
-                <Card className="border-[#dfd9f6] bg-[#faf9fe]">
-                  <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <div className="flex items-center gap-2 text-sm font-semibold text-[#171717]">
-                        <Zap className="h-4 w-4 text-[#5b45b8]" />
-                        Execute Slice #1 on Solana ({formatUsd(recommendedSlice ?? safeHourlyRoom)})
-                      </div>
-                      <p className="mt-1 text-xs text-[#5c5c5c]">
-                        Solana Actions v2.4 · Jupiter Swap V2 → USDC · Non-custodial, signed in your wallet.
-                      </p>
-                      {execMsg && (
-                        <p
-                          className={cn(
-                            'mt-2 text-xs font-medium',
-                            execMsg.ok ? 'text-[#0a7f56]' : 'text-[#b45309]',
-                          )}
-                        >
-                          {execMsg.text}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={execBusy}
-                        onClick={() => handleBuildSolanaTx(recommendedSlice ?? safeHourlyRoom ?? 500)}
-                      >
-                        {execBusy ? 'Building tx…' : 'Build Solana swap tx'}
-                      </Button>
-                      {plan?.actions?.blink && (
-                        <Button asChild variant="outline" size="sm" className="bg-white">
-                          <a
-                            href={`https://dial.to/?action=${encodeURIComponent(`solana-action:${plan.actions.blink}`)}`}
-                            target="_blank"
-                            rel="noreferrer"
+                {/* Sell 1 Safe Chunk on Solana */}
+                {(() => {
+                  const baseSliceUsd = Math.max(100, Math.round(recommendedSlice ?? safeHourlyRoom ?? 500));
+                  const halfSliceUsd = Math.max(100, Math.round(baseSliceUsd / 2));
+                  const selectedExecUsd = execHalf && halfSliceUsd < baseSliceUsd ? halfSliceUsd : baseSliceUsd;
+                  const estOutForSelected =
+                    typeof slices[0]?.outUsd === 'number' && typeof slices[0]?.sizeUsd === 'number' && slices[0].sizeUsd > 0
+                      ? (slices[0].outUsd / slices[0].sizeUsd) * selectedExecUsd
+                      : null;
+                  const blinkOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://ahaform.tech';
+                  const selectedBlinkUrl = `${blinkOrigin}/actions/exit?mint=${encodeURIComponent(activeMint)}&usd=${selectedExecUsd}`;
+
+                  return (
+                    <Card className="border-[#dfd9f6] bg-[#faf9fe]">
+                      <CardContent className="space-y-4 p-5">
+                        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-[#171717]">
+                              <Zap className="h-4 w-4 text-[#5b45b8]" />
+                              <span>
+                                Sell 1 safe chunk now · {formatUsd(selectedExecUsd)} {symbol}
+                                {estOutForSelected ? ` → ≈ ${formatUsd(estOutForSelected)} USDC` : ' → USDC'}
+                              </span>
+                            </div>
+                            <p className="max-w-2xl text-xs leading-relaxed text-[#5c5c5c]">
+                              Instead of selling {formatUsd(activeSize)} all at once, swap one safe-sized chunk to USDC
+                              through Jupiter. Nothing leaves your wallet unless you review and approve the transaction.
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <Button asChild size="sm">
+                              <a
+                                href={`https://dial.to/?action=${encodeURIComponent(`solana-action:${selectedBlinkUrl}`)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                                Sell {formatUsd(selectedExecUsd)} via Wallet (Blink)
+                              </a>
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="bg-white"
+                              disabled={execBusy}
+                              onClick={() => handleBuildSolanaTx(selectedExecUsd)}
+                            >
+                              {execBusy ? 'Checking tx…' : 'Verify tx with wallet'}
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col gap-3 border-t border-[#e8e4f8] pt-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="text-[#737373]">Chunk size:</span>
+                            <button
+                              type="button"
+                              onClick={() => setExecHalf(false)}
+                              className={cn(
+                                'rounded-full border px-3 py-1 font-mono text-xs transition-colors',
+                                !execHalf || halfSliceUsd >= baseSliceUsd
+                                  ? 'border-[#171717] bg-[#171717] text-white'
+                                  : 'border-[#e6e6e1] bg-white text-[#5c5c5c] hover:text-[#171717]',
+                              )}
+                            >
+                              Full chunk ({formatUsd(baseSliceUsd)})
+                            </button>
+                            {halfSliceUsd < baseSliceUsd && (
+                              <button
+                                type="button"
+                                onClick={() => setExecHalf(true)}
+                                className={cn(
+                                  'rounded-full border px-3 py-1 font-mono text-xs transition-colors',
+                                  execHalf
+                                    ? 'border-[#171717] bg-[#171717] text-white'
+                                    : 'border-[#e6e6e1] bg-white text-[#5c5c5c] hover:text-[#171717]',
+                                )}
+                              >
+                                Half chunk ({formatUsd(halfSliceUsd)})
+                              </button>
+                            )}
+                          </div>
+
+                          <p className="text-[11px] text-[#737373]">
+                            1. Pick chunk → 2. Preview Jupiter USDC payout → 3. Sign in Phantom / Solflare
+                          </p>
+                        </div>
+
+                        {execMsg && (
+                          <div
+                            className={cn(
+                              'rounded-lg border px-3.5 py-2.5 text-xs font-medium',
+                              execMsg.ok
+                                ? 'border-[#bce6d4] bg-[#eefaf4] text-[#0a7f56]'
+                                : 'border-[#fde68a] bg-[#fffbeb] text-[#92400e]',
+                            )}
                           >
-                            <Sparkles className="mr-1.5 h-3.5 w-3.5 text-[#5b45b8]" />
-                            Execute via Blink
-                          </a>
-                        </Button>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
+                            {execMsg.text}
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  );
+                })()}
 
                 <Card>
                   <CardHeader>
