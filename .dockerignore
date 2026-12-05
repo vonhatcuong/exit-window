@@ -1,0 +1,12 @@
+.git
+.github
+.data
+.cache
+.stitch
+.env
+.env.*
+node_modules
+docs
+scripts
+*.md
+.DS_Store
