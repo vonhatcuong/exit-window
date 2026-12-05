@@ -72,19 +72,31 @@ export interface LiveProofRow {
   symbol: string;
   checkedAt: string;
   issue?: string | null;
+  positionUsd?: number | null;
   sample?: {
     tx: string;
     tradedAt: string;
     inputUsdc: number;
+    units?: number;
     pool: string;
     dex: string;
+    selectedAt?: string;
   } | null;
   assessment?: {
-    verdict?: string;
     status?: string;
+    verdict?: string;
+    label?: string;
+    reason?: string;
+    baselineP10Usd?: number | null;
+    outageP10Usd?: number | null;
+    removedPool?: {
+      address?: string;
+      dex?: string;
+      volumeShare?: number;
+    } | null;
   } | null;
   quote?: {
-    outputUsdc?: number;
+    outputUsdc?: number | null;
     receivedAt?: string;
     venues?: string[];
   } | null;

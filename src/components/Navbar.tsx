@@ -18,7 +18,7 @@ const NAV_LINKS = [
 
 export function PixelBrand() {
   return (
-    <Link to="/" className="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-[#171717]">
+    <Link to="/" className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[15px] font-semibold tracking-tight text-[#171717]">
       <span className="pixel-mark" aria-hidden="true">
         <i className="p1" /><i className="p2" /><i className="p0" />
         <i className="p0" /><i className="p1" /><i className="p3" />
@@ -47,7 +47,7 @@ export function Navbar() {
                 <a
                   key={item.to}
                   href={item.to}
-                  className="text-sm font-medium text-[#5c5c5c] transition-colors hover:text-[#171717]"
+                  className="whitespace-nowrap text-sm font-medium text-[#5c5c5c] transition-colors hover:text-[#171717]"
                 >
                   {item.label}
                 </a>
@@ -56,7 +56,7 @@ export function Navbar() {
                   key={item.to}
                   to={item.to}
                   className={cn(
-                    'text-sm font-medium transition-colors hover:text-[#171717]',
+                    'whitespace-nowrap text-sm font-medium transition-colors hover:text-[#171717]',
                     active ? 'text-[#171717] font-semibold' : 'text-[#5c5c5c]',
                   )}
                 >
@@ -84,7 +84,7 @@ export function Navbar() {
             </Link>
           ) : null}
 
-          <Button asChild size="sm" className="hidden sm:inline-flex">
+          <Button asChild size="sm" className="hidden shrink-0 whitespace-nowrap sm:inline-flex">
             <Link to="/app">Launch app</Link>
           </Button>
 

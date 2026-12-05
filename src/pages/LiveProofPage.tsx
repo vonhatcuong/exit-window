@@ -1,11 +1,120 @@
-import { useEffect, useState } from 'react';
-import { ExternalLink } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Activity,
+  ArrowRight,
+  CheckCircle2,
+  ExternalLink,
+  Layers,
+  ShieldAlert,
+  TrendingUp,
+} from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
-import { formatUsd, shortAddr, timeAgo, type LiveProofRow } from '@/lib/markets';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { formatUsd, SAMPLE_MARKETS, shortAddr, timeAgo, type LiveProofRow } from '@/lib/markets';
+import { cn } from '@/lib/utils';
+
+const TOKENS = ['JUP', 'WIF', 'JitoSOL'] as const;
+
+function statusOf(row: LiveProofRow): string {
+  return row.assessment?.status ?? row.assessment?.verdict ?? '';
+}
+
+function statusMeta(status: string) {
+  if (status === 'fits_under_stress') {
+    return { label: 'Safe to sell', variant: 'emerald' as const };
+  }
+  if (status === 'pool_dependent') {
+    return { label: 'Pool dependent', variant: 'amber' as const };
+  }
+  if (status === 'too_large') {
+    return { label: 'Too large', variant: 'outline' as const };
+  }
+  return { label: 'Checking', variant: 'outline' as const };
+}
+
+function spreadPctOf(row: LiveProofRow): number | null {
+  const mark = row.positionUsd;
+  const quote = row.quote?.outputUsdc;
+  if (typeof mark !== 'number' || !(mark > 0) || typeof quote !== 'number' || !(quote > 0)) {
+    return null;
+  }
+  return ((quote - mark) / mark) * 100;
+}
+
+function formatSpread(pct: number | null): string {
+  if (pct === null || !Number.isFinite(pct)) return '—';
+  const sign = pct > 0 ? '+' : '';
+  return `${sign}${pct.toFixed(2)}%`;
+}
+
+function SpreadSparkline({
+  points,
+  positive,
+}: {
+  points: number[];
+  positive: boolean;
+}) {
+  if (points.length < 2) {
+    return (
+      <div className="flex h-14 items-center justify-center rounded-lg border border-dashed border-[#e6e6e1] bg-[#f7f7f4] text-[11px] text-[#737373]">
+        Collecting 5-minute spread history…
+      </div>
+    );
+  }
+
+  const w = 240;
+  const h = 56;
+  const padX = 6;
+  const padY = 8;
+  const minVal = Math.min(...points, -0.5);
+  const maxVal = Math.max(...points, 0.5);
+  const span = Math.max(maxVal - minVal, 0.25);
+
+  const toX = (i: number) =>
+    padX + (i / Math.max(points.length - 1, 1)) * (w - padX * 2);
+  const toY = (v: number) =>
+    padY + (1 - (v - minVal) / span) * (h - padY * 2);
+
+  const zeroY = Math.max(padY, Math.min(h - padY, toY(0)));
+  const coords = points.map((v, i) => `${toX(i).toFixed(1)},${toY(v).toFixed(1)}`);
+  const lastX = toX(points.length - 1);
+  const lastY = toY(points[points.length - 1]);
+  const stroke = positive ? '#0a7f56' : '#b45309';
+
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="h-14 w-full overflow-visible rounded-lg bg-[#f7f7f4] p-1">
+      <line
+        x1={padX}
+        y1={zeroY}
+        x2={w - padX}
+        y2={zeroY}
+        stroke="#d5d5ce"
+        strokeWidth="1"
+        strokeDasharray="3 3"
+      />
+      <polyline
+        fill="none"
+        stroke={stroke}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={coords.join(' ')}
+      />
+      <circle cx={lastX} cy={lastY} r="3" fill={stroke} />
+    </svg>
+  );
+}
 
 export function LiveProofPage() {
   const [rows, setRows] = useState<LiveProofRow[]>([]);
@@ -13,7 +122,7 @@ export function LiveProofPage() {
   const [everyMin, setEveryMin] = useState(5);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadProof = useCallback(() => {
     fetch('/api/live-proof')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -23,91 +132,464 @@ export function LiveProofPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    loadProof();
+    const timer = setInterval(loadProof, 60_000);
+    return () => clearInterval(timer);
+  }, [loadProof]);
+
+  const metrics = useMemo(() => {
+    const quoted = rows.filter((r) => spreadPctOf(r) !== null);
+    const safeQuoted = quoted.filter((r) => statusOf(r) === 'fits_under_stress');
+    const safeAccurate = safeQuoted.filter((r) => {
+      const sp = spreadPctOf(r);
+      return sp !== null && sp >= -1.0;
+    });
+    const avgSpread =
+      quoted.length > 0
+        ? quoted.reduce((sum, r) => sum + (spreadPctOf(r) ?? 0), 0) / quoted.length
+        : null;
+
+    const accuracyPct =
+      safeQuoted.length > 0 ? Math.round((safeAccurate.length / safeQuoted.length) * 100) : null;
+
+    const showcaseRow = quoted[0] ?? rows[0] ?? null;
+
+    return {
+      totalChecks: rows.length,
+      latestAt: rows[0]?.checkedAt ?? null,
+      safeQuotedCount: safeQuoted.length,
+      safeAccurateCount: safeAccurate.length,
+      accuracyPct,
+      avgSpread,
+      showcaseRow,
+    };
+  }, [rows]);
+
+  const tokenCards = useMemo(() => {
+    return TOKENS.map((sym) => {
+      const symbolRows = rows.filter((r) => r.symbol === sym);
+      const latest = symbolRows[0] ?? null;
+      const sparkPoints = symbolRows
+        .slice(0, 20)
+        .reverse()
+        .map((r) => spreadPctOf(r))
+        .filter((v): v is number => v !== null && Number.isFinite(v));
+      const meta = SAMPLE_MARKETS.find((m) => m.symbol === sym);
+      return { symbol: sym, mint: latest?.mint ?? meta?.mint ?? '', latest, sparkPoints };
+    });
+  }, [rows]);
+
   const filtered = filter === 'ALL' ? rows : rows.filter((r) => r.symbol === filter);
+  const stepRow = metrics.showcaseRow;
+  const stepSpread = stepRow ? spreadPctOf(stepRow) : null;
 
   return (
     <div className="min-h-screen bg-[#f7f7f4] text-[#171717]">
       <Navbar />
-      <main className="mx-auto max-w-[1260px] px-4 pt-24 pb-12 sm:px-6 lg:px-12">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+
+      <main className="mx-auto max-w-[1260px] px-4 pt-24 pb-16 sm:px-6 lg:px-12">
+        {/* Header + Filter */}
+        <div className="flex flex-col gap-4 border-b border-[#e6e6e1] pb-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <Badge variant="emerald">Live Proof · Every {everyMin} min</Badge>
-            <h1 className="mt-3 text-3xl font-normal tracking-[-0.028em] sm:text-4xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#bce6d4] bg-[#eefaf4] px-3 py-1 text-xs font-semibold text-[#0a7f56]">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#0a7f56]" />
+              Live Mainnet Proof · Checks every {everyMin} min
+            </span>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
               Real purchases, re-checked live
             </h1>
-            <p className="mt-2 max-w-[56ch] text-sm text-[#5c5c5c] sm:text-base">
-              Our server automatically tracks real USDC buys on Solana and compares immediate Jupiter quotes with stressed exit depth—zero synthetic numbers.
+            <p className="mt-1.5 max-w-[60ch] text-sm text-[#5c5c5c] sm:text-base">
+              Every 5 minutes our server picks real Solana USDC buys and verifies whether a live
+              Jupiter sell-back stays inside our exit forecast—zero synthetic backfills.
             </p>
           </div>
-          <div className="inline-flex rounded-lg border border-[#e6e6e1] bg-white p-1 self-start">
-            {['ALL', 'JUP', 'JitoSOL', 'WIF'].map((sym) => (
-              <button
-                key={sym}
-                type="button"
-                onClick={() => setFilter(sym)}
-                className={`rounded-md px-3 py-1 text-xs font-semibold cursor-pointer ${
-                  filter === sym ? 'bg-[#171717] text-white' : 'text-[#5c5c5c] hover:text-[#171717]'
-                }`}
-              >
-                {sym}
-              </button>
-            ))}
-          </div>
+          {metrics.latestAt && (
+            <div className="font-mono text-xs text-[#737373]">
+              Latest heartbeat: {timeAgo(metrics.latestAt)}
+            </div>
+          )}
         </div>
 
-        <Card className="mt-6 p-4 sm:p-6">
+        {/* 1. Accuracy & Heartbeat KPIs */}
+        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#0a7f56]" />
+                Safe-exit forecast accuracy
+              </CardDescription>
+              <CardTitle className="font-mono text-3xl text-[#0a7f56]">
+                {metrics.accuracyPct !== null ? `${metrics.accuracyPct}%` : '—'}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-[#5c5c5c]">
+              {metrics.safeQuotedCount > 0
+                ? `${metrics.safeAccurateCount} of ${metrics.safeQuotedCount} "Safe to sell" checks received a Jupiter quote within 1% of mark price.`
+                : 'Scoring "Safe to sell" predictions against live Jupiter quotes.'}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="flex items-center gap-1.5">
+                <Activity className="h-3.5 w-3.5 text-[#635bff]" />
+                Live checks recorded
+              </CardDescription>
+              <CardTitle className="font-mono text-3xl">
+                {loading ? '—' : metrics.totalChecks}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-[#5c5c5c]">
+              Stored in SQLite across JUP, WIF, and JitoSOL every {everyMin} minutes.
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardDescription className="flex items-center gap-1.5">
+                <TrendingUp className="h-3.5 w-3.5 text-[#171717]" />
+                Average Jupiter exit spread
+              </CardDescription>
+              <CardTitle className="font-mono text-3xl">
+                {formatSpread(metrics.avgSpread)}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-[#5c5c5c]">
+              Difference between live Jupiter USDC payout and on-chain mark value.
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* 2. 3-Step Live Pipeline Strip */}
+        {stepRow && (
+          <div className="mt-6 rounded-2xl border border-[#e6e6e1] bg-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#737373]">
+                  How this proof works right now · {stepRow.symbol} sample
+                </p>
+                <h2 className="mt-0.5 text-lg font-semibold tracking-tight">
+                  From real on-chain buy to live sell-back verification
+                </h2>
+              </div>
+              <span className="font-mono text-xs text-[#737373]">{timeAgo(stepRow.checkedAt)}</span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div className="rounded-xl border border-[#e6e6e1] bg-[#f7f7f4] p-4">
+                <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#5b45b8]">
+                  Step 1 · Pick real buy
+                </div>
+                <div className="mt-1.5 text-base font-semibold text-[#171717]">
+                  {formatUsd(stepRow.sample?.inputUsdc)} {stepRow.symbol}
+                </div>
+                <p className="mt-1 text-xs text-[#5c5c5c]">
+                  Bought on {stepRow.sample?.dex ?? 'Solana DEX'} ·{' '}
+                  {stepRow.sample?.tx ? (
+                    <a
+                      href={`https://solscan.io/tx/${stepRow.sample.tx}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-[#5b45b8] hover:underline"
+                    >
+                      {shortAddr(stepRow.sample.tx, 5, 4)} ↗
+                    </a>
+                  ) : null}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#e6e6e1] bg-[#f7f7f4] p-4">
+                <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#5b45b8]">
+                  Step 2 · Stress-test pools
+                </div>
+                <div className="mt-1.5 font-mono text-base font-semibold text-[#171717]">
+                  {formatUsd(stepRow.assessment?.baselineP10Usd)} →{' '}
+                  {formatUsd(stepRow.assessment?.outageP10Usd)}
+                </div>
+                <p className="mt-1 text-xs text-[#5c5c5c]">
+                  {stepRow.assessment?.removedPool?.dex
+                    ? `24h slow-day room drops if ${stepRow.assessment.removedPool.dex} (${Math.round(
+                        (stepRow.assessment.removedPool.volumeShare ?? 0) * 100,
+                      )}%) goes offline.`
+                    : 'Tested against quietest 10% of hours + top pool offline.'}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#e6e6e1] bg-[#f7f7f4] p-4">
+                <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#0a7f56]">
+                  Step 3 · Live Jupiter sell quote
+                </div>
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <span className="font-mono text-base font-semibold text-[#171717]">
+                    {stepRow.quote?.outputUsdc ? formatUsd(stepRow.quote.outputUsdc) : 'Pending'}
+                  </span>
+                  {stepSpread !== null && (
+                    <span
+                      className={cn(
+                        'font-mono text-xs font-semibold',
+                        stepSpread >= -1 ? 'text-[#0a7f56]' : 'text-[#b42318]',
+                      )}
+                    >
+                      ({formatSpread(stepSpread)})
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-[#5c5c5c]">
+                  Re-quoted live against mark {formatUsd(stepRow.positionUsd)}
+                  {stepRow.quote?.venues?.length ? ` via ${stepRow.quote.venues.join(' + ')}` : ''}.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 3. Three Token Visual Showcase Cards */}
+        <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
+          {tokenCards.map(({ symbol, mint, latest, sparkPoints }) => {
+            const st = latest ? statusOf(latest) : '';
+            const badge = statusMeta(st);
+            const spread = latest ? spreadPctOf(latest) : null;
+            const pos = latest?.positionUsd ?? latest?.sample?.inputUsdc ?? 0;
+            const base = latest?.assessment?.baselineP10Usd ?? 0;
+            const outage = latest?.assessment?.outageP10Usd ?? 0;
+            const maxBar = Math.max(base, pos, outage, 1);
+            const posW = Math.min(100, Math.round((pos / maxBar) * 100));
+            const baseW = Math.min(100, Math.round((base / maxBar) * 100));
+            const outageW = Math.min(100, Math.round((outage / maxBar) * 100));
+
+            return (
+              <Card key={symbol} className="flex flex-col justify-between">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <CardTitle className="text-xl">{symbol}</CardTitle>
+                      {latest?.sample?.dex && (
+                        <span className="font-mono text-xs text-[#737373]">
+                          {latest.sample.dex}
+                        </span>
+                      )}
+                    </div>
+                    <Badge variant={badge.variant}>{badge.label}</Badge>
+                  </div>
+                  <CardDescription className="text-xs leading-relaxed">
+                    {latest?.assessment?.reason ??
+                      (latest?.issue ? latest.issue : 'Waiting for next 5-minute check…')}
+                  </CardDescription>
+                </CardHeader>
+
+                <CardContent className="space-y-4">
+                  {/* Capacity Visual Bars */}
+                  <div className="space-y-2 rounded-xl border border-[#e6e6e1] bg-[#f7f7f4] p-3.5 text-xs">
+                    <div>
+                      <div className="mb-1 flex justify-between text-[#5c5c5c]">
+                        <span>24h normal limit</span>
+                        <span className="font-mono font-semibold text-[#171717]">
+                          {formatUsd(base)}
+                        </span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-[#e6e6e1]">
+                        <div style={{ width: `${baseW}%` }} className="h-full bg-[#171717]" />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="mb-1 flex justify-between text-[#5c5c5c]">
+                        <span>Without top pool</span>
+                        <span
+                          className={cn(
+                            'font-mono font-semibold',
+                            outage >= pos ? 'text-[#0a7f56]' : 'text-[#b45309]',
+                          )}
+                        >
+                          {formatUsd(outage)}
+                        </span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-[#e6e6e1]">
+                        <div
+                          style={{ width: `${outageW}%` }}
+                          className={cn('h-full', outage >= pos ? 'bg-[#0a7f56]' : 'bg-[#d97706]')}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="mb-1 flex justify-between text-[#5c5c5c]">
+                        <span>Tracked real buy</span>
+                        <span className="font-mono font-semibold text-[#5b45b8]">
+                          {formatUsd(pos)}
+                        </span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-[#e6e6e1]">
+                        <div style={{ width: `${posW}%` }} className="h-full bg-[#635bff]" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Sparkline of Jupiter Quote Spread */}
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between text-xs">
+                      <span className="text-[#737373]">Jupiter sell-back vs mark ({sparkPoints.length} checks)</span>
+                      <span
+                        className={cn(
+                          'font-mono font-semibold',
+                          spread !== null && spread >= -1 ? 'text-[#0a7f56]' : 'text-[#b45309]',
+                        )}
+                      >
+                        {formatSpread(spread)}
+                      </span>
+                    </div>
+                    <SpreadSparkline
+                      points={sparkPoints}
+                      positive={st === 'fits_under_stress' || (spread ?? 0) >= -0.5}
+                    />
+                  </div>
+
+                  {/* Venues + Links */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#f0f0eb] pt-3 text-xs">
+                    {latest?.sample?.tx ? (
+                      <a
+                        href={`https://solscan.io/tx/${latest.sample.tx}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-mono text-[#5c5c5c] hover:text-[#171717]"
+                      >
+                        Tx {shortAddr(latest.sample.tx, 5, 4)}
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    ) : (
+                      <span className="text-[#737373]">—</span>
+                    )}
+
+                    {mint && (
+                      <Link
+                        to={`/app/markets/${mint}`}
+                        className="inline-flex items-center gap-1 font-medium text-[#5b45b8] hover:underline"
+                      >
+                        Open exit plan <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        {/* 4. Detailed Audit Log Table */}
+        <Card className="mt-8 p-4 sm:p-6">
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-semibold">
+                <Layers className="h-4 w-4 text-[#635bff]" />
+                Live verification log
+              </h2>
+              <p className="text-xs text-[#737373]">
+                Showing latest {Math.min(filtered.length, 30)} recorded checks from SQLite.
+              </p>
+            </div>
+            <div className="inline-flex self-start rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] p-1">
+              {['ALL', 'JUP', 'JitoSOL', 'WIF'].map((sym) => (
+                <button
+                  key={sym}
+                  type="button"
+                  onClick={() => setFilter(sym)}
+                  className={cn(
+                    'cursor-pointer rounded-md px-3 py-1 text-xs font-semibold transition-colors',
+                    filter === sym
+                      ? 'bg-[#171717] text-white'
+                      : 'text-[#5c5c5c] hover:text-[#171717]',
+                  )}
+                >
+                  {sym}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {loading ? (
             <p className="text-sm text-[#5c5c5c]">Loading live checks…</p>
           ) : !filtered.length ? (
-            <p className="text-sm text-[#5c5c5c]">No checks recorded yet for this market filter.</p>
+            <div className="flex items-center gap-2 text-sm text-[#5c5c5c]">
+              <ShieldAlert className="h-4 w-4 text-[#737373]" />
+              No checks recorded yet for this market filter.
+            </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Checked</TableHead>
-                  <TableHead>Token</TableHead>
-                  <TableHead>Real buy tx</TableHead>
-                  <TableHead>Buy size</TableHead>
-                  <TableHead>Live Jupiter quote</TableHead>
-                  <TableHead>Pool</TableHead>
-                  <TableHead>Result</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.slice(0, 30).map((row, idx) => {
-                  const ok = row.assessment?.verdict === 'fits_under_stress';
-                  return (
-                    <TableRow key={`${row.symbol}-${row.checkedAt}-${idx}`}>
-                      <TableCell>{timeAgo(row.checkedAt)}</TableCell>
-                      <TableCell><b className="text-[#171717]">{row.symbol}</b></TableCell>
-                      <TableCell>
-                        {row.sample?.tx ? (
-                          <a
-                            href={`https://solscan.io/tx/${row.sample.tx}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded border border-[#dfd9f6] bg-[#f3f0fc] px-2 py-0.5 font-mono text-xs text-[#5b45b8]"
-                          >
-                            {shortAddr(row.sample.tx, 8, 5)} <ExternalLink className="h-3 w-3" />
-                          </a>
-                        ) : '—'}
-                      </TableCell>
-                      <TableCell>{formatUsd(row.sample?.inputUsdc)}</TableCell>
-                      <TableCell>{row.quote?.outputUsdc ? formatUsd(row.quote.outputUsdc) : 'Pending'}</TableCell>
-                      <TableCell className="font-mono text-xs">{row.sample?.dex ?? '—'} ({shortAddr(row.sample?.pool, 5, 4)})</TableCell>
-                      <TableCell>
-                        <Badge variant={ok ? 'emerald' : 'amber'}>
-                          {ok ? 'Safe to sell' : 'Pool dependent'}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Checked</TableHead>
+                    <TableHead>Token</TableHead>
+                    <TableHead>Real buy tx</TableHead>
+                    <TableHead>Mark value</TableHead>
+                    <TableHead>Jupiter quote</TableHead>
+                    <TableHead>Spread</TableHead>
+                    <TableHead>Pool</TableHead>
+                    <TableHead>Result</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.slice(0, 30).map((row, idx) => {
+                    const st = statusOf(row);
+                    const badge = statusMeta(st);
+                    const sp = spreadPctOf(row);
+                    return (
+                      <TableRow key={`${row.symbol}-${row.checkedAt}-${idx}`}>
+                        <TableCell className="whitespace-nowrap text-xs text-[#737373]">
+                          {timeAgo(row.checkedAt)}
+                        </TableCell>
+                        <TableCell>
+                          <b className="text-[#171717]">{row.symbol}</b>
+                        </TableCell>
+                        <TableCell>
+                          {row.sample?.tx ? (
+                            <a
+                              href={`https://solscan.io/tx/${row.sample.tx}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded border border-[#dfd9f6] bg-[#f3f0fc] px-2 py-0.5 font-mono text-xs text-[#5b45b8]"
+                            >
+                              {shortAddr(row.sample.tx, 6, 4)} <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : (
+                            '—'
+                          )}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {formatUsd(row.positionUsd ?? row.sample?.inputUsdc)}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {row.quote?.outputUsdc ? formatUsd(row.quote.outputUsdc) : 'Pending'}
+                        </TableCell>
+                        <TableCell
+                          className={cn(
+                            'font-mono text-xs font-medium',
+                            sp === null
+                              ? 'text-[#737373]'
+                              : sp >= -1
+                                ? 'text-[#0a7f56]'
+                                : 'text-[#b42318]',
+                          )}
+                        >
+                          {formatSpread(sp)}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap font-mono text-xs text-[#5c5c5c]">
+                          {row.sample?.dex ?? '—'} ({shortAddr(row.sample?.pool, 4, 4)})
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={badge.variant}>{badge.label}</Badge>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </Card>
       </main>
+
       <Footer />
     </div>
   );
