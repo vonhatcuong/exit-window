@@ -123,7 +123,16 @@ export interface ExitPlanResponse {
   };
   ladder?: {
     source?: string;
+    recommendedSliceUsd?: number;
+    totalOutUsd?: number | null;
     slices?: Array<{ sizeUsd: number; outUsd: number; priceImpactPct?: number | null; gapBps?: number | null }>;
+  };
+  actions?: {
+    blink?: string;
+    blinkUsd?: number;
+    blinkCapUsd?: number;
+    dialTo?: string;
+    watch?: string;
   };
   exitScore?: {
     value?: number;

@@ -199,3 +199,28 @@ test('a stored market served as a snapshot gets no plan, so no verdict is issued
   );
   assert.equal(recorded.length, 0);
 });
+
+test('buildExitPlan clamps actions.blinkUsd to the market Blink cap so /actions/exit succeeds on thin markets', async () => {
+  const { actionMetadata } = await import('../lib/actions.js');
+  const thinMarket = () => {
+    const base = marketFixture();
+    return {
+      ...base,
+      pools: [
+        { address: 'big', dex: 'Orca', volumes: base.timeline.map(() => 200), error: null },
+        { address: 'small', dex: 'Meteora', volumes: base.timeline.map(() => 100), error: null },
+      ],
+    };
+  };
+  const plan = await buildExitPlan(jup.mint, { sizeUsd: 50_000, baseUrl: 'https://exit.example', now }, deps({ loadMarket: async () => thinMarket() }));
+  assert.equal(plan.ladder.recommendedSliceUsd, 2500);
+  assert.equal(plan.actions.blinkCapUsd, 400);
+  assert.equal(plan.actions.blinkUsd, 400);
+  assert.equal(plan.actions.blink, `https://exit.example/actions/exit?mint=${jup.mint}&usd=400`);
+  const meta = await actionMetadata(jup.mint, String(plan.actions.blinkUsd), {
+    baseUrl: 'https://exit.example',
+    loadMarket: async () => thinMarket(),
+    loadInsights: async () => insightsFixture(),
+  });
+  assert.equal(meta.label, 'Sell $400');
+});

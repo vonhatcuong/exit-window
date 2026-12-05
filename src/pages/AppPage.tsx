@@ -833,7 +833,15 @@ export default function AppPage() {
               <TabsContent value="ladder" className="mt-4 space-y-4">
                 {/* Sell 1 Safe Chunk on Solana */}
                 {(() => {
-                  const baseSliceUsd = Math.max(100, Math.round(recommendedSlice ?? safeHourlyRoom ?? 500));
+                  const blinkCapUsd =
+                    typeof plan?.actions?.blinkCapUsd === 'number' && plan.actions.blinkCapUsd >= 100
+                      ? plan.actions.blinkCapUsd
+                      : 50_000;
+                  const rawSliceUsd =
+                    typeof plan?.actions?.blinkUsd === 'number' && plan.actions.blinkUsd >= 100
+                      ? plan.actions.blinkUsd
+                      : Math.max(100, Math.round(recommendedSlice ?? safeHourlyRoom ?? 500));
+                  const baseSliceUsd = Math.min(blinkCapUsd, Math.max(100, Math.round(rawSliceUsd)));
                   const halfSliceUsd = Math.max(100, Math.round(baseSliceUsd / 2));
                   const selectedExecUsd = execHalf && halfSliceUsd < baseSliceUsd ? halfSliceUsd : baseSliceUsd;
                   const estOutForSelected =
@@ -841,7 +849,17 @@ export default function AppPage() {
                       ? (slices[0].outUsd / slices[0].sizeUsd) * selectedExecUsd
                       : null;
                   const blinkOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://ahaform.tech';
-                  const selectedBlinkUrl = `${blinkOrigin}/actions/exit?mint=${encodeURIComponent(activeMint)}&usd=${selectedExecUsd}`;
+                  const useServerBlink = selectedExecUsd === baseSliceUsd && typeof plan?.actions?.blink === 'string';
+                  const selectedBlinkUrl = useServerBlink
+                    ? (plan.actions!.blink as string)
+                    : `${blinkOrigin}/actions/exit?mint=${encodeURIComponent(activeMint)}&usd=${selectedExecUsd}`;
+                  const selectedDialToUrl =
+                    selectedExecUsd === baseSliceUsd && typeof plan?.actions?.dialTo === 'string'
+                      ? plan.actions.dialTo
+                      : `https://dial.to/?action=${encodeURIComponent(`solana-action:${selectedBlinkUrl}`)}`;
+                  const isBlinkBlocked =
+                    plan?.verdict === 'blocked' || blockers.some((b) => b.severity === 'block');
+                  const wasCapped = blinkCapUsd < Math.round(recommendedSlice ?? 0);
 
                   return (
                     <Card className="border-[#dfd9f6] bg-[#faf9fe]">
@@ -862,22 +880,29 @@ export default function AppPage() {
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
-                            <Button asChild size="sm">
-                              <a
-                                href={`https://dial.to/?action=${encodeURIComponent(`solana-action:${selectedBlinkUrl}`)}`}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
+                            {isBlinkBlocked ? (
+                              <Button size="sm" disabled>
                                 <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                                Sell {formatUsd(selectedExecUsd)} via Wallet (Blink)
-                              </a>
-                            </Button>
+                                Blink paused
+                              </Button>
+                            ) : (
+                              <Button asChild size="sm">
+                                <a
+                                  href={selectedDialToUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                                  Sell {formatUsd(selectedExecUsd)} via Wallet (Blink)
+                                </a>
+                              </Button>
+                            )}
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
                               className="bg-white"
-                              disabled={execBusy}
+                              disabled={execBusy || isBlinkBlocked}
                               onClick={() => handleBuildSolanaTx(selectedExecUsd)}
                             >
                               {execBusy ? 'Checking tx…' : 'Verify tx with wallet'}
@@ -917,7 +942,11 @@ export default function AppPage() {
                           </div>
 
                           <p className="text-[11px] text-[#737373]">
-                            1. Pick chunk → 2. Preview Jupiter USDC payout → 3. Sign in Phantom / Solflare
+                            {isBlinkBlocked
+                              ? 'Execution paused while a high-risk blocker is active.'
+                              : wasCapped
+                                ? `Capped at ${formatUsd(blinkCapUsd)} per Blink to match current 1h pool depth.`
+                                : '1. Pick chunk → 2. Preview Jupiter USDC payout → 3. Sign in Phantom / Solflare'}
                           </p>
                         </div>
 
