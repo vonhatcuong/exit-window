@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getOrCreateLocalWallet, getSavedLocalWalletAddress } from '@/lib/local-wallet';
 
 export interface AuthConfig {
   url: string;
@@ -128,6 +129,35 @@ export async function signInWithSolana(): Promise<AuthSession> {
     options: { url: new URL(location.pathname, location.origin).href },
   });
   if (error || !data?.session) throw new Error(error?.message ?? 'Solana sign-in did not complete.');
+  state = { ...state, session: data.session as AuthSession };
+  notify();
+  return data.session as AuthSession;
+}
+
+export function isLocalWalletSession(session: AuthSession | null): boolean {
+  const addr = walletOf(session);
+  const local = getSavedLocalWalletAddress();
+  return Boolean(addr && local && addr === local);
+}
+
+export async function signInWithLocalWallet(): Promise<AuthSession> {
+  const cur = await loadSession();
+  if (!cur.auth) {
+    if (cur.mode === 'elsewhere' && cur.config?.siteUrl) {
+      throw new Error(`Sign-in requires visiting ${cur.config.siteUrl}.`);
+    }
+    throw new Error('Account sign-in is disabled on this server.');
+  }
+  const signer = await getOrCreateLocalWallet();
+  const { data, error } = await cur.auth.signInWithWeb3({
+    chain: 'solana',
+    wallet: signer,
+    statement: 'Sign in to Exit Window. This proves you own this wallet and cannot move funds.',
+    options: { url: new URL(location.pathname, location.origin).href },
+  });
+  if (error || !data?.session) {
+    throw new Error(error?.message ?? 'Local Solana wallet sign-in did not complete.');
+  }
   state = { ...state, session: data.session as AuthSession };
   notify();
   return data.session as AuthSession;

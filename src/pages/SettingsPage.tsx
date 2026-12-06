@@ -14,7 +14,8 @@ import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { apiFetch, signOutSession, useSession, walletOf } from '@/lib/auth';
+import { apiFetch, isLocalWalletSession, signOutSession, useSession, walletOf } from '@/lib/auth';
+import { clearLocalWallet } from '@/lib/local-wallet';
 import { shortAddr, timeAgo } from '@/lib/markets';
 import { cn } from '@/lib/utils';
 
@@ -165,9 +166,17 @@ export default function SettingsPage() {
     }
   };
 
+  const isLocal = isLocalWalletSession(sessionState.session);
+
   const handleSignOut = async () => {
     await signOutSession();
     navigate('/');
+  };
+
+  const handleResetLocal = async () => {
+    clearLocalWallet();
+    await signOutSession();
+    navigate('/login');
   };
 
   return (
@@ -188,10 +197,20 @@ export default function SettingsPage() {
             </p>
           </div>
           {wallet && (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {isLocal && (
+                <span className="rounded-md border border-[#fde68a] bg-[#fffbeb] px-2.5 py-1 text-xs font-medium text-[#92400e]">
+                  Local test wallet
+                </span>
+              )}
               <span className="rounded-md border border-[#dfd9f6] bg-[#f3f0fc] px-3 py-1.5 font-mono text-xs font-medium text-[#5b45b8]">
                 {shortAddr(wallet, 6, 4)}
               </span>
+              {isLocal && (
+                <Button variant="outline" size="sm" onClick={handleResetLocal}>
+                  Reset local wallet
+                </Button>
+              )}
               <Button variant="outline" size="sm" onClick={handleSignOut}>
                 <LogOut className="mr-1.5 h-3.5 w-3.5" />
                 Sign out

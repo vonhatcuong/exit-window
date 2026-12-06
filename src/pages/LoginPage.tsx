@@ -1,19 +1,23 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { KeyRound, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
-import { safeNext, signInWithSolana, useSession } from '@/lib/auth';
+import { safeNext, signInWithLocalWallet, signInWithSolana, useSession } from '@/lib/auth';
+import { getSavedLocalWalletAddress } from '@/lib/local-wallet';
+import { shortAddr } from '@/lib/markets';
 
 export function LoginPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
   const sessionState = useSession();
-  const [busy, setBusy] = useState(false);
+  const [busyMode, setBusyMode] = useState<'wallet' | 'local' | null>(null);
   const [err, setErr] = useState('');
+  const savedLocal = getSavedLocalWalletAddress();
 
   async function handleSignIn() {
     setErr('');
@@ -21,14 +25,27 @@ export function LoginPage() {
       navigate(next, { replace: true });
       return;
     }
-    setBusy(true);
+    setBusyMode('wallet');
     try {
       await signInWithSolana();
       navigate(next, { replace: true });
     } catch (e: any) {
       setErr(e?.message ?? 'Could not sign in with wallet.');
     } finally {
-      setBusy(false);
+      setBusyMode(null);
+    }
+  }
+
+  async function handleLocalSignIn() {
+    setErr('');
+    setBusyMode('local');
+    try {
+      await signInWithLocalWallet();
+      navigate(next, { replace: true });
+    } catch (e: any) {
+      setErr(e?.message ?? 'Could not sign in with local test wallet.');
+    } finally {
+      setBusyMode(null);
     }
   }
 
@@ -51,13 +68,57 @@ export function LoginPage() {
             </div>
           ) : null}
 
-          <Button className="mt-6 w-full" size="lg" disabled={busy || sessionState.mode === 'loading'} onClick={handleSignIn}>
-            {sessionState.mode === 'open'
-              ? 'Open app'
-              : busy
-                ? 'Waiting for wallet…'
-                : 'Sign in with Solana'}
-          </Button>
+          {sessionState.mode === 'elsewhere' && sessionState.config?.siteUrl ? (
+            <Button asChild className="mt-6 w-full" size="lg">
+              <a href={`${sessionState.config.siteUrl}/login?next=${encodeURIComponent(next)}`}>
+                <Wallet className="mr-2 h-4 w-4" />
+                Continue on {new URL(sessionState.config.siteUrl).host}
+              </a>
+            </Button>
+          ) : (
+            <>
+              <Button
+                className="mt-6 w-full"
+                size="lg"
+                disabled={busyMode !== null || sessionState.mode === 'loading'}
+                onClick={handleSignIn}
+              >
+                <Wallet className="mr-2 h-4 w-4" />
+                {sessionState.mode === 'open'
+                  ? 'Open app'
+                  : busyMode === 'wallet'
+                    ? 'Waiting for wallet…'
+                    : 'Sign in with Solana (Phantom / Solflare)'}
+              </Button>
+
+              {sessionState.mode === 'accounts' && (
+                <div className="mt-5 border-t border-[#e6e6e1] pt-5">
+                  <div className="mb-2.5 text-center text-xs text-[#737373]">
+                    No browser extension? Test all connected features locally
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full bg-white"
+                    size="lg"
+                    disabled={busyMode !== null}
+                    onClick={handleLocalSignIn}
+                  >
+                    <KeyRound className="mr-2 h-4 w-4 text-[#5b45b8]" />
+                    {busyMode === 'local'
+                      ? 'Signing in locally…'
+                      : savedLocal
+                        ? `Connect local test wallet (${shortAddr(savedLocal, 4, 4)})`
+                        : 'Create & connect local test wallet'}
+                  </Button>
+                  <p className="mt-2.5 text-center text-[11px] leading-relaxed text-[#737373]">
+                    Generates a real Ed25519 Solana keypair stored only in this browser to unlock custom
+                    mints, live holdings preview, 5-minute alerts, and bot API keys.
+                  </p>
+                </div>
+              )}
+            </>
+          )}
         </Card>
       </main>
       <Footer />

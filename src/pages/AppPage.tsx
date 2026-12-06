@@ -148,6 +148,11 @@ interface WatchItem {
 
 const QUICK_SIZES = [2500, 10000, 50000, 100000];
 const HORIZON_OPTIONS = [1, 6, 24, 72] as const;
+const PREVIEW_HOLDING_WALLETS = [
+  { label: 'Cented', address: 'CyaE1VxvBrahnPWkqm5VsdCvyS2QmNht2UFrKJHga54o' },
+  { label: 'Jijo', address: '4BdKaxN8G6ka4GYtQQWk4G4dZRUTX2vQH9GcXdBREFUk' },
+  { label: 'Letterbomb', address: 'BtMBMPkoNbnLF9Xn552guQqG2wkk6DJyzSLs3ZCGeC1E' },
+];
 
 function friendlyVerdict(verdict?: string, _blockersCount = 0) {
   const v = (verdict ?? '').toLowerCase();
@@ -218,6 +223,7 @@ export default function AppPage() {
   const [searching, setSearching] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const [walletHoldings, setWalletHoldings] = useState<WalletHoldingsResponse | null>(null);
+  const [previewWallet, setPreviewWallet] = useState<{ label: string; address: string } | null>(null);
   const [holdingsLoading, setHoldingsLoading] = useState(false);
   const [holdingsError, setHoldingsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -323,12 +329,13 @@ export default function AppPage() {
   useEffect(() => {
     if (!signedWallet) {
       setWalletHoldings(null);
+      setPreviewWallet(null);
       setHoldingsError(null);
       setHoldingsLoading(false);
       return;
     }
-    fetchHoldings(signedWallet);
-  }, [signedWallet, fetchHoldings]);
+    fetchHoldings(previewWallet?.address ?? signedWallet);
+  }, [signedWallet, previewWallet, fetchHoldings]);
 
   const fetchPlan = useCallback(
     async (mint: string, size: number, maxLoss: number) => {
@@ -815,97 +822,125 @@ export default function AppPage() {
         </Card>
 
         {/* Your Holdings (Connected Wallet Balances from Solana RPC) */}
-        {signedWallet && (
-          <div className="mt-4 rounded-xl border border-[#dfd9f6] bg-white px-4 py-3.5 sm:px-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <Wallet className="h-3.5 w-3.5 text-[#5b45b8]" />
-                <span className="font-semibold text-[#171717]">Your holdings</span>
-                <span className="rounded border border-[#dfd9f6] bg-[#f3f0fc] px-2 py-0.5 font-mono text-[11px] font-medium text-[#5b45b8]">
-                  {shortAddr(signedWallet, 4, 4)}
-                </span>
-                {walletHoldings && (
-                  <>
-                    <span className="font-mono font-semibold text-[#171717]">
-                      {formatCompactUsd(walletHoldings.totalUsd)}
-                    </span>
-                    {walletHoldings.usdcBalance >= 1 && (
-                      <span className="font-mono text-[11px] text-[#737373]">
-                        · {formatCompactUsd(walletHoldings.usdcBalance)} USDC cash
+        {signedWallet && (() => {
+          const displayedWallet = previewWallet?.address ?? signedWallet;
+          return (
+            <div className="mt-4 rounded-xl border border-[#dfd9f6] bg-white px-4 py-3.5 sm:px-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <Wallet className="h-3.5 w-3.5 text-[#5b45b8]" />
+                  <span className="font-semibold text-[#171717]">
+                    {previewWallet ? `Holdings preview · ${previewWallet.label}` : 'Your holdings'}
+                  </span>
+                  <span className="rounded border border-[#dfd9f6] bg-[#f3f0fc] px-2 py-0.5 font-mono text-[11px] font-medium text-[#5b45b8]">
+                    {shortAddr(displayedWallet, 4, 4)}
+                  </span>
+                  {previewWallet && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewWallet(null)}
+                      className="rounded border border-[#e6e6e1] bg-[#f7f7f4] px-2 py-0.5 text-[11px] font-medium text-[#5c5c5c] hover:text-[#171717]"
+                    >
+                      Back to my wallet
+                    </button>
+                  )}
+                  {walletHoldings && (
+                    <>
+                      <span className="font-mono font-semibold text-[#171717]">
+                        {formatCompactUsd(walletHoldings.totalUsd)}
                       </span>
-                    )}
-                  </>
-                )}
-              </div>
-
-              <div className="flex items-center gap-3 text-xs">
-                <button
-                  type="button"
-                  onClick={() => fetchHoldings(signedWallet)}
-                  disabled={holdingsLoading}
-                  className="inline-flex items-center gap-1 text-[#737373] transition-colors hover:text-[#171717]"
-                  title="Refresh wallet balances"
-                >
-                  <RefreshCw className={cn('h-3 w-3', holdingsLoading && 'animate-spin')} />
-                  <span>{holdingsLoading ? 'Syncing…' : 'Refresh'}</span>
-                </button>
-                <Link
-                  to={`/app/wallet?wallet=${encodeURIComponent(signedWallet)}`}
-                  className="inline-flex items-center gap-1 font-medium text-[#5b45b8] hover:underline"
-                >
-                  Audit past sells <ArrowUpRight className="h-3 w-3" />
-                </Link>
-              </div>
-            </div>
-
-            {holdingsLoading && !walletHoldings ? (
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-8 w-32 animate-pulse rounded-lg bg-[#f1f1ec]" />
-                ))}
-              </div>
-            ) : holdingsError ? (
-              <p className="mt-2 text-xs text-[#b42318]">{holdingsError}</p>
-            ) : walletHoldings?.holdings?.length ? (
-              <>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {walletHoldings.holdings.map((h) => {
-                    const selected = activeMint === h.mint;
-                    return (
-                      <button
-                        key={h.mint}
-                        type="button"
-                        onClick={() => selectHolding(h)}
-                        className={cn(
-                          'inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors',
-                          selected
-                            ? 'border-[#5b45b8] bg-[#f3f0fc] font-semibold text-[#5b45b8]'
-                            : 'border-[#e6e6e1] bg-[#f7f7f4] text-[#171717] hover:border-[#c8c8c0]',
-                        )}
-                      >
-                        <TokenAvatar symbol={h.symbol} mint={h.mint} image={h.image} size="xs" />
-                        <span>{h.symbol}</span>
-                        <span className="font-mono font-semibold text-[#171717]">
-                          {formatCompactUsd(h.valueUsd)}
-                        </span>
+                      {walletHoldings.usdcBalance >= 1 && (
                         <span className="font-mono text-[11px] text-[#737373]">
-                          ({formatTokenAmount(h.amount)})
+                          · {formatCompactUsd(walletHoldings.usdcBalance)} USDC cash
                         </span>
-                      </button>
-                    );
-                  })}
+                      )}
+                    </>
+                  )}
                 </div>
-                <p className="mt-2 text-[11px] text-[#737373]">
-                  Click any coin you hold to prefill your exact USD balance and calculate an exit plan.
-                </p>
-              </>
-            ) : walletHoldings ? (
-              <p className="mt-2 text-xs text-[#5c5c5c]">
-                No SPL tokens over $1 found in this wallet yet. Search any coin above or pick from Trending below.
-              </p>
-            ) : null}
-          </div>
-        )}
+
+                <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => fetchHoldings(displayedWallet)}
+                    disabled={holdingsLoading}
+                    className="inline-flex items-center gap-1 text-[#737373] transition-colors hover:text-[#171717]"
+                    title="Refresh wallet balances"
+                  >
+                    <RefreshCw className={cn('h-3 w-3', holdingsLoading && 'animate-spin')} />
+                    <span>{holdingsLoading ? 'Syncing…' : 'Refresh'}</span>
+                  </button>
+                  <Link
+                    to={`/app/wallet?wallet=${encodeURIComponent(displayedWallet)}`}
+                    className="inline-flex items-center gap-1 font-medium text-[#5b45b8] hover:underline"
+                  >
+                    Audit past sells <ArrowUpRight className="h-3 w-3" />
+                  </Link>
+                </div>
+              </div>
+
+              {holdingsLoading && !walletHoldings ? (
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="h-8 w-32 animate-pulse rounded-lg bg-[#f1f1ec]" />
+                  ))}
+                </div>
+              ) : holdingsError ? (
+                <p className="mt-2 text-xs text-[#b42318]">{holdingsError}</p>
+              ) : walletHoldings?.holdings?.length ? (
+                <>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {walletHoldings.holdings.map((h) => {
+                      const selected = activeMint === h.mint;
+                      return (
+                        <button
+                          key={h.mint}
+                          type="button"
+                          onClick={() => selectHolding(h)}
+                          className={cn(
+                            'inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors',
+                            selected
+                              ? 'border-[#5b45b8] bg-[#f3f0fc] font-semibold text-[#5b45b8]'
+                              : 'border-[#e6e6e1] bg-[#f7f7f4] text-[#171717] hover:border-[#c8c8c0]',
+                          )}
+                        >
+                          <TokenAvatar symbol={h.symbol} mint={h.mint} image={h.image} size="xs" />
+                          <span>{h.symbol}</span>
+                          <span className="font-mono font-semibold text-[#171717]">
+                            {formatCompactUsd(h.valueUsd)}
+                          </span>
+                          <span className="font-mono text-[11px] text-[#737373]">
+                            ({formatTokenAmount(h.amount)})
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2 text-[11px] text-[#737373]">
+                    Click any coin to prefill its exact USD balance and calculate an exit plan.
+                  </p>
+                </>
+              ) : walletHoldings ? (
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5c5c5c]">
+                  <span>
+                    No SPL tokens over $1 found in this wallet yet. Search any coin above or test 1-click holdings on a live Solana wallet:
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {PREVIEW_HOLDING_WALLETS.map((pw) => (
+                      <button
+                        key={pw.address}
+                        type="button"
+                        onClick={() => setPreviewWallet(pw)}
+                        className="rounded-md border border-[#dfd9f6] bg-[#f3f0fc] px-2.5 py-1 font-medium text-[#5b45b8] transition-colors hover:border-[#5b45b8]"
+                      >
+                        Try {pw.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          );
+        })()}
 
         {/* Discovery Bar: Trending Solana & Thin-Liquidity Watch */}
         {(trendingTokens.length > 0 || discoveredTokens.length > 0) && (
