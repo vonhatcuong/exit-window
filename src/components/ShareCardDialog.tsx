@@ -302,7 +302,7 @@ function renderCardToCanvas(
     ctx.fillStyle = '#0a7f56';
     ctx.font = '500 20px "Plus Jakarta Sans", -apple-system, sans-serif';
     ctx.fillText(
-      'Check how much slippage your wallet paid before splitting sells → ahaform.tech/app/wallet',
+      'Check how much slippage your wallet paid before splitting sells → opensci.space/app/wallet',
       102,
       467,
     );
@@ -389,7 +389,7 @@ function renderCardToCanvas(
 
   ctx.fillStyle = '#171717';
   ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillText('ahaform.tech', 78, 578);
+  ctx.fillText('opensci.space', 78, 578);
 
   ctx.fillStyle = '#737373';
   ctx.font = '400 17px "Plus Jakarta Sans", -apple-system, sans-serif';
@@ -420,7 +420,7 @@ export function ShareCardDialog({ open, onClose, payload }: ShareCardDialogProps
   }, [open, payload, hideWallet, hideAmounts]);
 
   const shareMeta = useMemo(() => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://ahaform.tech';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://opensci.space';
     if (!payload) return { url: origin, tweet: '', telegram: '', filename: 'exit-window.png' };
 
     if (payload.kind === 'kol') {

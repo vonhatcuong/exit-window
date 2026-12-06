@@ -1116,7 +1116,7 @@ export default function AppPage() {
                     typeof slices[0]?.outUsd === 'number' && typeof slices[0]?.sizeUsd === 'number' && slices[0].sizeUsd > 0
                       ? (slices[0].outUsd / slices[0].sizeUsd) * selectedExecUsd
                       : null;
-                  const blinkOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://ahaform.tech';
+                  const blinkOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://opensci.space';
                   const useServerBlink = selectedExecUsd === baseSliceUsd && typeof plan?.actions?.blink === 'string';
                   const selectedBlinkUrl = useServerBlink
                     ? (plan.actions!.blink as string)
