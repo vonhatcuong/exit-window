@@ -64,20 +64,26 @@ function roundRect(
 }
 
 function drawBrandMark(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  const colors = [
-    ['#635bff', '#a5a1ff', '#e4e2fc'],
-    ['#e4e2fc', '#635bff', '#0a7f56'],
-    ['#a5a1ff', '#0a7f56', '#635bff'],
-  ];
-  const cell = 8;
-  const gap = 3;
-  for (let row = 0; row < 3; row++) {
-    for (let col = 0; col < 3; col++) {
-      ctx.fillStyle = colors[row][col];
-      roundRect(ctx, x + col * (cell + gap), y + row * (cell + gap), cell, cell, 2);
-      ctx.fill();
-    }
-  }
+  ctx.save();
+  ctx.strokeStyle = '#e6ebf2';
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  roundRect(ctx, x, y, 28, 28, 5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x + 17, y + 7);
+  ctx.lineTo(x + 22, y + 7);
+  ctx.lineTo(x + 22, y + 12);
+  ctx.moveTo(x + 15, y + 14);
+  ctx.lineTo(x + 22, y + 7);
+  ctx.moveTo(x + 11, y + 21);
+  ctx.lineTo(x + 6, y + 21);
+  ctx.lineTo(x + 6, y + 16);
+  ctx.moveTo(x + 13, y + 14);
+  ctx.lineTo(x + 6, y + 21);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawStatBox(
@@ -89,25 +95,25 @@ function drawStatBox(
   label: string,
   value: string,
   sub: string,
-  valueColor = '#171717',
+  valueColor = '#ffffff',
 ) {
-  ctx.fillStyle = '#f7f7f4';
+  ctx.fillStyle = '#141a28';
   roundRect(ctx, x, y, w, h, 14);
   ctx.fill();
-  ctx.strokeStyle = '#e6e6e1';
+  ctx.strokeStyle = '#1d2433';
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  ctx.fillStyle = '#737373';
-  ctx.font = '500 18px "Plus Jakarta Sans", -apple-system, sans-serif';
+  ctx.fillStyle = '#6b7587';
+  ctx.font = '500 18px Inter, -apple-system, sans-serif';
   ctx.fillText(label, x + 22, y + 36);
 
   ctx.fillStyle = valueColor;
   ctx.font = '600 40px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText(value, x + 22, y + 88);
 
-  ctx.fillStyle = '#5c5c5c';
-  ctx.font = '400 16px "Plus Jakarta Sans", -apple-system, sans-serif';
+  ctx.fillStyle = '#8a93a4';
+  ctx.font = '400 16px Inter, -apple-system, sans-serif';
   ctx.fillText(sub, x + 22, y + 120);
 }
 
@@ -123,23 +129,23 @@ function renderCardToCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // Outer warm paper background
-  ctx.fillStyle = '#f7f7f4';
+  // Outer Juice canvas
+  ctx.fillStyle = '#0c101b';
   ctx.fillRect(0, 0, W, H);
 
-  // Inner editorial card
-  ctx.fillStyle = '#ffffff';
+  // Inner dark execution card
+  ctx.fillStyle = '#0e121d';
   roundRect(ctx, 40, 36, W - 80, H - 72, 22);
   ctx.fill();
-  ctx.strokeStyle = '#e6e6e1';
+  ctx.strokeStyle = '#1d2433';
   ctx.lineWidth = 2;
   ctx.stroke();
 
   // Top header strip
-  drawBrandMark(ctx, 78, 72);
-  ctx.fillStyle = '#171717';
-  ctx.font = '600 24px "Plus Jakarta Sans", -apple-system, sans-serif';
-  ctx.fillText('Exit Window', 120, 96);
+  drawBrandMark(ctx, 78, 71);
+  ctx.fillStyle = '#e6ebf2';
+  ctx.font = '600 24px Inter, -apple-system, sans-serif';
+  ctx.fillText('Exit Window', 120, 94);
 
   const badgeText =
     payload.kind === 'kol'
@@ -152,17 +158,17 @@ function renderCardToCanvas(
 
   ctx.font = '600 15px "JetBrains Mono", ui-monospace, monospace';
   const badgeW = ctx.measureText(badgeText).width + 28;
-  ctx.fillStyle = '#f3f0fc';
-  roundRect(ctx, W - 78 - badgeW, 70, badgeW, 34, 999);
+  ctx.fillStyle = '#1d2534';
+  roundRect(ctx, W - 78 - badgeW, 70, badgeW, 34, 8);
   ctx.fill();
-  ctx.strokeStyle = '#dfd9f6';
+  ctx.strokeStyle = '#2f3746';
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  ctx.fillStyle = '#5b45b8';
+  ctx.fillStyle = '#3b82f6';
   ctx.fillText(badgeText, W - 78 - badgeW + 14, 92);
 
   // Divider line
-  ctx.strokeStyle = '#ecece7';
+  ctx.strokeStyle = '#1d2433';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(78, 126);
@@ -175,11 +181,11 @@ function renderCardToCanvas(
   const gap = 28;
 
   if (payload.kind === 'kol') {
-    ctx.fillStyle = '#171717';
-    ctx.font = '600 44px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = '#e6ebf2';
+    ctx.font = '600 44px Inter, -apple-system, sans-serif';
     ctx.fillText(`${payload.name}  @${payload.handle}`, 78, 184);
 
-    ctx.fillStyle = '#737373';
+    ctx.fillStyle = '#6b7587';
     ctx.font = '400 18px "JetBrains Mono", ui-monospace, monospace';
     ctx.fillText(`Wallet ${shortAddr(payload.wallet, 8, 6)} · ${payload.sells} sells audited`, 78, 218);
 
@@ -207,7 +213,7 @@ function renderCardToCanvas(
       'Hidden slippage paid',
       payload.hiddenCostUsd > 0 ? `-${formatUsd(payload.hiddenCostUsd)}` : '$0',
       slipPctText,
-      payload.hiddenCostUsd > 0 ? '#b42318' : '#171717',
+      payload.hiddenCostUsd > 0 ? '#ef4444' : '#e6ebf2',
     );
     drawStatBox(
       ctx,
@@ -218,19 +224,19 @@ function renderCardToCanvas(
       '4-slice savings est.',
       payload.ladderSavingsUsd > 0 ? `+${formatUsd(payload.ladderSavingsUsd)}` : '$0',
       'With Jupiter split orders',
-      '#0a7f56',
+      '#22c55e',
     );
 
     // Insight strip
     const hasWorst = Boolean(payload.worstHiddenCostUsd && payload.worstHiddenCostUsd > 0);
     const hasSells = payload.sells > 0;
-    ctx.fillStyle = hasWorst ? '#fdf2f2' : '#f7f7f4';
+    ctx.fillStyle = hasWorst ? 'rgba(239, 68, 68, 0.10)' : '#121827';
     roundRect(ctx, 78, 424, W - 156, 72, 12);
     ctx.fill();
-    ctx.strokeStyle = hasWorst ? '#f5c2c7' : '#e6e6e1';
+    ctx.strokeStyle = hasWorst ? 'rgba(239, 68, 68, 0.35)' : '#1d2433';
     ctx.stroke();
-    ctx.fillStyle = hasWorst ? '#7a271a' : '#5c5c5c';
-    ctx.font = '500 20px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = hasWorst ? '#fca5a5' : '#8a93a4';
+    ctx.font = '500 20px Inter, -apple-system, sans-serif';
     const worstLine = hasWorst
       ? `Worst single sell cost ${formatUsd(payload.worstHiddenCostUsd)} in avoidable slippage (${shortAddr(payload.worstTx, 6, 4)}).`
       : hasSells
@@ -238,15 +244,15 @@ function renderCardToCanvas(
         : `No on-chain sells recorded for this public wallet in the last ${payload.days} days.`;
     ctx.fillText(worstLine, 102, 467);
   } else if (payload.kind === 'wallet') {
-    ctx.fillStyle = '#171717';
-    ctx.font = '600 42px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = '#e6ebf2';
+    ctx.font = '600 42px Inter, -apple-system, sans-serif';
     ctx.fillText(
       opts.hideWallet ? 'My Solana Wallet Audit' : `Wallet ${shortAddr(payload.wallet, 8, 6)}`,
       78,
       184,
     );
 
-    ctx.fillStyle = '#737373';
+    ctx.fillStyle = '#6b7587';
     ctx.font = '400 18px "JetBrains Mono", ui-monospace, monospace';
     ctx.fillText(
       `${payload.sells} verified sells over ${payload.days} days · Solana mainnet`,
@@ -276,7 +282,7 @@ function renderCardToCanvas(
       'Hidden exit slippage',
       opts.hideAmounts ? slipPct : `-${formatUsd(payload.hiddenCostUsd)}`,
       opts.hideAmounts ? 'Avg slip vs pool close' : `${slipPct} average slip`,
-      '#b42318',
+      '#ef4444',
     );
     drawStatBox(
       ctx,
@@ -291,28 +297,28 @@ function renderCardToCanvas(
           ? `+${formatUsd(payload.ladderSavingsUsd)}`
           : 'Optimal',
       'Jupiter 4-slice quote comparison',
-      '#0a7f56',
+      '#22c55e',
     );
 
-    ctx.fillStyle = '#eefaf4';
+    ctx.fillStyle = 'rgba(34, 197, 94, 0.10)';
     roundRect(ctx, 78, 424, W - 156, 72, 12);
     ctx.fill();
-    ctx.strokeStyle = '#bce6d4';
+    ctx.strokeStyle = 'rgba(34, 197, 94, 0.28)';
     ctx.stroke();
-    ctx.fillStyle = '#0a7f56';
-    ctx.font = '500 20px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = '#22c55e';
+    ctx.font = '500 20px Inter, -apple-system, sans-serif';
     ctx.fillText(
       'Check how much slippage your wallet paid before splitting sells → opensci.space/app/wallet',
       102,
       467,
     );
   } else {
-    ctx.fillStyle = '#171717';
-    ctx.font = '600 44px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = '#e6ebf2';
+    ctx.font = '600 44px Inter, -apple-system, sans-serif';
     const titleStr = payload.name ? `${payload.symbol} (${payload.name})` : payload.symbol;
     ctx.fillText(titleStr, 78, 184);
 
-    ctx.fillStyle = '#737373';
+    ctx.fillStyle = '#6b7587';
     ctx.font = '400 18px "JetBrains Mono", ui-monospace, monospace';
     ctx.fillText(
       `Position ${formatUsd(payload.sizeUsd)} · Mint ${shortAddr(payload.mint, 8, 6)}`,
@@ -321,16 +327,16 @@ function renderCardToCanvas(
     );
 
     // Status pill right aligned
-    const isWarn = payload.verdictLabel.toLowerCase().includes('caution');
+    const isWarn = payload.verdictLabel.toLowerCase().includes('caution') || payload.verdictLabel.toLowerCase().includes('block');
     const isSplit = payload.verdictLabel.toLowerCase().includes('split');
-    ctx.font = '600 18px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.font = '600 18px Inter, -apple-system, sans-serif';
     const vw = ctx.measureText(payload.verdictLabel).width + 32;
-    ctx.fillStyle = isWarn ? '#fdf2f2' : isSplit ? '#fffbeb' : '#eefaf4';
-    roundRect(ctx, W - 78 - vw, 152, vw, 40, 999);
+    ctx.fillStyle = isWarn ? 'rgba(239, 68, 68, 0.14)' : isSplit ? 'rgba(245, 158, 11, 0.14)' : 'rgba(34, 197, 94, 0.14)';
+    roundRect(ctx, W - 78 - vw, 152, vw, 40, 8);
     ctx.fill();
-    ctx.strokeStyle = isWarn ? '#f5c2c7' : isSplit ? '#fde68a' : '#bce6d4';
+    ctx.strokeStyle = isWarn ? 'rgba(239, 68, 68, 0.35)' : isSplit ? 'rgba(245, 158, 11, 0.35)' : 'rgba(34, 197, 94, 0.35)';
     ctx.stroke();
-    ctx.fillStyle = isWarn ? '#b42318' : isSplit ? '#92400e' : '#0a7f56';
+    ctx.fillStyle = isWarn ? '#ef4444' : isSplit ? '#f59e0b' : '#22c55e';
     ctx.fillText(payload.verdictLabel, W - 78 - vw + 16, 178);
 
     drawStatBox(
@@ -342,7 +348,7 @@ function renderCardToCanvas(
       'Exit safety score',
       payload.scoreValue !== null ? `${Math.round(payload.scoreValue)} / 100` : '—',
       '28d pool depth & flow',
-      payload.scoreValue !== null && payload.scoreValue >= 70 ? '#0a7f56' : '#171717',
+      payload.scoreValue !== null && payload.scoreValue >= 70 ? '#22c55e' : '#e6ebf2',
     );
     drawStatBox(
       ctx,
@@ -363,16 +369,16 @@ function renderCardToCanvas(
       'Best trading window',
       payload.bestHours,
       'Deepest Solana liquidity',
-      '#5b45b8',
+      '#3b82f6',
     );
 
-    ctx.fillStyle = '#f7f7f4';
+    ctx.fillStyle = '#121827';
     roundRect(ctx, 78, 424, W - 156, 72, 12);
     ctx.fill();
-    ctx.strokeStyle = '#e6e6e1';
+    ctx.strokeStyle = '#1d2433';
     ctx.stroke();
-    ctx.fillStyle = '#171717';
-    ctx.font = '500 20px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = '#e6ebf2';
+    ctx.font = '500 20px Inter, -apple-system, sans-serif';
     const planMsg =
       payload.slicesCount > 1 && payload.recommendedSliceUsd
         ? `Plan: Split ${formatUsd(payload.sizeUsd)} into ${payload.slicesCount} orders of ${formatUsd(payload.recommendedSliceUsd)} to protect your fill.`
@@ -381,18 +387,18 @@ function renderCardToCanvas(
   }
 
   // Footer hairline inside card
-  ctx.strokeStyle = '#ecece7';
+  ctx.strokeStyle = '#1d2433';
   ctx.beginPath();
   ctx.moveTo(78, 536);
   ctx.lineTo(W - 78, 536);
   ctx.stroke();
 
-  ctx.fillStyle = '#171717';
+  ctx.fillStyle = '#e6ebf2';
   ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText('opensci.space', 78, 578);
 
-  ctx.fillStyle = '#737373';
-  ctx.font = '400 17px "Plus Jakarta Sans", -apple-system, sans-serif';
+  ctx.fillStyle = '#6b7587';
+  ctx.font = '400 17px Inter, -apple-system, sans-serif';
   const footerRight = 'Know your exit before you enter · Verified via Solscan & Jupiter';
   const fw = ctx.measureText(footerRight).width;
   ctx.fillText(footerRight, W - 78 - fw, 578);
@@ -508,22 +514,22 @@ export function ShareCardDialog({ open, onClose, payload }: ShareCardDialogProps
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Share card preview"
     >
       <div
-        className="w-full max-w-2xl rounded-2xl border border-[#e6e6e1] bg-white p-5 shadow-xl sm:p-6"
+        className="w-full max-w-2xl rounded-[12px] border border-[#2f3746] bg-[#0e121d] p-5 shadow-2xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-[#171717]">
+            <h2 className="text-lg font-semibold tracking-tight text-[#e6ebf2]">
               Share on X or Telegram
             </h2>
-            <p className="text-xs text-[#737373]">
+            <p className="text-xs text-[#6b7587]">
               Copy the PNG straight into a post or share a verified on-chain summary.
             </p>
           </div>
@@ -531,7 +537,7 @@ export function ShareCardDialog({ open, onClose, payload }: ShareCardDialogProps
             type="button"
             onClick={onClose}
             aria-label="Close share dialog"
-            className="rounded-lg border border-[#e6e6e1] p-1.5 text-[#5c5c5c] hover:bg-[#f7f7f4] hover:text-[#171717]"
+            className="rounded-[8px] border border-[#2f3746] bg-[#101625] p-1.5 text-[#8a93a4] hover:border-[#3b82f6] hover:text-[#e6ebf2]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -539,12 +545,12 @@ export function ShareCardDialog({ open, onClose, payload }: ShareCardDialogProps
 
         {/* Privacy Controls for Personal Wallet Audits */}
         {payload.kind === 'wallet' && (
-          <div className="mt-4 flex flex-wrap gap-3 rounded-xl border border-[#e6e6e1] bg-[#f7f7f4] px-3.5 py-2.5">
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#171717]">
+          <div className="mt-4 flex flex-wrap gap-3 rounded-[10px] border border-[#1d2433] bg-[#141a28] px-3.5 py-2.5">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#e6ebf2]">
               <Switch checked={hideWallet} onCheckedChange={setHideWallet} />
               <span>Mask wallet address</span>
             </label>
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#171717]">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#e6ebf2]">
               <Switch checked={hideAmounts} onCheckedChange={setHideAmounts} />
               <span>Hide USD amounts (% only)</span>
             </label>
@@ -552,11 +558,11 @@ export function ShareCardDialog({ open, onClose, payload }: ShareCardDialogProps
         )}
 
         {/* Canvas Preview */}
-        <div className="mt-4 overflow-hidden rounded-xl border border-[#e6e6e1] bg-[#f7f7f4]">
+        <div className="mt-4 overflow-hidden rounded-[10px] border border-[#1d2433] bg-[#0c101b]">
           <canvas ref={canvasRef} className="block aspect-[16/9] w-full" />
         </div>
 
-        {notice && <p className="mt-2.5 text-xs text-[#5c5c5c]">{notice}</p>}
+        {notice && <p className="mt-2.5 text-xs text-[#8a93a4]">{notice}</p>}
 
         {/* Action Buttons */}
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -579,7 +585,7 @@ export function ShareCardDialog({ open, onClose, payload }: ShareCardDialogProps
           <Button type="button" variant="outline" onClick={handleCopyText} className="w-full">
             {copiedState === 'text' ? (
               <>
-                <Check className="mr-1.5 h-4 w-4 text-[#0a7f56]" /> Copied text
+                <Check className="mr-1.5 h-4 w-4 text-[#22c55e]" /> Copied text
               </>
             ) : (
               <>

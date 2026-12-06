@@ -183,32 +183,32 @@ export default function WalletPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f7f4] text-[#171717]">
+    <div className="min-h-screen bg-[#0c101b] text-[#e6ebf2]">
       <Navbar />
 
-      <main className="mx-auto max-w-[1260px] px-4 pt-24 pb-20 sm:px-6 lg:px-12">
-        <div className="border-b border-[#e6e6e1] pb-6">
-          <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#737373]">
+      <main className="mx-auto max-w-[1080px] px-4 pt-20 pb-14 sm:px-6">
+        <div className="border-b border-[#1d2433] pb-5">
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#6b7587]">
             Wallet Execution Check
           </p>
-          <h1 className="mt-1.5 text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h1 className="mt-1 text-[28px] font-medium tracking-[-0.9px] text-[#e6ebf2]">
             See how much slippage cost your past sells
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[#5c5c5c] sm:text-base">
+          <p className="mt-1 max-w-2xl text-sm text-[#8a93a4]">
             Paste any Solana wallet address. We compare each sell fill price against the pool price
             right before your order and show what splitting into 4 chunks would have saved.
           </p>
         </div>
 
-        <Card className="mt-6">
-          <CardContent className="p-4 sm:p-6">
+        <Card className="mt-5">
+          <CardContent className="p-4 sm:p-5">
             <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
               <div className="md:col-span-5">
-                <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                <label className="mb-1.5 block text-xs font-medium text-[#8a93a4]">
                   Solana wallet address
                 </label>
                 <div className="relative">
-                  <Wallet className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#737373]" />
+                  <Wallet className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6b7587]" />
                   <Input
                     value={walletInput}
                     onChange={(e) => setWalletInput(e.target.value)}
@@ -219,11 +219,11 @@ export default function WalletPage() {
               </div>
 
               <div className="md:col-span-3">
-                <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                <label className="mb-1.5 block text-xs font-medium text-[#8a93a4]">
                   Filter by token (optional)
                 </label>
                 <div className="relative">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#737373]" />
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6b7587]" />
                   <Input
                     value={mintFilter}
                     onChange={(e) => setMintFilter(e.target.value)}
@@ -234,18 +234,18 @@ export default function WalletPage() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                <label className="mb-1.5 block text-xs font-medium text-[#8a93a4]">
                   Lookback
                 </label>
-                <div className="flex rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] p-1">
+                <div className="flex rounded-[8px] border border-[#1d2433] bg-[#101523] p-1">
                   {DAY_WINDOWS.map((d) => (
                     <button
                       key={d}
                       type="button"
                       onClick={() => setDays(d)}
                       className={cn(
-                        'flex-1 rounded-md py-1.5 font-mono text-xs font-medium transition-colors',
-                        days === d ? 'bg-[#171717] text-white' : 'text-[#5c5c5c] hover:text-[#171717]',
+                        'flex-1 rounded-[6px] py-1.5 font-mono text-xs font-medium transition-colors',
+                        days === d ? 'bg-[#1d2534] text-[#e6ebf2]' : 'text-[#8a93a4] hover:text-[#e6ebf2]',
                       )}
                     >
                       {d}d
@@ -261,9 +261,9 @@ export default function WalletPage() {
               </div>
             </form>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#f0f0eb] pt-3.5 text-xs">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#1d2433] pt-3.5 text-xs">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[#737373]">Try live wallet:</span>
+                <span className="text-[#6b7587]">Try live wallet:</span>
                 {DEMO_WALLETS.map((demo) => (
                   <button
                     key={demo.wallet}
@@ -273,14 +273,14 @@ export default function WalletPage() {
                       runReport(demo.wallet, days, mintFilter);
                     }}
                     className={cn(
-                      'rounded-full border px-3 py-1 font-medium transition-colors',
+                      'rounded-[20px] border px-3 py-1 font-medium transition-colors',
                       walletInput.trim() === demo.wallet
-                        ? 'border-[#171717] bg-[#171717] text-white'
-                        : 'border-[#e6e6e1] bg-[#f7f7f4] text-[#171717] hover:border-[#c8c8c0]',
+                        ? 'border-[#3b82f6] bg-[#1d2534] text-[#e6ebf2]'
+                        : 'border-[#1d2433] bg-[#101523] text-[#8a93a4] hover:border-[#2f3746] hover:text-[#e6ebf2]',
                     )}
                   >
                     {demo.name}{' '}
-                    <span className={walletInput.trim() === demo.wallet ? 'text-white/75' : 'text-[#737373]'}>
+                    <span className={walletInput.trim() === demo.wallet ? 'text-[#8a93a4]' : 'text-[#6b7587]'}>
                       {demo.handle}
                     </span>
                   </button>
@@ -292,13 +292,13 @@ export default function WalletPage() {
                       setWalletInput(signedWallet);
                       runReport(signedWallet, days, mintFilter);
                     }}
-                    className="rounded-full border border-[#dfd9f6] bg-[#f3f0fc] px-3 py-1 font-mono font-medium text-[#5b45b8] hover:border-[#b5aaee]"
+                    className="rounded-[20px] border border-[#3b82f6]/50 bg-[#1d2534] px-3 py-1 font-mono font-medium text-[#e6ebf2] hover:border-[#3b82f6]"
                   >
                     My wallet ({shortAddr(signedWallet, 4, 4)})
                   </button>
                 )}
               </div>
-              <Link to="/kols" className="font-medium text-[#635bff] hover:underline">
+              <Link to="/kols" className="font-medium text-[#3b82f6] hover:underline">
                 See all 12 KOLs →
               </Link>
             </div>
@@ -306,9 +306,9 @@ export default function WalletPage() {
         </Card>
 
         {error && (
-          <Card className="mt-6 border-[#f5c2c7] bg-[#fdf2f2]">
-            <CardContent className="flex items-start gap-2.5 p-5 text-sm text-[#7a271a]">
-              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#b42318]" />
+          <Card className="mt-5 border-[#ef4444]/35 bg-[#ef4444]/10">
+            <CardContent className="flex items-start gap-2.5 p-4 text-sm text-[#fca5a5]">
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#ef4444]" />
               <span>{error}</span>
             </CardContent>
           </Card>
@@ -316,25 +316,25 @@ export default function WalletPage() {
 
         {report && (
           <>
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs font-mono text-[#737373]">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <p className="font-mono text-xs text-[#6b7587]">
                 Audited {shortAddr(report.wallet, 6, 4)} · {report.window.days}d lookback
               </p>
-              <Button type="button" size="sm" variant="outline" onClick={() => setShareOpen(true)} className="bg-white">
+              <Button type="button" size="sm" variant="outline" onClick={() => setShareOpen(true)}>
                 <Share2 className="mr-1.5 h-3.5 w-3.5" /> Share receipt
               </Button>
             </div>
 
             {/* 3-Metric Summary */}
-            <div className="mt-3 grid grid-cols-1 gap-5 md:grid-cols-3">
+            <div className="mt-3 grid grid-cols-1 gap-3.5 md:grid-cols-3">
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Total sold ({report.window.days}d)</CardDescription>
-                  <CardTitle className="font-mono text-3xl">
+                  <CardTitle className="font-mono text-2xl text-white">
                     {formatUsd(report.totals?.soldUsd)}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="text-xs text-[#5c5c5c]">
+                <CardContent className="text-xs text-[#8a93a4]">
                   Across {report.totals?.sells ?? 0} on-chain sell transactions.
                 </CardContent>
               </Card>
@@ -342,11 +342,11 @@ export default function WalletPage() {
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Estimated exit slippage cost</CardDescription>
-                  <CardTitle className="font-mono text-3xl text-[#b42318]">
+                  <CardTitle className="font-mono text-2xl text-[#ef4444]">
                     {formatUsd(report.totals?.hiddenCostUsd)}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="text-xs text-[#5c5c5c]">
+                <CardContent className="text-xs text-[#8a93a4]">
                   {typeof report.totals?.hiddenCostPct === 'number'
                     ? `Average ${report.totals.hiddenCostPct.toFixed(2)}% below pre-trade pool price.`
                     : 'Compared against pool prices right before each sell.'}
@@ -356,17 +356,17 @@ export default function WalletPage() {
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Worst single sell</CardDescription>
-                  <CardTitle className="font-mono text-3xl">
+                  <CardTitle className="font-mono text-2xl text-white">
                     {report.totals?.worst ? formatUsd(report.totals.worst.hiddenCostUsd) : '$0'}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="text-xs text-[#5c5c5c]">
+                <CardContent className="text-xs text-[#8a93a4]">
                   {report.totals?.worst?.tx ? (
                     <a
                       href={`https://solscan.io/tx/${report.totals.worst.tx}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-[#635bff] hover:underline"
+                      className="inline-flex items-center gap-1 font-mono text-[#3b82f6] hover:underline"
                     >
                       Inspect tx {shortAddr(report.totals.worst.tx, 6, 4)}
                       <ExternalLink className="h-3 w-3" />
@@ -379,14 +379,14 @@ export default function WalletPage() {
             </div>
 
             {report.coverage?.note && (
-              <p className="mt-3 text-xs text-[#737373]">{report.coverage.note}</p>
+              <p className="mt-3 text-xs text-[#6b7587]">{report.coverage.note}</p>
             )}
 
             {/* 4-Slice Ladder Savings Comparison */}
-            <Card className="mt-6">
+            <Card className="mt-5">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <TrendingDown className="h-4 w-4 text-[#0a7f56]" />
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <TrendingDown className="h-4 w-4 text-[#22c55e]" />
                   What splitting into 4 orders would have cost
                 </CardTitle>
                 <CardDescription>
@@ -413,23 +413,23 @@ export default function WalletPage() {
                               <div className="flex items-center gap-2.5">
                                 <TokenAvatar symbol={row.symbol} mint={row.mint} size="sm" />
                                 <div>
-                                  <div>{row.symbol ?? shortAddr(row.mint)}</div>
-                                  <div className="font-mono text-[11px] text-[#737373]">
+                                  <div className="text-[#e6ebf2]">{row.symbol ?? shortAddr(row.mint)}</div>
+                                  <div className="font-mono text-[11px] text-[#6b7587]">
                                     {shortAddr(row.mint, 5, 4)}
                                   </div>
                                 </div>
                               </div>
                             </TableCell>
-                            <TableCell className="font-mono">{formatUsd(row.soldUsd)}</TableCell>
-                            <TableCell className="font-mono text-[#b42318]">
+                            <TableCell className="font-mono text-[#e6ebf2]">{formatUsd(row.soldUsd)}</TableCell>
+                            <TableCell className="font-mono text-[#ef4444]">
                               {formatUsd(row.actualCostUsd)}
                             </TableCell>
-                            <TableCell className="font-mono text-[#0a7f56]">
+                            <TableCell className="font-mono text-[#22c55e]">
                               {typeof row.ladderCostUsd === 'number'
                                 ? formatUsd(row.ladderCostUsd)
                                 : '—'}
                             </TableCell>
-                            <TableCell className="max-w-xs text-xs text-[#5c5c5c]">
+                            <TableCell className="max-w-xs text-xs text-[#8a93a4]">
                               {row.note ?? '—'}
                             </TableCell>
                           </TableRow>
@@ -438,7 +438,7 @@ export default function WalletPage() {
                     </Table>
                   </div>
                 ) : (
-                  <p className="text-sm text-[#5c5c5c]">
+                  <p className="text-sm text-[#8a93a4]">
                     {report.reasons?.ladderComparison ??
                       'Need at least 3 sells of the same token to run the 4-slice comparison.'}
                   </p>
@@ -447,21 +447,21 @@ export default function WalletPage() {
             </Card>
 
             {/* Trade-by-Trade Audit */}
-            <Card className="mt-6">
+            <Card className="mt-5">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <CardTitle className="text-lg">Verified on-chain sells</CardTitle>
+                    <CardTitle className="text-base">Verified on-chain sells</CardTitle>
                     <CardDescription>
                       Audited wallet{' '}
                       <button
                         type="button"
                         onClick={() => copyAddr(report.wallet)}
-                        className="inline-flex items-center gap-1 font-mono text-[#171717] hover:text-[#635bff]"
+                        className="inline-flex items-center gap-1 font-mono text-[#e6ebf2] hover:text-[#3b82f6]"
                       >
                         {shortAddr(report.wallet, 6, 4)}
                         {copiedTx === report.wallet ? (
-                          <Check className="h-3 w-3 text-[#0a7f56]" />
+                          <Check className="h-3 w-3 text-[#22c55e]" />
                         ) : (
                           <Copy className="h-3 w-3" />
                         )}
@@ -488,25 +488,25 @@ export default function WalletPage() {
                       <TableBody>
                         {report.trades.slice(0, 40).map((t, idx) => (
                           <TableRow key={t.tx ?? idx}>
-                            <TableCell className="whitespace-nowrap text-xs text-[#737373]">
+                            <TableCell className="whitespace-nowrap text-xs text-[#6b7587]">
                               {timeAgo(t.at)}
                             </TableCell>
                             <TableCell className="font-medium">
                               <div className="inline-flex items-center gap-2">
                                 <TokenAvatar symbol={t.token.symbol} mint={t.token.mint} size="xs" />
-                                <span>{t.token.symbol ?? shortAddr(t.token.mint, 4, 4)}</span>
+                                <span className="text-[#e6ebf2]">{t.token.symbol ?? shortAddr(t.token.mint, 4, 4)}</span>
                               </div>
                             </TableCell>
-                            <TableCell className="text-xs text-[#5c5c5c]">
+                            <TableCell className="text-xs text-[#8a93a4]">
                               <span className="capitalize">{t.dex ?? 'Pool'}</span>
                               {t.pool ? ` · ${shortAddr(t.pool, 4, 4)}` : ''}
                             </TableCell>
-                            <TableCell className="font-mono">{formatUsd(t.fillUsd)}</TableCell>
+                            <TableCell className="font-mono text-[#e6ebf2]">{formatUsd(t.fillUsd)}</TableCell>
                             <TableCell className="font-mono text-xs">
                               {t.hiddenCostUsd !== null ? (
                                 <span
                                   className={
-                                    t.hiddenCostUsd > 20 ? 'font-medium text-[#b42318]' : 'text-[#5c5c5c]'
+                                    t.hiddenCostUsd > 20 ? 'font-medium text-[#ef4444]' : 'text-[#8a93a4]'
                                   }
                                 >
                                   {formatUsd(t.hiddenCostUsd)}
@@ -524,7 +524,7 @@ export default function WalletPage() {
                                   href={`https://solscan.io/tx/${t.tx}`}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex items-center gap-1 text-[#635bff] hover:underline"
+                                  className="inline-flex items-center gap-1 text-[#3b82f6] hover:underline"
                                 >
                                   {shortAddr(t.tx, 5, 4)}
                                   <ExternalLink className="h-3 w-3" />
@@ -539,7 +539,7 @@ export default function WalletPage() {
                     </Table>
                   </div>
                 ) : (
-                  <p className="text-sm text-[#5c5c5c]">
+                  <p className="text-sm text-[#8a93a4]">
                     {report.reasons?.trades ?? 'No sells found for this wallet in the selected window.'}
                   </p>
                 )}
@@ -547,12 +547,12 @@ export default function WalletPage() {
             </Card>
 
             {sessionState.mode === 'accounts' && !signedWallet && (
-              <div className="mt-6 flex flex-col gap-3 rounded-xl border border-[#dfd9f6] bg-[#faf9fe] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-5 flex flex-col gap-3 rounded-[12px] border border-[#2f3746] bg-[#0e121d] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-sm font-medium text-[#171717]">
+                  <p className="text-sm font-medium text-[#e6ebf2]">
                     Want automatic 5-minute exit alerts and bot API keys?
                   </p>
-                  <p className="mt-0.5 text-xs text-[#5c5c5c]">
+                  <p className="mt-0.5 text-xs text-[#8a93a4]">
                     Sign in with Solana for free — read-only, never touches your funds.
                   </p>
                 </div>

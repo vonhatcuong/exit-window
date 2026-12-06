@@ -3,17 +3,17 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors',
+  'inline-flex items-center rounded-[6px] border px-2 py-0.5 font-mono text-[10.5px] font-semibold tracking-wide transition-colors',
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-[#171717] text-white',
-        secondary: 'border-[#e6e6e1] bg-[#f7f7f4] text-[#5c5c5c]',
-        emerald: 'border-[#a7f3d0] bg-[#ecfdf5] text-[#0d9468]',
-        amber: 'border-[#fde68a] bg-[#fffbeb] text-[#b45309]',
-        coral: 'border-[#fecaca] bg-[#fef2f2] text-[#dc2626]',
-        violet: 'border-[#dfd9f6] bg-[#f3f0fc] text-[#5b45b8]',
-        outline: 'border-[#d5d5ce] bg-white text-[#171717]',
+        default: 'border-transparent bg-[#3b82f6] text-white',
+        secondary: 'border-[#1d2433] bg-[#141a28] text-[#8a93a4]',
+        emerald: 'border-transparent bg-[#22c55e]/12 text-[#22c55e]',
+        amber: 'border-transparent bg-[#f59e0b]/14 text-[#f59e0b]',
+        coral: 'border-transparent bg-[#ef4444]/14 text-[#ef4444]',
+        violet: 'border-[#2f3746] bg-[#1d2534] text-[#93c5fd]',
+        outline: 'border-[#2f3746] bg-[#101523] text-[#e6ebf2]',
       },
     },
     defaultVariants: {

@@ -1,62 +1,84 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
 :root {
-  --background: #f7f7f4;
-  --foreground: #171717;
-  --card: #ffffff;
-  --card-foreground: #171717;
-  --muted: #f1f1ec;
-  --muted-foreground: #5c5c5c;
-  --subtle: #737373;
-  --border: #e6e6e1;
-  --border-strong: #d5d5ce;
-  --primary: #171717;
+  --bg-page: #0c101b;
+  --bg-deep: #071120;
+  --surface-card: #0e121d;
+  --surface-band: #141a28;
+  --surface-pill: #101523;
+  --surface-btn: #101625;
+  --surface-well: #121827;
+  --surface-dark: #111827;
+  --chip-raised: #1d2534;
+  --chip-usd: #2f3746;
+  --border-hairline: #1d2433;
+  --border-pill: #2f3746;
+  --ink-primary: #e6ebf2;
+  --ink-bright: #ffffff;
+  --ink-body: #8a93a4;
+  --ink-dim: #6b7587;
+  --ink-muted: #4b5565;
+  --accent: #3b82f6;
+  --accent-deep: #1d4ed8;
+  --state-safe: #22c55e;
+  --state-caution: #f59e0b;
+  --state-danger: #ef4444;
+  --state-neutral: #64748b;
+  --background: #0c101b;
+  --foreground: #e6ebf2;
+  --card: #0e121d;
+  --card-foreground: #e6ebf2;
+  --muted: #141a28;
+  --muted-foreground: #8a93a4;
+  --subtle: #6b7587;
+  --border: #1d2433;
+  --border-strong: #2f3746;
+  --primary: #3b82f6;
   --primary-foreground: #ffffff;
-  --accent-emerald: #0d9468;
-  --accent-violet: #5b45b8;
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 }
 
 @layer base {
   * {
-    border-color: var(--border);
+    border-color: var(--border-hairline);
   }
   html {
     scroll-behavior: smooth;
+    color-scheme: dark;
   }
   body {
-    background-color: var(--background);
-    color: var(--foreground);
+    background-color: var(--bg-page);
+    color: var(--ink-body);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
 }
 
-.pixel-mark {
-  display: grid;
-  grid-template-columns: repeat(3, 5px);
-  grid-template-rows: repeat(3, 5px);
-  gap: 1.5px;
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
-.pixel-mark i {
-  display: block;
-  border-radius: 1px;
-}
-.pixel-mark .p1 { background: #8a74e6; }
-.pixel-mark .p2 { background: #8bb8f0; }
-.pixel-mark .p3 { background: #f2a08e; }
-.pixel-mark .p0 { background: transparent; }
 
-.footer-wave {
-  height: 16px;
-  width: 100%;
-  background: linear-gradient(90deg, #b8c6f8, #d4bbf7, #f4c2b8, #a7e4cf, #b8c6f8);
-  filter: blur(10px);
-  opacity: 0.55;
+@keyframes drawLine {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.chart-line-path {
+  stroke-dasharray: 1400;
+  stroke-dashoffset: 1400;
+  animation: drawLine 900ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-line-path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }

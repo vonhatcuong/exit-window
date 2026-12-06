@@ -153,27 +153,27 @@ export default function KolsPage() {
   const totals = data?.totals;
 
   return (
-    <div className="min-h-screen bg-[#f7f7f4] text-[#171717]">
+    <div className="min-h-screen bg-[#0c101b] text-[#e6ebf2]">
       <Navbar />
 
-      <main className="mx-auto max-w-[1260px] px-4 pt-24 pb-20 sm:px-6 lg:px-12">
+      <main className="mx-auto max-w-[1080px] px-4 pt-20 pb-14 sm:px-6">
         {/* Header */}
-        <div className="flex flex-col gap-4 border-b border-[#e6e6e1] pb-6 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col gap-4 border-b border-[#1d2433] pb-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#5b45b8]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#3b82f6]">
               Solana KOL Exit Leaderboard
             </p>
-            <h1 className="mt-1.5 text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h1 className="mt-1 text-[28px] font-medium tracking-[-0.9px] text-[#e6ebf2]">
               How cleanly do top KOLs exit?
             </h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-[#5c5c5c] sm:text-base">
+            <p className="mt-1 max-w-2xl text-sm text-[#8a93a4]">
               We audit public Solana KOL wallets against pre-trade pool prices to track the real
               slippage paid on every exit.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#737373]">
-            <Badge variant="outline" className="bg-white font-mono">
-              <Database className="mr-1.5 h-3 w-3 text-[#0a7f56]" />
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#6b7587]">
+            <Badge variant="outline" className="font-mono">
+              <Database className="mr-1.5 h-3 w-3 text-[#22c55e]" />
               {totals ? `${totals.accumulatedTrades.toLocaleString()} verified sells` : 'Loading…'}
             </Badge>
             {data?.updatedAt && <span>Updated {timeAgo(data.updatedAt)}</span>}
@@ -181,15 +181,15 @@ export default function KolsPage() {
         </div>
 
         {/* 3 Summary KPI Cards */}
-        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="mt-5 grid grid-cols-1 gap-3.5 md:grid-cols-3">
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Tracked KOL volume (30d)</CardDescription>
-              <CardTitle className="font-mono text-3xl">
+              <CardTitle className="font-mono text-2xl text-white">
                 {totals ? formatUsd(totals.totalSoldUsd) : '—'}
               </CardTitle>
             </CardHeader>
-            <CardContent className="text-xs text-[#5c5c5c]">
+            <CardContent className="text-xs text-[#8a93a4]">
               {totals
                 ? `${totals.kolsScanned} of ${totals.kolsTracked} public KOL wallets audited.`
                 : 'Loading tracker totals…'}
@@ -199,11 +199,11 @@ export default function KolsPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Total hidden exit slippage</CardDescription>
-              <CardTitle className="font-mono text-3xl text-[#b42318]">
+              <CardTitle className="font-mono text-2xl text-[#ef4444]">
                 {totals ? formatUsd(totals.totalHiddenCostUsd) : '—'}
               </CardTitle>
             </CardHeader>
-            <CardContent className="text-xs text-[#5c5c5c]">
+            <CardContent className="text-xs text-[#8a93a4]">
               {totals && totals.totalLadderSavingsUsd > 0
                 ? `Est. ${formatUsd(totals.totalLadderSavingsUsd)} avoidable by splitting sells into 4 chunks.`
                 : 'Measured against the pool close right before each sell.'}
@@ -213,11 +213,11 @@ export default function KolsPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardDescription>Biggest single-sell slip</CardDescription>
-              <CardTitle className="font-mono text-3xl">
+              <CardTitle className="font-mono text-2xl text-white">
                 {totals?.biggestSlip ? formatUsd(totals.biggestSlip.hiddenCostUsd) : '$0'}
               </CardTitle>
             </CardHeader>
-            <CardContent className="text-xs text-[#5c5c5c]">
+            <CardContent className="text-xs text-[#8a93a4]">
               {totals?.biggestSlip ? (
                 <span>
                   {totals.biggestSlip.name} (@{totals.biggestSlip.handle}) ·{' '}
@@ -226,7 +226,7 @@ export default function KolsPage() {
                       href={`https://solscan.io/tx/${totals.biggestSlip.tx}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="font-mono text-[#635bff] hover:underline"
+                      className="font-mono text-[#3b82f6] hover:underline"
                     >
                       Solscan <ExternalLink className="inline h-3 w-3" />
                     </a>
@@ -240,23 +240,23 @@ export default function KolsPage() {
         </div>
 
         {error && (
-          <Card className="mt-6 border-[#f5c2c7] bg-[#fdf2f2]">
-            <CardContent className="flex items-center gap-2.5 p-4 text-sm text-[#7a271a]">
-              <ShieldAlert className="h-4 w-4 shrink-0 text-[#b42318]" />
+          <Card className="mt-5 border-[#ef4444]/35 bg-[#ef4444]/10">
+            <CardContent className="flex items-center gap-2.5 p-4 text-sm text-[#fca5a5]">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-[#ef4444]" />
               <span>{error}</span>
             </CardContent>
           </Card>
         )}
 
         {/* Controls */}
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#737373]" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6b7587]" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter KOL, @handle, or wallet..."
-              className="bg-white pl-9 text-sm"
+              className="pl-9 text-xs"
             />
           </div>
 
@@ -273,10 +273,10 @@ export default function KolsPage() {
                 type="button"
                 onClick={() => setSortBy(key)}
                 className={cn(
-                  'rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors',
+                  'rounded-[28px] border px-3 py-1 text-xs font-medium transition-colors',
                   sortBy === key
-                    ? 'border-[#171717] bg-[#171717] text-white'
-                    : 'border-[#e6e6e1] bg-white text-[#5c5c5c] hover:text-[#171717]',
+                    ? 'border-[#3b82f6] bg-[#1d2534] text-[#e6ebf2]'
+                    : 'border-[#1d2433] bg-[#101523] text-[#8a93a4] hover:border-[#2f3746] hover:text-[#e6ebf2]',
                 )}
               >
                 {label}
@@ -288,8 +288,8 @@ export default function KolsPage() {
         {/* Leaderboard Table */}
         <Card className="mt-4">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Users className="h-4 w-4 text-[#635bff]" />
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Users className="h-4 w-4 text-[#3b82f6]" />
               30-Day KOL Exit Audit
             </CardTitle>
             <CardDescription>
@@ -300,7 +300,7 @@ export default function KolsPage() {
             {loading && !data ? (
               <div className="space-y-3 py-4">
                 {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="h-10 w-full animate-pulse rounded bg-[#f1f1ec]" />
+                  <div key={i} className="h-10 w-full animate-pulse rounded bg-[#141a28]" />
                 ))}
               </div>
             ) : (
@@ -321,23 +321,23 @@ export default function KolsPage() {
                       <TableRow key={kol.wallet}>
                         <TableCell>
                           <div className="flex items-center gap-2">
-                            <span className="font-semibold text-[#171717]">{kol.name}</span>
+                            <span className="font-semibold text-[#e6ebf2]">{kol.name}</span>
                             <a
                               href={`https://x.com/${kol.handle}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-xs font-medium text-[#635bff] hover:underline"
+                              className="text-xs font-medium text-[#3b82f6] hover:underline"
                             >
                               @{kol.handle}
                             </a>
                           </div>
-                          <div className="mt-0.5 flex items-center gap-2 font-mono text-[11px] text-[#737373]">
+                          <div className="mt-0.5 flex items-center gap-2 font-mono text-[11px] text-[#6b7587]">
                             <span>{shortAddr(kol.wallet, 5, 4)}</span>
                             <a
                               href={`https://solscan.io/account/${kol.wallet}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-0.5 hover:text-[#171717]"
+                              className="inline-flex items-center gap-0.5 hover:text-[#e6ebf2]"
                             >
                               Solscan <ExternalLink className="h-2.5 w-2.5" />
                             </a>
@@ -347,11 +347,11 @@ export default function KolsPage() {
                         <TableCell className="font-mono text-sm">
                           {kol.status === 'ready' ? (
                             <div>
-                              <div className="font-medium">{formatUsd(kol.soldUsd)}</div>
-                              <div className="text-[11px] text-[#737373]">{kol.sells} sells</div>
+                              <div className="font-medium text-[#e6ebf2]">{formatUsd(kol.soldUsd)}</div>
+                              <div className="text-[11px] text-[#6b7587]">{kol.sells} sells</div>
                             </div>
                           ) : (
-                            <Badge variant="outline" className="text-[11px] text-[#737373]">
+                            <Badge variant="outline" className="text-[11px] text-[#6b7587]">
                               {kol.status === 'pending' ? 'Queued' : 'Retrying'}
                             </Badge>
                           )}
@@ -363,14 +363,14 @@ export default function KolsPage() {
                               <span
                                 className={
                                   kol.hiddenCostUsd > 100
-                                    ? 'font-semibold text-[#b42318]'
-                                    : 'text-[#171717]'
+                                    ? 'font-semibold text-[#ef4444]'
+                                    : 'text-[#e6ebf2]'
                                 }
                               >
                                 {formatUsd(kol.hiddenCostUsd)}
                               </span>
                               {typeof kol.hiddenCostPct === 'number' && (
-                                <span className="ml-1.5 text-xs text-[#737373]">
+                                <span className="ml-1.5 text-xs text-[#6b7587]">
                                   ({kol.hiddenCostPct.toFixed(2)}%)
                                 </span>
                               )}
@@ -380,7 +380,7 @@ export default function KolsPage() {
                           )}
                         </TableCell>
 
-                        <TableCell className="font-mono text-sm text-[#0a7f56]">
+                        <TableCell className="font-mono text-sm text-[#22c55e]">
                           {kol.status === 'ready'
                             ? kol.estLadderSavingsUsd > 0
                               ? `+${formatUsd(kol.estLadderSavingsUsd)}`
@@ -394,7 +394,7 @@ export default function KolsPage() {
                               href={`https://solscan.io/tx/${kol.worst.tx}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[#b42318] hover:underline"
+                              className="inline-flex items-center gap-1 text-[#ef4444] hover:underline"
                             >
                               {formatUsd(kol.worst.hiddenCostUsd)}
                               <ExternalLink className="h-3 w-3" />
@@ -447,10 +447,10 @@ export default function KolsPage() {
 
         {/* Accumulated Notable Big Slips */}
         {data && data.recentBigSlips.length > 0 && (
-          <Card className="mt-6">
+          <Card className="mt-5">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <TrendingDown className="h-4 w-4 text-[#b42318]" />
+              <CardTitle className="flex items-center gap-2 text-base">
+                <TrendingDown className="h-4 w-4 text-[#ef4444]" />
                 Largest single-sell slippages
               </CardTitle>
               <CardDescription>
@@ -474,30 +474,30 @@ export default function KolsPage() {
                   <TableBody>
                     {data.recentBigSlips.map((trade) => (
                       <TableRow key={`${trade.tx}-${trade.tokenMint}`}>
-                        <TableCell className="font-medium">
+                        <TableCell className="font-medium text-[#e6ebf2]">
                           {trade.kolName}{' '}
-                          <span className="text-xs text-[#737373]">@{trade.kolHandle}</span>
+                          <span className="text-xs text-[#6b7587]">@{trade.kolHandle}</span>
                         </TableCell>
                         <TableCell>
                           <Link
                             to={`/app/markets/${trade.tokenMint}`}
-                            className="inline-flex items-center gap-1.5 font-medium text-[#171717] hover:text-[#635bff] hover:underline"
+                            className="inline-flex items-center gap-1.5 font-medium text-[#e6ebf2] hover:text-[#3b82f6] hover:underline"
                           >
                             <TokenAvatar symbol={trade.tokenSymbol} mint={trade.tokenMint} size="xs" />
                             <span>{trade.tokenSymbol ?? shortAddr(trade.tokenMint, 4, 4)}</span>
                           </Link>
                         </TableCell>
-                        <TableCell className="text-xs capitalize text-[#5c5c5c]">
+                        <TableCell className="text-xs capitalize text-[#8a93a4]">
                           {trade.dex ?? 'DEX'}
                         </TableCell>
-                        <TableCell className="font-mono">{formatUsd(trade.fillUsd)}</TableCell>
-                        <TableCell className="font-mono font-medium text-[#b42318]">
+                        <TableCell className="font-mono text-[#e6ebf2]">{formatUsd(trade.fillUsd)}</TableCell>
+                        <TableCell className="font-mono font-medium text-[#ef4444]">
                           {formatUsd(trade.hiddenCostUsd)}
                           {typeof trade.slippagePct === 'number'
                             ? ` (${trade.slippagePct.toFixed(2)}%)`
                             : ''}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-xs text-[#737373]">
+                        <TableCell className="whitespace-nowrap text-xs text-[#6b7587]">
                           {timeAgo(trade.tradedAt)}
                         </TableCell>
                         <TableCell className="text-right font-mono text-xs">
@@ -505,7 +505,7 @@ export default function KolsPage() {
                             href={`https://solscan.io/tx/${trade.tx}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[#635bff] hover:underline"
+                            className="inline-flex items-center gap-1 text-[#3b82f6] hover:underline"
                           >
                             Tx <ExternalLink className="h-3 w-3" />
                           </a>
@@ -520,12 +520,12 @@ export default function KolsPage() {
         )}
 
         {/* Compare Your Own Wallet CTA */}
-        <div className="mt-6 flex flex-col justify-between gap-4 rounded-xl border border-[#e6e6e1] bg-white p-6 sm:flex-row sm:items-center">
+        <div className="mt-5 flex flex-col justify-between gap-4 rounded-[12px] border border-[#1d2433] bg-[#0e121d] p-5 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-[#171717]">
+            <h2 className="text-base font-semibold tracking-tight text-[#e6ebf2]">
               Are your exits cleaner than top KOLs?
             </h2>
-            <p className="mt-1 text-sm text-[#5c5c5c]">
+            <p className="mt-1 text-sm text-[#8a93a4]">
               Run the exact same 30-day execution check on your own wallet and generate a privacy-safe Slippage Receipt.
             </p>
           </div>

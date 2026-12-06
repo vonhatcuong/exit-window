@@ -99,23 +99,23 @@ export function LandingPage() {
   const perOrder = live?.ladder?.slices?.[0]?.sizeUsd ?? Math.round(5000 / slices);
 
   return (
-    <div className="min-h-screen bg-[#f7f7f4] text-[#171717]">
+    <div className="min-h-screen bg-[#0c101b] text-[#e6ebf2]">
       <Navbar />
 
-      <main className="mx-auto max-w-[1260px] px-4 sm:px-6 lg:px-12">
+      <main className="mx-auto max-w-[1080px] px-4 sm:px-6">
         {/* Section 1: Minimal Split Hero + Interactive Check Card */}
-        <section className="grid grid-cols-1 items-center gap-10 pt-24 pb-10 lg:grid-cols-12 lg:gap-12 lg:pt-28 lg:pb-12">
+        <section className="grid grid-cols-1 items-center gap-10 pt-22 pb-10 lg:grid-cols-12 lg:gap-10 lg:pt-24 lg:pb-12">
           <div className="lg:col-span-5">
-            <span className="text-xs font-semibold tracking-wide text-[#0d9468]">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#22c55e]">
               Solana exit planner
             </span>
-            <h1 className="mt-3 text-4xl font-normal leading-[1.08] tracking-[-0.032em] text-[#171717] sm:text-5xl lg:text-[3.55rem]">
-              Know your exit before you enter.
+            <h1 className="mt-2.5 text-4xl font-medium leading-[1.08] tracking-[-0.032em] text-[#e6ebf2] sm:text-5xl">
+              Know your exit <span className="text-[#6b7587]">before you enter.</span>
             </h1>
-            <p className="mt-4 max-w-[42ch] text-base leading-relaxed text-[#5c5c5c] sm:text-[1.05rem]">
+            <p className="mt-4 max-w-[42ch] text-base leading-relaxed text-[#8a93a4]">
               See how much of a token you can sell on a slow day, what slippage it will cost, and which hours have the deepest liquidity.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-6 flex flex-wrap gap-3">
               <Button asChild size="lg">
                 <Link to="/app">
                   Check a token <ArrowRight className="h-4 w-4" />
@@ -125,29 +125,29 @@ export function LandingPage() {
                 <a href="#proof">Check my wallet</a>
               </Button>
             </div>
-            <p className="mt-4 text-xs text-[#737373] sm:text-sm">
-              Read-only. Never touches your funds.
+            <p className="mt-4 text-xs text-[#6b7587]">
+              Read-only · Non-custodial · Live CoinGecko &amp; Jupiter quotes
             </p>
           </div>
 
           <div className="lg:col-span-7">
-            <div className="rounded-2xl border border-[#e6e6e1] bg-[#f1f1ec] p-3 sm:p-5">
-              <Card className="p-4 sm:p-6 shadow-[0_20px_44px_-22px_rgba(23,23,23,0.12)]">
+            <div className="rounded-[12px] border border-[#1d2433] bg-[#141a28] p-3 sm:p-4">
+              <Card className="p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-[#171717]">
-                    <span className="h-2 w-2 rounded-full bg-[#0d9468]" />
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#e6ebf2]">
+                    <span className="h-2 w-2 rounded-full bg-[#22c55e]" />
                     <span>Live check · $5,000 sell</span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#e6e6e1] bg-[#f1f1ec] p-1">
+                  <div className="flex flex-wrap items-center gap-1 rounded-[8px] border border-[#1d2433] bg-[#101523] p-1">
                     {SAMPLE_MARKETS.filter((m) => HERO_SYMBOLS.includes(m.symbol)).map((m) => (
                       <button
                         key={m.symbol}
                         type="button"
                         onClick={() => setSelectedSymbol(m.symbol)}
-                        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                           selectedSymbol === m.symbol
-                            ? 'bg-[#171717] text-white'
-                            : 'text-[#5c5c5c] hover:text-[#171717]'
+                            ? 'bg-[#1d2534] text-[#e6ebf2]'
+                            : 'text-[#8a93a4] hover:text-[#e6ebf2]'
                         }`}
                       >
                         <TokenAvatar symbol={m.symbol} mint={m.mint} image={m.image} size="xs" />
@@ -159,22 +159,22 @@ export function LandingPage() {
 
                 {/* Plain-English Verdict Banner */}
                 <div
-                  className={`mt-4 flex flex-col gap-1 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
+                  className={`mt-4 flex flex-col gap-1 rounded-[8px] border px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between ${
                     isBlocked
-                      ? 'border-[#f5c2c7] bg-[#fdf2f2]'
+                      ? 'border-[#ef4444]/30 bg-[#ef4444]/12'
                       : isSplit
-                        ? 'border-[#fde68a] bg-[#fffbeb]'
-                        : 'border-[#a7f3d0] bg-[#ecfdf5]'
+                        ? 'border-[#f59e0b]/30 bg-[#f59e0b]/12'
+                        : 'border-[#22c55e]/25 bg-[#22c55e]/12'
                   }`}
                 >
                   <span
-                    className={`text-sm font-bold ${
-                      isBlocked ? 'text-[#b42318]' : isSplit ? 'text-[#b45309]' : 'text-[#0d9468]'
+                    className={`font-mono text-xs font-semibold uppercase tracking-[0.04em] ${
+                      isBlocked ? 'text-[#ef4444]' : isSplit ? 'text-[#f59e0b]' : 'text-[#22c55e]'
                     }`}
                   >
                     {isBlocked ? 'Blocked — high risk' : isSplit ? 'Split or wait' : 'Safe to sell'}
                   </span>
-                  <p className="text-sm text-[#171717]">
+                  <p className="text-xs text-[#e6ebf2]">
                     {isBlocked
                       ? 'Blocked by safety checks (e.g. active mint authority).'
                       : displayedLimit === null
@@ -188,32 +188,32 @@ export function LandingPage() {
                 </div>
 
                 {/* 3 Readable Metrics */}
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-[#e6e6e1] bg-[#f7f7f4] p-3.5">
-                    <span className="block text-xs text-[#737373]">Exit Score</span>
-                    <strong className={`mt-1 block text-xl font-semibold tracking-tight ${score !== null && score < 50 ? 'text-[#b42318]' : 'text-[#0d9468]'}`}>
+                <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-[10px] border border-[#1d2433] bg-[#141a28] p-3">
+                    <span className="block text-[11px] text-[#6b7587]">Exit Score</span>
+                    <strong className={`mt-1 block font-mono text-lg font-semibold tracking-tight ${score !== null && score < 50 ? 'text-[#ef4444]' : 'text-[#22c55e]'}`}>
                       {score !== null ? `${score} / 100` : '—'}
                     </strong>
                   </div>
-                  <div className="rounded-xl border border-[#e6e6e1] bg-[#f7f7f4] p-3.5">
-                    <span className="block text-xs text-[#737373]">Slow-day limit</span>
-                    <strong className="mt-1 block text-xl font-semibold tracking-tight text-[#171717]">
+                  <div className="rounded-[10px] border border-[#1d2433] bg-[#141a28] p-3">
+                    <span className="block text-[11px] text-[#6b7587]">Slow-day limit</span>
+                    <strong className="mt-1 block font-mono text-lg font-semibold tracking-tight text-white">
                       {displayedLimit !== null ? formatUsd(displayedLimit) : 'Unknown'}
                     </strong>
                   </div>
-                  <div className="rounded-xl border border-[#e6e6e1] bg-[#f7f7f4] p-3.5">
-                    <span className="block text-xs text-[#737373]">Best hours</span>
-                    <strong className="mt-1 block text-xl font-semibold tracking-tight text-[#171717]">
+                  <div className="rounded-[10px] border border-[#1d2433] bg-[#141a28] p-3">
+                    <span className="block text-[11px] text-[#6b7587]">Best hours</span>
+                    <strong className="mt-1 block font-mono text-lg font-semibold tracking-tight text-[#e6ebf2]">
                       {timing.label}
                     </strong>
                   </div>
                 </div>
 
                 {/* Hourly Liquidity Strip */}
-                <div className="mt-4 rounded-xl border border-[#e6e6e1] bg-[#f7f7f4] p-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5c5c5c]">
+                <div className="mt-3.5 rounded-[10px] border border-[#1d2433] bg-[#121827] p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#8a93a4]">
                     <span>Liquidity by hour of day</span>
-                    <strong className="font-semibold text-[#0d9468]">
+                    <strong className="font-mono font-semibold text-[#22c55e]">
                       Recommended: {slices} orders × {formatUsd(perOrder)}
                     </strong>
                   </div>
@@ -224,23 +224,23 @@ export function LandingPage() {
                         style={{ height: `${b.heightPct}%` }}
                         className={`rounded-[3px] ${
                           b.kind === 'best'
-                            ? 'bg-[#0d9468]'
+                            ? 'bg-[#22c55e]'
                             : b.kind === 'low'
-                              ? 'bg-[#fca5a5]'
-                              : 'bg-[#d4d4cc]'
+                              ? 'bg-[#ef4444]/65'
+                              : 'bg-[#2f3746]'
                         }`}
                       />
                     ))}
                   </div>
-                  <div className="mt-2 flex items-center justify-between text-[11px] text-[#737373]">
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-[#6b7587]">
                     <span>Slow hours (overnight UTC)</span>
-                    <span className="font-semibold text-[#0d9468]">Deepest ({timing.label})</span>
+                    <span className="font-mono font-semibold text-[#22c55e]">Deepest ({timing.label})</span>
                   </div>
                 </div>
 
                 {/* Interactive Switch + Mint */}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[#171717]">
+                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[#e6ebf2]">
                     <Switch
                       checked={withoutBiggest}
                       onCheckedChange={setWithoutBiggest}
@@ -248,7 +248,7 @@ export function LandingPage() {
                     />
                     <span>Without biggest pool ({topPoolName})</span>
                   </label>
-                  <span className="font-mono text-xs text-[#737373]">
+                  <span className="font-mono text-[11px] text-[#6b7587]">
                     Mint {shortAddr(market.mint, 7, 5)}
                   </span>
                 </div>
@@ -258,16 +258,16 @@ export function LandingPage() {
         </section>
 
         {/* Minimal Connected Bots Band */}
-        <section className="rounded-xl border border-[#e6e6e1] bg-white px-5 py-4 sm:px-6">
+        <section className="rounded-[12px] border border-[#1d2433] bg-[#0e121d] px-4 py-3.5 sm:px-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <span className="text-sm font-medium text-[#5c5c5c]">
+            <span className="text-xs font-medium text-[#8a93a4]">
               Works with your trading bots &amp; AI assistants
             </span>
             <div className="flex flex-wrap gap-2">
               {BOT_LOGOS.map((bot) => (
                 <div
                   key={bot.name}
-                  className="inline-flex items-center gap-2 rounded-md border border-[#e6e6e1] bg-[#f7f7f4] px-3 py-1.5 text-xs font-medium text-[#171717]"
+                  className="inline-flex items-center gap-2 rounded-[6px] border border-[#1d2433] bg-[#141a28] px-2.5 py-1 text-xs font-medium text-[#e6ebf2]"
                 >
                   <img
                     src={bot.src}
@@ -282,146 +282,150 @@ export function LandingPage() {
         </section>
 
         {/* Section 2: Save on Slippage */}
-        <section id="tax" className="grid grid-cols-1 items-center gap-10 pt-20 lg:grid-cols-12 lg:gap-12 lg:pt-24">
+        <section id="tax" className="grid grid-cols-1 items-center gap-10 pt-16 lg:grid-cols-12 lg:gap-10 lg:pt-20">
           <div className="lg:col-span-7">
-            <div className="rounded-2xl border border-[#e6e6e1] bg-[#f1f1ec] p-3 sm:p-5">
+            <div className="rounded-[12px] border border-[#1d2433] bg-[#141a28] p-3 sm:p-4">
               <Card className="p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="text-sm font-semibold text-[#171717]">
+                  <strong className="text-sm font-semibold text-[#e6ebf2]">
                     Price impact on a $5,000 JUP sell
                   </strong>
                   <Badge variant="emerald">Save $394</Badge>
                 </div>
-                <svg viewBox="0 0 540 210" className="mt-3 block h-auto w-full">
-                  <rect x="184" y="18" width="232" height="162" rx="8" fill="#ecfdf5" stroke="#a7f3d0" strokeDasharray="3 3" />
-                  <text x="300" y="33" textAnchor="middle" fill="#0d9468" fontFamily="Plus Jakarta Sans" fontSize="10.5" fontWeight="600">
+                <svg viewBox="0 0 540 210" className="mt-3 block h-auto w-full rounded-[8px] border border-[#1d2433] bg-[#121827] p-2">
+                  <rect x="184" y="18" width="232" height="162" rx="8" fill="rgba(34, 197, 94, 0.08)" stroke="rgba(34, 197, 94, 0.3)" strokeDasharray="3 3" />
+                  <text x="300" y="33" textAnchor="middle" fill="#22c55e" fontFamily="Inter" fontSize="10.5" fontWeight="600">
                     Best hours (14:00–17:00 UTC)
                   </text>
-                  <line x1="48" y1="46" x2="518" y2="46" stroke="#dcdcd4" strokeDasharray="4 4" />
-                  <text x="42" y="49" textAnchor="end" fill="#737373" fontFamily="Plus Jakarta Sans" fontSize="9.5">0%</text>
-                  <line x1="48" y1="106" x2="518" y2="106" stroke="#f0f0eb" />
-                  <text x="42" y="109" textAnchor="end" fill="#737373" fontFamily="Plus Jakarta Sans" fontSize="9.5">−5%</text>
-                  <line x1="48" y1="166" x2="518" y2="166" stroke="#f0f0eb" />
-                  <text x="42" y="169" textAnchor="end" fill="#dc2626" fontFamily="Plus Jakarta Sans" fontSize="9.5">−9%</text>
+                  <line x1="48" y1="46" x2="518" y2="46" stroke="#2f3746" strokeDasharray="4 4" />
+                  <text x="42" y="49" textAnchor="end" fill="#6b7587" fontFamily="JetBrains Mono" fontSize="9.5">0%</text>
+                  <line x1="48" y1="106" x2="518" y2="106" stroke="#1d2433" />
+                  <text x="42" y="109" textAnchor="end" fill="#6b7587" fontFamily="JetBrains Mono" fontSize="9.5">−5%</text>
+                  <line x1="48" y1="166" x2="518" y2="166" stroke="#1d2433" />
+                  <text x="42" y="169" textAnchor="end" fill="#ef4444" fontFamily="JetBrains Mono" fontSize="9.5">−9%</text>
 
-                  <text x="74" y="198" textAnchor="middle" fill="#737373" fontFamily="Plus Jakarta Sans" fontSize="10">12:00</text>
-                  <text x="200" y="198" textAnchor="middle" fill="#171717" fontFamily="Plus Jakarta Sans" fontSize="10" fontWeight="600">14:00</text>
-                  <text x="334" y="198" textAnchor="middle" fill="#171717" fontFamily="Plus Jakarta Sans" fontSize="10" fontWeight="600">16:00</text>
-                  <text x="480" y="198" textAnchor="middle" fill="#737373" fontFamily="Plus Jakarta Sans" fontSize="10">18:00 UTC</text>
+                  <text x="74" y="198" textAnchor="middle" fill="#6b7587" fontFamily="JetBrains Mono" fontSize="10">12:00</text>
+                  <text x="200" y="198" textAnchor="middle" fill="#e6ebf2" fontFamily="JetBrains Mono" fontSize="10" fontWeight="600">14:00</text>
+                  <text x="334" y="198" textAnchor="middle" fill="#e6ebf2" fontFamily="JetBrains Mono" fontSize="10" fontWeight="600">16:00</text>
+                  <text x="480" y="198" textAnchor="middle" fill="#6b7587" fontFamily="JetBrains Mono" fontSize="10">18:00 UTC</text>
 
-                  <path d="M56 46 L74 46 C86 46 92 164 108 164 C165 164 260 148 506 138" fill="none" stroke="#dc2626" strokeWidth="2.5" strokeLinecap="round" />
-                  <circle cx="108" cy="164" r="5" fill="#dc2626" />
-                  <rect x="122" y="128" width="154" height="25" rx="5" fill="#ffffff" stroke="#fecaca" />
-                  <text x="199" y="144" textAnchor="middle" fill="#dc2626" fontFamily="Plus Jakarta Sans" fontSize="10.5" fontWeight="600">
+                  <path d="M56 46 L74 46 C86 46 92 164 108 164 C165 164 260 148 506 138" fill="none" stroke="#ef4444" strokeWidth="2.5" strokeLinecap="round" />
+                  <circle cx="108" cy="164" r="5" fill="#ef4444" />
+                  <rect x="122" y="128" width="166" height="25" rx="5" fill="#0e121d" stroke="rgba(239,68,68,0.4)" />
+                  <text x="205" y="144" textAnchor="middle" fill="#ef4444" fontFamily="Inter" fontSize="10.5" fontWeight="600">
                     Sell all at once · −9.3%
                   </text>
 
-                  <path d="M56 46 L200 54 L266 55 L332 54 L398 53 L506 52" fill="none" stroke="#0d9468" strokeWidth="2.6" strokeLinecap="round" />
-                  <g fill="#ffffff" stroke="#0d9468" strokeWidth="2.2">
+                  <path d="M56 46 L200 54 L266 55 L332 54 L398 53 L506 52" fill="none" stroke="#22c55e" strokeWidth="2.6" strokeLinecap="round" />
+                  <g fill="#0c101b" stroke="#22c55e" strokeWidth="2.2">
                     <circle cx="200" cy="54" r="5" /><circle cx="266" cy="55" r="5" />
                     <circle cx="332" cy="54" r="5" /><circle cx="398" cy="53" r="5" />
                   </g>
-                  <rect x="242" y="70" width="166" height="25" rx="5" fill="#ffffff" stroke="#a7f3d0" />
-                  <text x="325" y="86" textAnchor="middle" fill="#0d9468" fontFamily="Plus Jakarta Sans" fontSize="10.5" fontWeight="600">
+                  <rect x="242" y="70" width="168" height="25" rx="5" fill="#0e121d" stroke="rgba(34,197,94,0.35)" />
+                  <text x="326" y="86" textAnchor="middle" fill="#22c55e" fontFamily="Inter" fontSize="10.5" fontWeight="600">
                     4 timed orders · −0.8%
                   </text>
                 </svg>
-                <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] p-2.5 text-center text-xs sm:grid-cols-4">
-                  <span><strong className="text-[#171717]">14:00</strong> · $1,250</span>
-                  <span><strong className="text-[#171717]">15:00</strong> · $1,250</span>
-                  <span><strong className="text-[#171717]">16:00</strong> · $1,250</span>
-                  <span><strong className="text-[#171717]">17:00</strong> · $1,250</span>
+                <div className="mt-3 grid grid-cols-2 gap-2 rounded-[8px] border border-[#1d2433] bg-[#141a28] p-2.5 text-center font-mono text-xs text-[#8a93a4] sm:grid-cols-4">
+                  <span><strong className="text-[#e6ebf2]">14:00</strong> · $1,250</span>
+                  <span><strong className="text-[#e6ebf2]">15:00</strong> · $1,250</span>
+                  <span><strong className="text-[#e6ebf2]">16:00</strong> · $1,250</span>
+                  <span><strong className="text-[#e6ebf2]">17:00</strong> · $1,250</span>
                 </div>
               </Card>
             </div>
           </div>
 
           <div className="lg:col-span-5">
-            <span className="text-xs font-semibold text-[#0d9468]">Save on slippage</span>
-            <h2 className="mt-2 text-3xl font-normal tracking-[-0.028em] text-[#171717] sm:text-4xl">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#22c55e]">
+              Save on slippage
+            </span>
+            <h2 className="mt-2 text-3xl font-medium tracking-[-0.028em] text-[#e6ebf2] sm:text-4xl">
               Selling all at once costs you.
             </h2>
-            <p className="mt-3 text-base leading-relaxed text-[#5c5c5c]">
+            <p className="mt-3 text-base leading-relaxed text-[#8a93a4]">
               Dumping a full position in one swap moves the pool against you. Exit Window checks real depth and splits your exit across the calmest hours.
             </p>
-            <div className="mt-6 space-y-3">
-              <div className="rounded-xl border border-[#fecaca] bg-gradient-to-r from-[#fef2f2] to-white p-4">
+            <div className="mt-5 space-y-3">
+              <div className="rounded-[10px] border border-[#ef4444]/30 bg-[#ef4444]/10 p-4">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-semibold text-[#171717]">One sudden swap</span>
-                  <strong className="text-lg font-semibold text-[#dc2626]">−$430 lost</strong>
+                  <span className="font-semibold text-[#e6ebf2]">One sudden swap</span>
+                  <strong className="font-mono text-base font-semibold text-[#ef4444]">−$430 lost</strong>
                 </div>
-                <p className="mt-1 text-sm text-[#5c5c5c]">Immediate −9.3% price drop against thin pool ticks</p>
+                <p className="mt-1 text-xs text-[#8a93a4]">Immediate −9.3% price drop against thin pool ticks</p>
               </div>
-              <div className="rounded-xl border border-[#a7f3d0] bg-gradient-to-r from-[#ecfdf5] to-white p-4">
+              <div className="rounded-[10px] border border-[#22c55e]/25 bg-[#22c55e]/10 p-4">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-semibold text-[#171717]">4 timed orders</span>
-                  <strong className="text-lg font-semibold text-[#0d9468]">−$36 cost · $394 saved</strong>
+                  <span className="font-semibold text-[#e6ebf2]">4 timed orders</span>
+                  <strong className="font-mono text-base font-semibold text-[#22c55e]">−$36 cost · $394 saved</strong>
                 </div>
-                <p className="mt-1 text-sm text-[#5c5c5c]">Spread across deep afternoon hours on Orca &amp; Raydium</p>
+                <p className="mt-1 text-xs text-[#8a93a4]">Spread across deep afternoon hours on Orca &amp; Raydium</p>
               </div>
             </div>
           </div>
         </section>
 
         {/* Section 3: 4 Proof Views in Plain English + Real Addresses */}
-        <section id="proof" className="pt-20 lg:pt-24">
+        <section id="proof" className="pt-16 lg:pt-20">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
-              <span className="text-xs font-semibold text-[#5b45b8]">Live proof &amp; transparency</span>
-              <h2 className="mt-2 text-3xl font-normal tracking-[-0.028em] text-[#171717] sm:text-4xl">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#3b82f6]">
+                Live proof &amp; transparency
+              </span>
+              <h2 className="mt-2 text-3xl font-medium tracking-[-0.028em] text-[#e6ebf2] sm:text-4xl">
                 See the proof on real wallets &amp; pools.
               </h2>
             </div>
-            <p className="max-w-[42ch] text-sm leading-relaxed text-[#5c5c5c] sm:text-base">
+            <p className="max-w-[42ch] text-sm leading-relaxed text-[#8a93a4]">
               Every number links back to real Solana wallets, pools, and transactions—explained in plain language.
             </p>
           </div>
 
           <Tabs defaultValue="wallet" className="mt-6">
-            <TabsList className="grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 border-0 lg:grid-cols-4">
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-2 border-0 bg-transparent p-0 lg:grid-cols-4">
               <TabsTrigger
                 value="wallet"
-                className="flex flex-col items-start rounded-xl border border-[#e6e6e1] bg-white px-4 py-3 text-left data-[state=active]:border-[#171717] data-[state=active]:bg-[#171717] data-[state=active]:text-white"
+                className="flex flex-col items-start rounded-[10px] border border-[#1d2433] bg-[#0e121d] px-4 py-3 text-left text-[#8a93a4] data-[state=active]:border-[#3b82f6] data-[state=active]:bg-[#1d2534] data-[state=active]:text-[#e6ebf2]"
               >
                 <strong className="text-sm font-semibold">My past sells</strong>
-                <span className="mt-0.5 text-xs opacity-75">Check slippage paid</span>
+                <span className="mt-0.5 text-xs text-[#6b7587]">Check slippage paid</span>
               </TabsTrigger>
               <TabsTrigger
                 value="live"
-                className="flex flex-col items-start rounded-xl border border-[#e6e6e1] bg-white px-4 py-3 text-left data-[state=active]:border-[#171717] data-[state=active]:bg-[#171717] data-[state=active]:text-white"
+                className="flex flex-col items-start rounded-[10px] border border-[#1d2433] bg-[#0e121d] px-4 py-3 text-left text-[#8a93a4] data-[state=active]:border-[#3b82f6] data-[state=active]:bg-[#1d2534] data-[state=active]:text-[#e6ebf2]"
               >
                 <strong className="text-sm font-semibold">Live checks (5m)</strong>
-                <span className="mt-0.5 text-xs opacity-75">Real buys re-checked</span>
+                <span className="mt-0.5 text-xs text-[#6b7587]">Real buys re-checked</span>
               </TabsTrigger>
               <TabsTrigger
                 value="replay"
-                className="flex flex-col items-start rounded-xl border border-[#e6e6e1] bg-white px-4 py-3 text-left data-[state=active]:border-[#171717] data-[state=active]:bg-[#171717] data-[state=active]:text-white"
+                className="flex flex-col items-start rounded-[10px] border border-[#1d2433] bg-[#0e121d] px-4 py-3 text-left text-[#8a93a4] data-[state=active]:border-[#3b82f6] data-[state=active]:bg-[#1d2534] data-[state=active]:text-[#e6ebf2]"
               >
                 <strong className="text-sm font-semibold">28-day history</strong>
-                <span className="mt-0.5 text-xs opacity-75">Calm vs slow days</span>
+                <span className="mt-0.5 text-xs text-[#6b7587]">Calm vs slow days</span>
               </TabsTrigger>
               <TabsTrigger
                 value="outage"
-                className="flex flex-col items-start rounded-xl border border-[#e6e6e1] bg-white px-4 py-3 text-left data-[state=active]:border-[#171717] data-[state=active]:bg-[#171717] data-[state=active]:text-white"
+                className="flex flex-col items-start rounded-[10px] border border-[#1d2433] bg-[#0e121d] px-4 py-3 text-left text-[#8a93a4] data-[state=active]:border-[#3b82f6] data-[state=active]:bg-[#1d2534] data-[state=active]:text-[#e6ebf2]"
               >
                 <strong className="text-sm font-semibold">If a pool goes down</strong>
-                <span className="mt-0.5 text-xs opacity-75">Stress test top pools</span>
+                <span className="mt-0.5 text-xs text-[#6b7587]">Stress test top pools</span>
               </TabsTrigger>
             </TabsList>
 
-            <Card className="mt-3 p-4 sm:p-6">
+            <Card className="mt-3 p-4 sm:p-5">
               <TabsContent value="wallet" className="mt-0 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3 text-sm text-[#5c5c5c]">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#1d2433] bg-[#141a28] px-4 py-2.5 text-xs text-[#8a93a4]">
                   <div className="flex flex-wrap items-center gap-2">
                     <span>Wallet</span>
-                    <span className="rounded border border-[#d5d5ce] bg-white px-2 py-0.5 font-mono text-xs text-[#171717]">
+                    <span className="rounded border border-[#2f3746] bg-[#101523] px-2 py-0.5 font-mono text-xs text-[#e6ebf2]">
                       HJETrR2gYz7k…E2fG4hJ6
                     </span>
                     <span>Last 30 days · 18 sells</span>
                   </div>
                   <div>
-                    Slippage paid: <strong className="text-[#dc2626]">−$430</strong> · With 4-order plan:{' '}
-                    <strong className="text-[#0d9468]">−$36 ($394 saved)</strong>
+                    Slippage paid: <strong className="font-mono text-[#ef4444]">−$430</strong> · With 4-order plan:{' '}
+                    <strong className="font-mono text-[#22c55e]">−$36 ($394 saved)</strong>
                   </div>
                 </div>
                 <Table>
@@ -437,52 +441,52 @@ export function LandingPage() {
                   </TableHeader>
                   <TableBody>
                     <TableRow>
-                      <TableCell>Dec 04 · 15:41</TableCell>
-                      <TableCell><b className="text-[#171717]">JUP</b> · ZeroFi (<code className="font-mono text-xs">Et6HnP…zmxN</code>)</TableCell>
-                      <TableCell>$2,808</TableCell>
-                      <TableCell className="text-[#dc2626]">−4.6%</TableCell>
-                      <TableCell><b className="text-[#171717]">$129</b></TableCell>
+                      <TableCell className="text-xs text-[#6b7587]">Dec 04 · 15:41</TableCell>
+                      <TableCell><b className="text-[#e6ebf2]">JUP</b> · ZeroFi (<code className="font-mono text-xs text-[#6b7587]">Et6HnP…zmxN</code>)</TableCell>
+                      <TableCell className="font-mono">$2,808</TableCell>
+                      <TableCell className="font-mono text-[#ef4444]">−4.6%</TableCell>
+                      <TableCell className="font-mono"><b className="text-[#e6ebf2]">$129</b></TableCell>
                       <TableCell>
-                        <a href="https://solscan.io/tx/3DCgqTXL6bCZ4HkqpDPpajtaEqoYUPZXTGSdn7GJ99CXrc7QsyzCPqHC1AnK4zTAZZxNNHy3icqcdDdLwZaKHJsD" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded border border-[#dfd9f6] bg-[#f3f0fc] px-2 py-0.5 font-mono text-xs text-[#5b45b8]">
+                        <a href="https://solscan.io/tx/3DCgqTXL6bCZ4HkqpDPpajtaEqoYUPZXTGSdn7GJ99CXrc7QsyzCPqHC1AnK4zTAZZxNNHy3icqcdDdLwZaKHJsD" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded border border-[#2f3746] bg-[#1d2534] px-2 py-0.5 font-mono text-xs text-[#3b82f6] hover:border-[#3b82f6]">
                           3DCgqT…HJsD <ExternalLink className="h-3 w-3" />
                         </a>
                       </TableCell>
                     </TableRow>
                     <TableRow>
-                      <TableCell>Dec 04 · 11:18</TableCell>
-                      <TableCell><b className="text-[#171717]">WIF</b> · Raydium (<code className="font-mono text-xs">EP2ib6…Qx2M</code>)</TableCell>
-                      <TableCell>$2,190</TableCell>
-                      <TableCell className="text-[#dc2626]">−11.2%</TableCell>
-                      <TableCell><b className="text-[#171717]">$246</b></TableCell>
+                      <TableCell className="text-xs text-[#6b7587]">Dec 04 · 11:18</TableCell>
+                      <TableCell><b className="text-[#e6ebf2]">WIF</b> · Raydium (<code className="font-mono text-xs text-[#6b7587]">EP2ib6…Qx2M</code>)</TableCell>
+                      <TableCell className="font-mono">$2,190</TableCell>
+                      <TableCell className="font-mono text-[#ef4444]">−11.2%</TableCell>
+                      <TableCell className="font-mono"><b className="text-[#e6ebf2]">$246</b></TableCell>
                       <TableCell>
-                        <span className="inline-flex items-center gap-1 rounded border border-[#dfd9f6] bg-[#f3f0fc] px-2 py-0.5 font-mono text-xs text-[#5b45b8]">
+                        <span className="inline-flex items-center gap-1 rounded border border-[#2f3746] bg-[#1d2534] px-2 py-0.5 font-mono text-xs text-[#3b82f6]">
                           7pQmX9…R4Kz ↗
                         </span>
                       </TableCell>
                     </TableRow>
                     <TableRow>
-                      <TableCell>Dec 03 · 16:04</TableCell>
-                      <TableCell><b className="text-[#171717]">JitoSOL</b> · Orca (<code className="font-mono text-xs">5hWJUN…KgDX</code>)</TableCell>
-                      <TableCell>$733</TableCell>
-                      <TableCell className="text-[#b45309]">−0.2%</TableCell>
-                      <TableCell><b className="text-[#171717]">$1.50</b></TableCell>
+                      <TableCell className="text-xs text-[#6b7587]">Dec 03 · 16:04</TableCell>
+                      <TableCell><b className="text-[#e6ebf2]">JitoSOL</b> · Orca (<code className="font-mono text-xs text-[#6b7587]">5hWJUN…KgDX</code>)</TableCell>
+                      <TableCell className="font-mono">$733</TableCell>
+                      <TableCell className="font-mono text-[#f59e0b]">−0.2%</TableCell>
+                      <TableCell className="font-mono"><b className="text-[#e6ebf2]">$1.50</b></TableCell>
                       <TableCell>
-                        <span className="inline-flex items-center gap-1 rounded border border-[#dfd9f6] bg-[#f3f0fc] px-2 py-0.5 font-mono text-xs text-[#5b45b8]">
+                        <span className="inline-flex items-center gap-1 rounded border border-[#2f3746] bg-[#1d2534] px-2 py-0.5 font-mono text-xs text-[#3b82f6]">
                           4LYVNv…TzXo ↗
                         </span>
                       </TableCell>
                     </TableRow>
                   </TableBody>
                 </Table>
-                <div className="rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3 text-sm text-[#5c5c5c]">
-                  <strong className="text-[#171717]">How we check:</strong> We compare each past sell against the pool price right before your trade, so you can see exactly how much slippage cost you.
+                <div className="rounded-[8px] border border-[#1d2433] bg-[#141a28] px-4 py-2.5 text-xs text-[#8a93a4]">
+                  <strong className="text-[#e6ebf2]">How we check:</strong> We compare each past sell against the pool price right before your trade, so you can see exactly how much slippage cost you.
                 </div>
               </TabsContent>
 
               <TabsContent value="live" className="mt-0 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3 text-sm text-[#5c5c5c]">
-                  <span>Tracking real purchases on Solana mainnet every <strong className="text-[#171717]">5 minutes</strong></span>
-                  <Link to="/live-proof" className="font-semibold text-[#0d9468] hover:underline">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#1d2433] bg-[#141a28] px-4 py-2.5 text-xs text-[#8a93a4]">
+                  <span>Tracking real purchases on Solana mainnet every <strong className="text-[#e6ebf2]">5 minutes</strong></span>
+                  <Link to="/live-proof" className="font-semibold text-[#22c55e] hover:underline">
                     Open full Live Proof board →
                   </Link>
                 </div>
@@ -523,7 +527,7 @@ export function LandingPage() {
                           <TableCell>
                             <div className="flex items-center gap-2">
                               <TokenAvatar symbol={row.symbol} mint={row.mint} image={row.image} size="sm" />
-                              <b className="text-[#171717]">{row.symbol}</b>
+                              <b className="text-[#e6ebf2]">{row.symbol}</b>
                             </div>
                           </TableCell>
                           <TableCell>
@@ -531,16 +535,16 @@ export function LandingPage() {
                               href={`https://solscan.io/tx/${row.sample?.tx ?? ''}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded border border-[#dfd9f6] bg-[#f3f0fc] px-2 py-0.5 font-mono text-xs text-[#5b45b8]"
+                              className="inline-flex items-center gap-1 rounded border border-[#2f3746] bg-[#1d2534] px-2 py-0.5 font-mono text-xs text-[#3b82f6] hover:border-[#3b82f6]"
                             >
                               {shortAddr(row.sample?.tx, 8, 5)} <ExternalLink className="h-3 w-3" />
                             </a>
                           </TableCell>
-                          <TableCell>{formatUsd(row.sample?.inputUsdc)}</TableCell>
-                          <TableCell className="font-mono text-xs">{row.sample?.dex} ({shortAddr(row.sample?.pool, 6, 4)})</TableCell>
-                          <TableCell>{timeAgo(row.checkedAt)}</TableCell>
+                          <TableCell className="font-mono">{formatUsd(row.sample?.inputUsdc)}</TableCell>
+                          <TableCell className="font-mono text-xs text-[#8a93a4]">{row.sample?.dex} ({shortAddr(row.sample?.pool, 6, 4)})</TableCell>
+                          <TableCell className="text-xs text-[#6b7587]">{timeAgo(row.checkedAt)}</TableCell>
                           <TableCell>
-                            <span className={`font-semibold ${ok ? 'text-[#0d9468]' : 'text-[#b45309]'}`}>
+                            <span className={`font-semibold ${ok ? 'text-[#22c55e]' : 'text-[#f59e0b]'}`}>
                               {ok ? 'Safe to sell' : 'Depends on top pool'}
                             </span>
                           </TableCell>
@@ -549,34 +553,34 @@ export function LandingPage() {
                     })}
                   </TableBody>
                 </Table>
-                <div className="rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3 text-sm text-[#5c5c5c]">
-                  <strong className="text-[#171717]">How we check:</strong> We automatically track real Solana buys and re-check live Jupiter quotes every 5 minutes.
+                <div className="rounded-[8px] border border-[#1d2433] bg-[#141a28] px-4 py-2.5 text-xs text-[#8a93a4]">
+                  <strong className="text-[#e6ebf2]">How we check:</strong> We automatically track real Solana buys and re-check live Jupiter quotes every 5 minutes.
                 </div>
               </TabsContent>
 
               <TabsContent value="replay" className="mt-0 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3 text-sm text-[#5c5c5c]">
-                  <span>28-day hourly history for <strong className="text-[#171717]">JUP</strong></span>
-                  <span><strong className="text-[#0d9468]">96% of hours</strong> cleared $5,000 within a 2% price budget</span>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#1d2433] bg-[#141a28] px-4 py-2.5 text-xs text-[#8a93a4]">
+                  <span>28-day hourly history for <strong className="text-[#e6ebf2]">JUP</strong></span>
+                  <span><strong className="text-[#22c55e]">96% of hours</strong> cleared $5,000 within a 2% price budget</span>
                 </div>
-                <div className="grid h-16 grid-cols-28 items-end gap-1 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] p-3">
+                <div className="grid h-16 grid-cols-28 items-end gap-1 rounded-[8px] border border-[#1d2433] bg-[#121827] p-3">
                   {[82,90,76,88,95,74,68,36,80,92,96,85,79,91,88,77,93,84,32,72,89,94,86,81,95,90,87,92].map((h, i) => (
                     <div
                       key={i}
                       style={{ height: `${h}%` }}
-                      className={`rounded-[2px] ${h < 40 ? 'bg-[#fca5a5]' : 'bg-[#0d9468]'}`}
+                      className={`rounded-[2px] ${h < 40 ? 'bg-[#ef4444]/75' : 'bg-[#22c55e]'}`}
                     />
                   ))}
                 </div>
-                <div className="rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3 text-sm text-[#5c5c5c]">
-                  <strong className="text-[#171717]">How we check:</strong> We replay the last 4 weeks hour by hour so your exit limit reflects slow days too, not just busy market peaks.
+                <div className="rounded-[8px] border border-[#1d2433] bg-[#141a28] px-4 py-2.5 text-xs text-[#8a93a4]">
+                  <strong className="text-[#e6ebf2]">How we check:</strong> We replay the last 4 weeks hour by hour so your exit limit reflects slow days too, not just busy market peaks.
                 </div>
               </TabsContent>
 
               <TabsContent value="outage" className="mt-0 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3 text-sm text-[#5c5c5c]">
-                  <span>Removing the busiest pool (<strong className="text-[#171717]">ZeroFi · 67%</strong>) to test worst-case safety</span>
-                  <span>Normal limit: <strong className="text-[#0d9468]">$31,033</strong> → Without ZeroFi: <strong className="text-[#b45309]">$9,516 (still safe for $5k)</strong></span>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#1d2433] bg-[#141a28] px-4 py-2.5 text-xs text-[#8a93a4]">
+                  <span>Removing the busiest pool (<strong className="text-[#e6ebf2]">ZeroFi · 67%</strong>) to test worst-case safety</span>
+                  <span>Normal limit: <strong className="font-mono text-[#22c55e]">$31,033</strong> → Without ZeroFi: <strong className="font-mono text-[#f59e0b]">$9,516 (still safe for $5k)</strong></span>
                 </div>
                 <div className="space-y-2.5">
                   {[
@@ -587,38 +591,38 @@ export function LandingPage() {
                   ].map((pool) => (
                     <div
                       key={pool.name}
-                      className={`grid grid-cols-1 items-center gap-2 rounded-lg border px-4 py-3 sm:grid-cols-[1.4fr_1fr_2fr_auto] sm:gap-4 ${
-                        pool.offline ? 'border-[#fecaca] bg-[#fef2f2]' : 'border-[#e6e6e1] bg-[#f7f7f4]'
+                      className={`grid grid-cols-1 items-center gap-2 rounded-[8px] border px-4 py-3 sm:grid-cols-[1.4fr_1fr_2fr_auto] sm:gap-4 ${
+                        pool.offline ? 'border-[#ef4444]/35 bg-[#ef4444]/10' : 'border-[#1d2433] bg-[#141a28]'
                       }`}
                     >
-                      <div className="text-sm">
-                        <b className="text-[#171717]">{pool.name}</b>{' '}
-                        <code className="font-mono text-xs text-[#737373]">{pool.addr}</code>
+                      <div className="text-xs">
+                        <b className="text-[#e6ebf2]">{pool.name}</b>{' '}
+                        <code className="font-mono text-xs text-[#6b7587]">{pool.addr}</code>
                       </div>
-                      <span className={`text-sm font-medium ${pool.offline ? 'text-[#dc2626]' : 'text-[#5c5c5c]'}`}>
+                      <span className={`font-mono text-xs font-medium ${pool.offline ? 'text-[#ef4444]' : 'text-[#8a93a4]'}`}>
                         {pool.share}% volume {pool.offline ? '· Paused' : ''}
                       </span>
-                      <div className="h-2 overflow-hidden rounded-full bg-[#e5e5de]">
+                      <div className="h-2 overflow-hidden rounded-full bg-[#1d2433]">
                         <div
                           style={{ width: `${pool.share}%` }}
-                          className={`h-full rounded-full ${pool.offline ? 'bg-[#dc2626]' : 'bg-[#0d9468]'}`}
+                          className={`h-full rounded-full ${pool.offline ? 'bg-[#ef4444]' : 'bg-[#22c55e]'}`}
                         />
                       </div>
-                      <span className={`text-xs font-semibold ${pool.offline ? 'text-[#dc2626]' : 'text-[#0d9468]'}`}>
+                      <span className={`font-mono text-xs font-semibold ${pool.offline ? 'text-[#ef4444]' : 'text-[#22c55e]'}`}>
                         {pool.offline ? 'Offline' : 'Active'}
                       </span>
                     </div>
                   ))}
                 </div>
-                <div className="rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] px-4 py-3 text-sm text-[#5c5c5c]">
-                  <strong className="text-[#171717]">How we check:</strong> Many tokens look liquid only because of one huge pool. We remove it first to see if you can still exit safely.
+                <div className="rounded-[8px] border border-[#1d2433] bg-[#141a28] px-4 py-2.5 text-xs text-[#8a93a4]">
+                  <strong className="text-[#e6ebf2]">How we check:</strong> Many tokens look liquid only because of one huge pool. We remove it first to see if you can still exit safely.
                 </div>
               </TabsContent>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#e6e6e1] pt-3 text-xs text-[#737373]">
-                <span><b className="text-[#171717]">Live Jupiter prices</b> on every check</span>
-                <span>Live Proof runs every <b className="text-[#171717]">5 min</b></span>
-                <span>Pool data refreshes every <b className="text-[#171717]">10 min</b></span>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#1d2433] pt-3 text-xs text-[#6b7587]">
+                <span><b className="text-[#e6ebf2]">Live Jupiter prices</b> on every check</span>
+                <span>Live Proof runs every <b className="text-[#e6ebf2]">5 min</b></span>
+                <span>Pool data refreshes every <b className="text-[#e6ebf2]">10 min</b></span>
                 <span>Pauses automatically if data is delayed</span>
               </div>
             </Card>
@@ -626,40 +630,42 @@ export function LandingPage() {
         </section>
 
         {/* Section 4: Works Automatically with Your Bots */}
-        <section id="bots" className="grid grid-cols-1 items-center gap-10 pt-20 lg:grid-cols-12 lg:gap-12 lg:pt-24">
+        <section id="bots" className="grid grid-cols-1 items-center gap-10 pt-16 lg:grid-cols-12 lg:gap-10 lg:pt-20">
           <div className="lg:col-span-5">
-            <span className="text-xs font-semibold text-[#5b45b8]">For trading bots &amp; AI agents</span>
-            <h2 className="mt-2 text-3xl font-normal tracking-[-0.028em] text-[#171717] sm:text-4xl">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#3b82f6]">
+              For trading bots &amp; AI agents
+            </span>
+            <h2 className="mt-2 text-3xl font-medium tracking-[-0.028em] text-[#e6ebf2] sm:text-4xl">
               Works automatically with your bots.
             </h2>
-            <p className="mt-3 text-base leading-relaxed text-[#5c5c5c]">
+            <p className="mt-3 text-base leading-relaxed text-[#8a93a4]">
               Your bots and AI assistants get the same plain exit answer before trading—plus instant alerts only when market liquidity changes.
             </p>
-            <div className="mt-6 space-y-3">
-              <div className="rounded-xl border border-[#e6e6e1] bg-white p-4">
-                <strong className="block text-sm font-semibold text-[#171717]">Instant check before every trade</strong>
-                <span className="mt-0.5 block text-sm text-[#5c5c5c]">Returns Safe, Split, or Wait along with the best UTC hours.</span>
+            <div className="mt-5 space-y-2.5">
+              <div className="rounded-[10px] border border-[#1d2433] bg-[#0e121d] p-3.5">
+                <strong className="block text-sm font-semibold text-[#e6ebf2]">Instant check before every trade</strong>
+                <span className="mt-0.5 block text-xs text-[#8a93a4]">Returns Safe, Split, or Wait along with the best UTC hours.</span>
               </div>
-              <div className="rounded-xl border border-[#e6e6e1] bg-white p-4">
-                <strong className="block text-sm font-semibold text-[#171717]">Quiet alerts when risk changes</strong>
-                <span className="mt-0.5 block text-sm text-[#5c5c5c]">Notifies Telegram, n8n, or your bot only if exit depth drops.</span>
+              <div className="rounded-[10px] border border-[#1d2433] bg-[#0e121d] p-3.5">
+                <strong className="block text-sm font-semibold text-[#e6ebf2]">Quiet alerts when risk changes</strong>
+                <span className="mt-0.5 block text-xs text-[#8a93a4]">Notifies Telegram, n8n, or your bot only if exit depth drops.</span>
               </div>
-              <div className="rounded-xl border border-[#e6e6e1] bg-white p-4">
-                <strong className="block text-sm font-semibold text-[#171717]">Zero fund access</strong>
-                <span className="mt-0.5 block text-sm text-[#5c5c5c]">Completely read-only; your wallet keys stay on your device.</span>
+              <div className="rounded-[10px] border border-[#1d2433] bg-[#0e121d] p-3.5">
+                <strong className="block text-sm font-semibold text-[#e6ebf2]">Zero fund access</strong>
+                <span className="mt-0.5 block text-xs text-[#8a93a4]">Completely read-only; your wallet keys stay on your device.</span>
               </div>
             </div>
 
-            <Collapsible open={devOpen} onOpenChange={setDevOpen} className="mt-4 overflow-hidden rounded-xl border border-[#e6e6e1] bg-white">
-              <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between px-4 py-3 text-left text-sm font-semibold text-[#5c5c5c] hover:text-[#171717]">
+            <Collapsible open={devOpen} onOpenChange={setDevOpen} className="mt-4 overflow-hidden rounded-[10px] border border-[#1d2433] bg-[#0e121d]">
+              <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between px-4 py-3 text-left text-xs font-semibold text-[#8a93a4] hover:text-[#e6ebf2]">
                 <span>Developer setup (OpenClaw, Muse, MCP &amp; REST API)</span>
                 <ChevronDown className={`h-4 w-4 transition-transform ${devOpen ? 'rotate-180' : ''}`} />
               </CollapsibleTrigger>
-              <CollapsibleContent className="border-t border-[#e6e6e1] bg-[#f7f7f4] p-4">
-                <pre className="overflow-x-auto font-mono text-xs text-[#171717]">
+              <CollapsibleContent className="border-t border-[#1d2433] bg-[#121827] p-4">
+                <pre className="overflow-x-auto font-mono text-xs text-[#e6ebf2]">
                   {`{ "mcpServers": { "exit-window": { "url": "https://opensci.space/mcp" } } }`}
                 </pre>
-                <Link to="/bots" className="mt-2 inline-block text-xs font-semibold text-[#5b45b8] hover:underline">
+                <Link to="/bots" className="mt-2 inline-block text-xs font-semibold text-[#3b82f6] hover:underline">
                   Open full integration guide →
                 </Link>
               </CollapsibleContent>
@@ -667,32 +673,32 @@ export function LandingPage() {
           </div>
 
           <div className="lg:col-span-7">
-            <div className="space-y-3 rounded-2xl border border-[#e6e6e1] bg-[#f1f1ec] p-4 sm:p-6">
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#d5d5ce] bg-white px-4 py-3.5">
+            <div className="space-y-3 rounded-[12px] border border-[#1d2433] bg-[#141a28] p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-3 rounded-[10px] border border-[#1d2433] bg-[#0e121d] px-4 py-3">
                 <div>
-                  <strong className="block text-sm font-semibold text-[#171717]">Live Solana Pools &amp; Jupiter Prices</strong>
-                  <span className="text-xs text-[#5c5c5c]">Tracks real pool depth across Orca, Raydium, Meteora &amp; ZeroFi</span>
+                  <strong className="block text-sm font-semibold text-[#e6ebf2]">Live Solana Pools &amp; Jupiter Prices</strong>
+                  <span className="text-xs text-[#8a93a4]">Tracks real pool depth across Orca, Raydium, Meteora &amp; ZeroFi</span>
                 </div>
                 <Badge variant="emerald">Live</Badge>
               </div>
-              <div className="text-center text-sm text-[#737373]">↓</div>
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#0d9468] bg-[#ecfdf5] px-4 py-3.5">
+              <div className="text-center font-mono text-xs text-[#6b7587]">↓</div>
+              <div className="flex items-center justify-between gap-3 rounded-[10px] border border-[#22c55e]/30 bg-[#22c55e]/10 px-4 py-3">
                 <div>
-                  <strong className="block text-sm font-semibold text-[#171717]">Exit Window Verdict</strong>
-                  <span className="text-xs text-[#5c5c5c]">Safe to sell · Score 89/100 · Split into 4 × $1,250 orders</span>
+                  <strong className="block text-sm font-semibold text-[#e6ebf2]">Exit Window Verdict</strong>
+                  <span className="text-xs text-[#8a93a4]">Safe to sell · Score 89/100 · Split into 4 × $1,250 orders</span>
                 </div>
                 <Badge variant="emerald">Ready</Badge>
               </div>
-              <div className="text-center text-sm text-[#737373]">↓</div>
+              <div className="text-center font-mono text-xs text-[#6b7587]">↓</div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {BOT_LOGOS.slice(0, 6).map((bot) => (
                   <div
                     key={bot.name}
-                    className="flex items-center gap-2 rounded-lg border border-[#d5d5ce] bg-white px-3 py-2.5 text-sm font-semibold text-[#171717]"
+                    className="flex items-center gap-2 rounded-[8px] border border-[#1d2433] bg-[#0e121d] px-3 py-2 text-xs font-medium text-[#e6ebf2]"
                   >
                     <img src={bot.src} alt={bot.name} className="h-4 w-4 rounded-[3px] object-contain" />
                     <span className="truncate">{bot.name}</span>
-                    <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-[#0d9468]" />
+                    <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-[#22c55e]" />
                   </div>
                 ))}
               </div>
@@ -700,43 +706,27 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Section 5: Architectural Exit Window Dark Banner */}
-        <section className="pt-20 pb-4 lg:pt-24">
-          <div className="relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-2xl bg-[#141922] px-6 py-12 sm:px-10 md:flex-row md:items-center md:px-14 md:py-16">
-            <img
-              src="/assets/v51/v51-cta-window.png"
-              alt=""
-              className="absolute inset-0 h-full w-full object-cover object-center"
-            />
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(92deg, rgba(16, 20, 28, 0.84) 0%, rgba(16, 20, 28, 0.35) 65%, rgba(16, 20, 28, 0.45) 100%)',
-              }}
-            />
-            <div className="relative z-10 max-w-xl">
-              <h2 className="text-3xl font-normal tracking-[-0.028em] text-white sm:text-4xl">
+        {/* Section 5: Final CTA Banner */}
+        <section className="pt-16 pb-6 lg:pt-20">
+          <div className="flex flex-col items-start justify-between gap-6 rounded-[12px] border border-[#2f3746] bg-[#111827] px-6 py-10 sm:px-10 md:flex-row md:items-center">
+            <div className="max-w-xl">
+              <h2 className="text-2xl font-medium tracking-[-0.025em] text-[#e6ebf2] sm:text-3xl">
                 Check a wallet you already traded.
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-white/85 sm:text-base">
+              <p className="mt-2 text-sm leading-relaxed text-[#8a93a4]">
                 Paste any Solana address to see how much slippage you paid—free, instant, and read-only.
               </p>
             </div>
-            <div className="relative z-10 flex flex-wrap items-center gap-3">
-              <Link
-                to="/kols"
-                className="inline-flex h-11 shrink-0 items-center rounded-md border border-white/25 bg-white/10 px-4 text-sm font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20"
-              >
-                KOL Tracker
-              </Link>
-              <Link
-                to="/app"
-                className="inline-flex h-11 shrink-0 items-center gap-3 rounded-md bg-white px-4 text-sm font-semibold text-[#171717] transition-transform hover:-translate-y-0.5"
-              >
-                <span>Launch app</span>
-                <span className="grid h-6 w-6 place-items-center rounded bg-[#171717] text-xs text-white">→</span>
-              </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button asChild variant="outline" size="lg">
+                <Link to="/kols">KOL Tracker</Link>
+              </Button>
+              <Button asChild size="lg">
+                <Link to="/app">
+                  <span>Launch app</span>
+                  <ArrowRight className="ml-1.5 h-4 w-4" />
+                </Link>
+              </Button>
             </div>
           </div>
         </section>

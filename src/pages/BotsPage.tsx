@@ -43,22 +43,22 @@ export function BotsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f7f4] text-[#171717]">
+    <div className="min-h-screen bg-[#0c101b] text-[#e6ebf2]">
       <Navbar />
-      <main className="mx-auto max-w-[1100px] px-4 pt-24 pb-12 sm:px-6 lg:px-12">
+      <main className="mx-auto max-w-[1080px] px-4 pt-20 pb-12 sm:px-6">
         <Badge variant="violet">Autonomous Execution · Read-only</Badge>
-        <h1 className="mt-3 text-3xl font-normal tracking-[-0.028em] sm:text-4xl">
+        <h1 className="mt-3 text-3xl font-medium tracking-[-0.03em] text-[#e6ebf2] sm:text-4xl">
           Connect Exit Window to your bots &amp; AI agents
         </h1>
-        <p className="mt-3 max-w-[58ch] text-sm text-[#5c5c5c] sm:text-base">
+        <p className="mt-3 max-w-[58ch] text-sm text-[#8a93a4] sm:text-base">
           Give OpenClaw, Muse, Claude Code, Cursor, Codex, Manus, elizaOS, or your Telegram/n8n workflows live pre-trade exit depth checks without touching wallet funds.
         </p>
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
           {BOT_LOGOS.map((bot) => (
-            <div key={bot.name} className="flex items-center gap-2.5 rounded-xl border border-[#e6e6e1] bg-white px-3.5 py-3">
+            <div key={bot.name} className="flex items-center gap-2.5 rounded-[10px] border border-[#1d2433] bg-[#0e121d] px-3.5 py-3">
               <img src={bot.src} alt={bot.name} className="h-5 w-5 rounded object-contain" />
-              <span className="text-sm font-semibold">{bot.name}</span>
+              <span className="text-sm font-medium text-[#e6ebf2]">{bot.name}</span>
             </div>
           ))}
         </div>
@@ -78,13 +78,13 @@ export function BotsPage() {
             ].map((item) => (
               <TabsContent key={item.id} value={item.id} className="mt-4 space-y-3">
                 <div className="flex items-center justify-between gap-3">
-                  <strong className="text-sm font-semibold">{item.title}</strong>
+                  <strong className="text-sm font-semibold text-[#e6ebf2]">{item.title}</strong>
                   <Button variant="outline" size="sm" onClick={() => copy(item.id, item.code)}>
-                    {copied === item.id ? <Check className="h-3.5 w-3.5 text-[#0d9468]" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copied === item.id ? <Check className="h-3.5 w-3.5 text-[#22c55e]" /> : <Copy className="h-3.5 w-3.5" />}
                     <span>{copied === item.id ? 'Copied' : 'Copy'}</span>
                   </Button>
                 </div>
-                <pre className="overflow-x-auto rounded-xl border border-[#e6e6e1] bg-[#f7f7f4] p-4 font-mono text-xs leading-relaxed text-[#171717]">
+                <pre className="overflow-x-auto rounded-[10px] border border-[#1d2433] bg-[#121827] p-4 font-mono text-xs leading-relaxed text-[#e6ebf2]">
                   {item.code}
                 </pre>
               </TabsContent>

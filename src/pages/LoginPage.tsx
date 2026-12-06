@@ -50,20 +50,22 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f7f4] text-[#171717]">
+    <div className="min-h-screen bg-[#0c101b] text-[#e6ebf2]">
       <Navbar />
-      <main className="mx-auto flex min-h-[75vh] max-w-md items-center px-4 pt-20">
+      <main className="mx-auto flex min-h-[75vh] max-w-md items-center px-4 pt-20 pb-12">
         <Card className="w-full p-6 sm:p-8">
           <Badge variant="emerald">Read-only Solana sign-in</Badge>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight">Sign in to Exit Window</h1>
-          <p className="mt-2 text-sm leading-relaxed text-[#5c5c5c]">
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-[#e6ebf2]">
+            Sign in to Exit Window
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-[#8a93a4]">
             {sessionState.mode === 'open'
               ? 'Sign-in is optional on this server. Open the app directly below.'
               : 'Signing a message proves you own the wallet. Exit Window never asks for approvals and cannot move funds.'}
           </p>
 
           {err ? (
-            <div className="mt-4 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-sm text-[#dc2626]">
+            <div className="mt-4 rounded-lg border border-[#ef4444]/35 bg-[#ef4444]/10 px-3.5 py-2.5 text-sm text-[#fca5a5]">
               {err}
             </div>
           ) : null}
@@ -92,26 +94,26 @@ export function LoginPage() {
               </Button>
 
               {sessionState.mode === 'accounts' && (
-                <div className="mt-5 border-t border-[#e6e6e1] pt-5">
-                  <div className="mb-2.5 text-center text-xs text-[#737373]">
+                <div className="mt-5 border-t border-[#1d2433] pt-5">
+                  <div className="mb-2.5 text-center text-xs text-[#6b7587]">
                     No browser extension? Test all connected features locally
                   </div>
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full bg-white"
+                    className="w-full"
                     size="lg"
                     disabled={busyMode !== null}
                     onClick={handleLocalSignIn}
                   >
-                    <KeyRound className="mr-2 h-4 w-4 text-[#5b45b8]" />
+                    <KeyRound className="mr-2 h-4 w-4 text-[#3b82f6]" />
                     {busyMode === 'local'
                       ? 'Signing in locally…'
                       : savedLocal
                         ? `Connect local test wallet (${shortAddr(savedLocal, 4, 4)})`
                         : 'Create & connect local test wallet'}
                   </Button>
-                  <p className="mt-2.5 text-center text-[11px] leading-relaxed text-[#737373]">
+                  <p className="mt-2.5 text-center text-[11px] leading-relaxed text-[#6b7587]">
                     Generates a real Ed25519 Solana keypair stored only in this browser to unlock custom
                     mints, live holdings preview, 5-minute alerts, and bot API keys.
                   </p>

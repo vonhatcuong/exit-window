@@ -180,30 +180,30 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f7f4] text-[#171717]">
+    <div className="min-h-screen bg-[#0c101b] text-[#e6ebf2]">
       <Navbar />
 
-      <main className="mx-auto max-w-[1040px] px-4 pt-24 pb-20 sm:px-6 lg:px-12">
-        <div className="flex flex-col gap-4 border-b border-[#e6e6e1] pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <main className="mx-auto max-w-[1080px] px-4 pt-20 pb-14 sm:px-6">
+        <div className="flex flex-col gap-4 border-b border-[#1d2433] pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#737373]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#6b7587]">
               Account & Bot Access
             </p>
-            <h1 className="mt-1.5 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Settings & API keys
+            <h1 className="mt-1 text-[28px] font-medium tracking-[-0.9px] text-[#e6ebf2]">
+              Settings &amp; API keys
             </h1>
-            <p className="mt-1.5 text-sm text-[#5c5c5c]">
+            <p className="mt-1 text-sm text-[#8a93a4]">
               Set default order sizing, alert webhooks, and API keys for MCP agents or bots.
             </p>
           </div>
           {wallet && (
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               {isLocal && (
-                <span className="rounded-md border border-[#fde68a] bg-[#fffbeb] px-2.5 py-1 text-xs font-medium text-[#92400e]">
+                <span className="rounded-[6px] border border-[#f59e0b]/30 bg-[#f59e0b]/12 px-2.5 py-1 text-xs font-medium text-[#f59e0b]">
                   Local test wallet
                 </span>
               )}
-              <span className="rounded-md border border-[#dfd9f6] bg-[#f3f0fc] px-3 py-1.5 font-mono text-xs font-medium text-[#5b45b8]">
+              <span className="rounded-[6px] border border-[#2f3746] bg-[#1d2534] px-3 py-1 font-mono text-xs font-medium text-[#e6ebf2]">
                 {shortAddr(wallet, 6, 4)}
               </span>
               {isLocal && (
@@ -220,7 +220,7 @@ export default function SettingsPage() {
         </div>
 
         {sessionState.mode === 'accounts' && !wallet ? (
-          <Card className="mt-8">
+          <Card className="mt-6">
             <CardHeader>
               <CardTitle>Sign in required</CardTitle>
               <CardDescription>
@@ -234,14 +234,14 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         ) : (
-          <div className="mt-6 space-y-6">
+          <div className="mt-6 space-y-5">
             {errorMsg && (
-              <div className="rounded-lg border border-[#f5c2c7] bg-[#fdf2f2] px-4 py-3 text-sm text-[#7a271a]">
+              <div className="rounded-[8px] border border-[#ef4444]/35 bg-[#ef4444]/10 px-4 py-3 text-sm text-[#fca5a5]">
                 {errorMsg}
               </div>
             )}
             {statusMsg && (
-              <div className="rounded-lg border border-[#bce6d4] bg-[#eefaf4] px-4 py-3 text-sm text-[#0a7f56]">
+              <div className="rounded-[8px] border border-[#22c55e]/30 bg-[#22c55e]/12 px-4 py-3 text-sm text-[#22c55e]">
                 {statusMsg}
               </div>
             )}
@@ -249,8 +249,8 @@ export default function SettingsPage() {
             {/* Default Preferences */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Settings2 className="h-4 w-4 text-[#635bff]" />
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Settings2 className="h-4 w-4 text-[#3b82f6]" />
                   Default exit preferences
                 </CardTitle>
                 <CardDescription>
@@ -261,7 +261,7 @@ export default function SettingsPage() {
                 <form onSubmit={handleSaveSettings} className="space-y-5">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
-                      <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                      <label className="mb-1.5 block text-xs font-medium text-[#8a93a4]">
                         Default position (USD)
                       </label>
                       <Input
@@ -278,7 +278,7 @@ export default function SettingsPage() {
                     </div>
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                      <label className="mb-1.5 block text-xs font-medium text-[#8a93a4]">
                         Max acceptable slip (%)
                       </label>
                       <Input
@@ -296,7 +296,7 @@ export default function SettingsPage() {
                     </div>
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                      <label className="mb-1.5 block text-xs font-medium text-[#8a93a4]">
                         Market share cap (1–20%)
                       </label>
                       <Input
@@ -315,20 +315,20 @@ export default function SettingsPage() {
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
                     <div className="sm:col-span-5">
-                      <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                      <label className="mb-1.5 block text-xs font-medium text-[#8a93a4]">
                         Default exit window
                       </label>
-                      <div className="flex rounded-lg border border-[#e6e6e1] bg-[#f7f7f4] p-1">
+                      <div className="flex rounded-[8px] border border-[#1d2433] bg-[#141a28] p-1">
                         {HORIZONS.map((h) => (
                           <button
                             key={h}
                             type="button"
                             onClick={() => setSettings((s) => ({ ...s, horizonHours: h }))}
                             className={cn(
-                              'flex-1 rounded-md py-1.5 font-mono text-xs font-medium transition-colors',
+                              'flex-1 rounded-[6px] py-1.5 font-mono text-xs font-medium transition-colors',
                               settings.horizonHours === h
-                                ? 'bg-[#171717] text-white'
-                                : 'text-[#5c5c5c] hover:text-[#171717]',
+                                ? 'bg-[#1d2534] text-[#e6ebf2]'
+                                : 'text-[#8a93a4] hover:text-[#e6ebf2]',
                             )}
                           >
                             {h}h
@@ -338,7 +338,7 @@ export default function SettingsPage() {
                     </div>
 
                     <div className="sm:col-span-7">
-                      <label className="mb-1.5 block text-xs font-medium text-[#5c5c5c]">
+                      <label className="mb-1.5 block text-xs font-medium text-[#8a93a4]">
                         Alert webhook URL (optional HTTPS)
                       </label>
                       <Input
@@ -362,20 +362,20 @@ export default function SettingsPage() {
             {/* API Keys */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <KeyRound className="h-4 w-4 text-[#635bff]" />
-                  Bot & MCP API keys ({keys.length}/{keyLimit})
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <KeyRound className="h-4 w-4 text-[#3b82f6]" />
+                  Bot &amp; MCP API keys ({keys.length}/{keyLimit})
                 </CardTitle>
                 <CardDescription>
-                  Pass as <code className="font-mono text-xs">Authorization: Bearer &lt;key&gt;</code>{' '}
+                  Pass as <code className="font-mono text-xs text-[#e6ebf2]">Authorization: Bearer &lt;key&gt;</code>{' '}
                   in Claude, Cursor, OpenClaw, n8n, or your custom bot.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 {sessionState.mode === 'open' ? (
-                  <p className="text-sm text-[#5c5c5c]">
+                  <p className="text-sm text-[#8a93a4]">
                     This local server is running in open mode without wallet accounts. Use{' '}
-                    <Link to="/bots" className="font-medium text-[#635bff] underline">
+                    <Link to="/bots" className="font-medium text-[#3b82f6] underline">
                       the MCP guide
                     </Link>{' '}
                     to connect directly without an API key.
@@ -396,12 +396,12 @@ export default function SettingsPage() {
                     </form>
 
                     {revealedSecret && (
-                      <div className="rounded-lg border border-[#bce6d4] bg-[#eefaf4] p-4">
-                        <p className="text-xs font-medium text-[#0a7f56]">
+                      <div className="rounded-[10px] border border-[#22c55e]/30 bg-[#22c55e]/10 p-4">
+                        <p className="text-xs font-medium text-[#22c55e]">
                           Copy this key now — it will not be shown again:
                         </p>
-                        <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-[#bce6d4] bg-white px-3 py-2">
-                          <code className="overflow-x-auto font-mono text-xs text-[#171717]">
+                        <div className="mt-2 flex items-center justify-between gap-2 rounded-[8px] border border-[#22c55e]/30 bg-[#0e121d] px-3 py-2">
+                          <code className="overflow-x-auto font-mono text-xs text-[#e6ebf2]">
                             {revealedSecret}
                           </code>
                           <Button
@@ -411,7 +411,7 @@ export default function SettingsPage() {
                             onClick={() => copySecret(revealedSecret)}
                           >
                             {copiedSecret ? (
-                              <Check className="h-3.5 w-3.5 text-[#0a7f56]" />
+                              <Check className="h-3.5 w-3.5 text-[#22c55e]" />
                             ) : (
                               <Copy className="h-3.5 w-3.5" />
                             )}
@@ -421,7 +421,7 @@ export default function SettingsPage() {
                     )}
 
                     {keys.length > 0 ? (
-                      <div className="divide-y divide-[#e6e6e1] rounded-lg border border-[#e6e6e1]">
+                      <div className="divide-y divide-[#1d2433] rounded-[10px] border border-[#1d2433] bg-[#121827]">
                         {keys.map((k) => (
                           <div
                             key={k.id}
@@ -429,12 +429,12 @@ export default function SettingsPage() {
                           >
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="text-sm font-medium">{k.label}</span>
-                                <code className="rounded bg-[#f7f7f4] px-2 py-0.5 font-mono text-xs text-[#5c5c5c]">
+                                <span className="text-sm font-medium text-[#e6ebf2]">{k.label}</span>
+                                <code className="rounded bg-[#1d2534] px-2 py-0.5 font-mono text-xs text-[#8a93a4]">
                                   {k.hint}
                                 </code>
                               </div>
-                              <p className="mt-0.5 text-xs text-[#737373]">
+                              <p className="mt-0.5 text-xs text-[#6b7587]">
                                 Created {timeAgo(k.createdAt)}
                                 {k.lastUsedAt ? ` · Last used ${timeAgo(k.lastUsedAt)}` : ' · Unused'}
                               </p>
@@ -443,7 +443,7 @@ export default function SettingsPage() {
                               variant="outline"
                               size="sm"
                               onClick={() => handleRevokeKey(k.id)}
-                              className="text-[#b42318] hover:bg-[#fdf2f2] hover:text-[#b42318]"
+                              className="text-[#ef4444] hover:border-[#ef4444]/40 hover:bg-[#ef4444]/10 hover:text-[#ef4444]"
                             >
                               <Trash2 className="mr-1.5 h-3.5 w-3.5" />
                               Revoke
@@ -452,7 +452,7 @@ export default function SettingsPage() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-sm text-[#737373]">
+                      <p className="text-sm text-[#6b7587]">
                         No active API keys yet. Create one above when you want a bot to check Exit Window autonomously.
                       </p>
                     )}

@@ -12,11 +12,11 @@ const SIZE_CLASSES: Record<TokenAvatarSize, string> = {
 };
 
 const MONOGRAM_TONES = [
-  'bg-[#efeafd] text-[#5b45b8] border-[#dfd9f6]',
-  'bg-[#eefaf4] text-[#0a7f56] border-[#bce6d4]',
-  'bg-[#fffbeb] text-[#92400e] border-[#fde68a]',
-  'bg-[#f1f5f9] text-[#334155] border-[#cbd5e1]',
-  'bg-[#fdf2f2] text-[#b42318] border-[#f5c2c7]',
+  'bg-[#1d2534] text-[#93c5fd] border-[#2f3746]',
+  'bg-[#11241c] text-[#22c55e] border-[#1f3b2c]',
+  'bg-[#261e10] text-[#f59e0b] border-[#3d2f14]',
+  'bg-[#171e2e] text-[#cbd5e1] border-[#2f3746]',
+  'bg-[#271519] text-[#ef4444] border-[#3f1f24]',
 ];
 
 function toneFor(key: string): string {
@@ -65,7 +65,7 @@ export function TokenAvatar({
     return (
       <span
         className={cn(
-          'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#e6e6e1] bg-white',
+          'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#2f3746] bg-[#1d2534]',
           SIZE_CLASSES[size],
           className,
         )}
