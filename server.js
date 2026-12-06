@@ -15,6 +15,7 @@ import { openHistoryStore } from './lib/history-store.js';
 import { createAuthenticator, DEFAULT_SETTINGS, openAccountStore } from './lib/accounts.js';
 import { handleAccount } from './lib/account-http.js';
 import { buildExecutionReport, checkDays, checkWallet } from './lib/execution-report.js';
+import { getWalletHoldings } from './lib/holdings.js';
 import { ACTION_HEADERS, ACTIONS_RULES, actionMetadata, actionTransaction } from './lib/actions.js';
 import { clientIp, createRateLimiter } from './lib/rate-limit.js';
 import { openWatchStore } from './lib/watch-store.js';
@@ -31,7 +32,7 @@ const browserSdk = new URL('./node_modules/@supabase/supabase-js/dist/umd/supaba
 // Reachable without an account: sign-in config, evidence board, KOL leaderboard, wallet check, discover & landing sample.
 const PUBLIC_API = new Set([
   '/api/auth/config', '/api/live-proof', '/api/sample', '/api/discover',
-  '/api/trending', '/api/search',
+  '/api/trending', '/api/search', '/api/wallet/holdings',
   '/api/kol-tracker', '/api/kol-tracker/history', '/api/execution-report',
 ]);
 const PAGES = {
@@ -126,6 +127,7 @@ export function createApp({
   loadTrending = getTrendingSolanaTokens,
   loadExitPlan = buildExitPlan,
   loadExecutionReport = buildExecutionReport,
+  loadWalletHoldings = getWalletHoldings,
   loadAction = actionMetadata,
   loadActionTransaction = actionTransaction,
 } = {}) {
@@ -313,6 +315,13 @@ export function createApp({
             if (token?.mint) discoveredMints.add(token.mint);
           }
           payload = { query: query.trim(), tokens: tokens ?? [] };
+        }
+        else if (pathname === '/api/wallet/holdings') {
+          const wallet = checkWallet(searchParams.get('wallet'));
+          payload = await loadWalletHoldings(wallet);
+          for (const item of payload?.holdings ?? []) {
+            if (item?.mint) discoveredMints.add(item.mint);
+          }
         }
         else if (pathname === '/api/quote') payload = await loadQuote(mint, roundPositionUsd(searchParams.get('size')));
         else if (pathname === '/api/ladder') payload = await loadLadder(mint, roundPositionUsd(searchParams.get('size')));

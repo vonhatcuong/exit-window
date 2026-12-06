@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Wallet,
   Zap,
 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
@@ -93,6 +94,37 @@ interface DiscoveryPoolToken {
   tvlUsd: number;
   volume24hUsd: number;
   dex?: string;
+}
+
+interface WalletHolding {
+  mint: string;
+  symbol: string;
+  name: string;
+  image?: string | null;
+  amount: number;
+  decimals: number;
+  priceUsd: number | null;
+  valueUsd: number;
+  isNativeSol?: boolean;
+}
+
+interface WalletHoldingsResponse {
+  wallet: string;
+  asOf: string;
+  totalUsd: number;
+  solBalance: number;
+  solUsd: number;
+  usdcBalance: number;
+  totalTokenAccounts: number;
+  holdings: WalletHolding[];
+}
+
+function formatTokenAmount(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return '0';
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  if (n >= 1) return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  return n.toPrecision(3);
 }
 
 interface WatchItem {
@@ -185,6 +217,9 @@ export default function AppPage() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searching, setSearching] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
+  const [walletHoldings, setWalletHoldings] = useState<WalletHoldingsResponse | null>(null);
+  const [holdingsLoading, setHoldingsLoading] = useState(false);
+  const [holdingsError, setHoldingsError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [needsSignInForCustom, setNeedsSignInForCustom] = useState(false);
@@ -266,6 +301,35 @@ export default function AppPage() {
     return () => document.removeEventListener('mousedown', handleDocClick);
   }, []);
 
+  const fetchHoldings = useCallback(async (wallet: string) => {
+    setHoldingsLoading(true);
+    setHoldingsError(null);
+    try {
+      const res = await fetch(`/api/wallet/holdings?wallet=${encodeURIComponent(wallet)}`);
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setHoldingsError(data?.error ?? 'Could not load wallet balances right now.');
+        setWalletHoldings(null);
+        return;
+      }
+      setWalletHoldings(data as WalletHoldingsResponse);
+    } catch {
+      setHoldingsError('Could not load wallet balances right now.');
+    } finally {
+      setHoldingsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!signedWallet) {
+      setWalletHoldings(null);
+      setHoldingsError(null);
+      setHoldingsLoading(false);
+      return;
+    }
+    fetchHoldings(signedWallet);
+  }, [signedWallet, fetchHoldings]);
+
   const fetchPlan = useCallback(
     async (mint: string, size: number, maxLoss: number) => {
       setLoading(true);
@@ -278,7 +342,8 @@ export default function AppPage() {
         SAMPLE_MARKETS.some((m) => m.mint === mint) ||
         discoveredTokens.some((t) => t.mint === mint) ||
         trendingTokens.some((t) => t.mint === mint) ||
-        searchResults.some((t) => t.mint === mint);
+        searchResults.some((t) => t.mint === mint) ||
+        Boolean(walletHoldings?.holdings.some((h) => h.mint === mint));
 
       if (isAnonymous && !isPublicAllowed) {
         setPlan(null);
@@ -351,7 +416,7 @@ export default function AppPage() {
         setLoading(false);
       }
     },
-    [sessionState.mode, signedWallet, discoveredTokens, trendingTokens, searchResults],
+    [sessionState.mode, signedWallet, discoveredTokens, trendingTokens, searchResults, walletHoldings],
   );
 
   const fetchWatches = useCallback(
@@ -369,7 +434,7 @@ export default function AppPage() {
         // Silent fallback if watches are unavailable
       }
     },
-    [sessionState.mode, signedWallet, discoveredTokens, trendingTokens, searchResults],
+    [sessionState.mode, signedWallet, discoveredTokens, trendingTokens, searchResults, walletHoldings],
   );
 
   useEffect(() => {
@@ -385,11 +450,21 @@ export default function AppPage() {
     fetchWatches(activeMint);
   }, [activeMint, activeSize, maxLossInput, sessionState.mode, sessionState.session, fetchPlan, fetchWatches]);
 
-  const selectMint = (mint: string) => {
+  const selectMint = (mint: string, sizeOverride?: number) => {
+    const nextSize = typeof sizeOverride === 'number' ? sizeOverride : activeSize;
     setMintInput(mint);
     setActiveMint(mint);
+    if (typeof sizeOverride === 'number') {
+      setSizeInput(String(nextSize));
+      setActiveSize(nextSize);
+    }
     setSearchOpen(false);
-    navigate(`/app/markets/${mint}?size=${activeSize}`, { replace: true });
+    navigate(`/app/markets/${mint}?size=${nextSize}`, { replace: true });
+  };
+
+  const selectHolding = (holding: WalletHolding) => {
+    const clampedSize = Math.min(10_000_000, Math.max(100, Math.round(holding.valueUsd)));
+    selectMint(holding.mint, clampedSize);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -739,6 +814,99 @@ export default function AppPage() {
           </CardContent>
         </Card>
 
+        {/* Your Holdings (Connected Wallet Balances from Solana RPC) */}
+        {signedWallet && (
+          <div className="mt-4 rounded-xl border border-[#dfd9f6] bg-white px-4 py-3.5 sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <Wallet className="h-3.5 w-3.5 text-[#5b45b8]" />
+                <span className="font-semibold text-[#171717]">Your holdings</span>
+                <span className="rounded border border-[#dfd9f6] bg-[#f3f0fc] px-2 py-0.5 font-mono text-[11px] font-medium text-[#5b45b8]">
+                  {shortAddr(signedWallet, 4, 4)}
+                </span>
+                {walletHoldings && (
+                  <>
+                    <span className="font-mono font-semibold text-[#171717]">
+                      {formatCompactUsd(walletHoldings.totalUsd)}
+                    </span>
+                    {walletHoldings.usdcBalance >= 1 && (
+                      <span className="font-mono text-[11px] text-[#737373]">
+                        · {formatCompactUsd(walletHoldings.usdcBalance)} USDC cash
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => fetchHoldings(signedWallet)}
+                  disabled={holdingsLoading}
+                  className="inline-flex items-center gap-1 text-[#737373] transition-colors hover:text-[#171717]"
+                  title="Refresh wallet balances"
+                >
+                  <RefreshCw className={cn('h-3 w-3', holdingsLoading && 'animate-spin')} />
+                  <span>{holdingsLoading ? 'Syncing…' : 'Refresh'}</span>
+                </button>
+                <Link
+                  to={`/app/wallet?wallet=${encodeURIComponent(signedWallet)}`}
+                  className="inline-flex items-center gap-1 font-medium text-[#5b45b8] hover:underline"
+                >
+                  Audit past sells <ArrowUpRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </div>
+
+            {holdingsLoading && !walletHoldings ? (
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-8 w-32 animate-pulse rounded-lg bg-[#f1f1ec]" />
+                ))}
+              </div>
+            ) : holdingsError ? (
+              <p className="mt-2 text-xs text-[#b42318]">{holdingsError}</p>
+            ) : walletHoldings?.holdings?.length ? (
+              <>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {walletHoldings.holdings.map((h) => {
+                    const selected = activeMint === h.mint;
+                    return (
+                      <button
+                        key={h.mint}
+                        type="button"
+                        onClick={() => selectHolding(h)}
+                        className={cn(
+                          'inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors',
+                          selected
+                            ? 'border-[#5b45b8] bg-[#f3f0fc] font-semibold text-[#5b45b8]'
+                            : 'border-[#e6e6e1] bg-[#f7f7f4] text-[#171717] hover:border-[#c8c8c0]',
+                        )}
+                      >
+                        <TokenAvatar symbol={h.symbol} mint={h.mint} image={h.image} size="xs" />
+                        <span>{h.symbol}</span>
+                        <span className="font-mono font-semibold text-[#171717]">
+                          {formatCompactUsd(h.valueUsd)}
+                        </span>
+                        <span className="font-mono text-[11px] text-[#737373]">
+                          ({formatTokenAmount(h.amount)})
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-[11px] text-[#737373]">
+                  Click any coin you hold to prefill your exact USD balance and calculate an exit plan.
+                </p>
+              </>
+            ) : walletHoldings ? (
+              <p className="mt-2 text-xs text-[#5c5c5c]">
+                No SPL tokens over $1 found in this wallet yet. Search any coin above or pick from Trending below.
+              </p>
+            ) : null}
+          </div>
+        )}
+
         {/* Discovery Bar: Trending Solana & Thin-Liquidity Watch */}
         {(trendingTokens.length > 0 || discoveredTokens.length > 0) && (
           <div className="mt-4 rounded-xl border border-[#e6e6e1] bg-white px-4 py-3.5 sm:px-5">
@@ -876,14 +1044,14 @@ export default function AppPage() {
           </Card>
         )}
 
-        {/* Free Preset Info Strip */}
+        {/* Connect Wallet Strip */}
         {sessionState.mode === 'accounts' && !signedWallet && plan && !needsSignInForCustom && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#dfd9f6] bg-[#faf9fe] px-4 py-2.5 text-xs text-[#5c5c5c]">
             <span>
-              <strong className="text-[#171717]">Free preview for JUP, WIF &amp; JitoSOL</strong> · Sign in with Solana to unlock any custom token mint &amp; 5-minute alerts.
+              <strong className="text-[#171717]">Connect your Solana wallet</strong> to load your real holdings (read-only) and plan exits with 1 click.
             </span>
             <Link to={loginHref} className="font-semibold text-[#5b45b8] hover:underline">
-              Sign in (free) →
+              Connect Solana →
             </Link>
           </div>
         )}
