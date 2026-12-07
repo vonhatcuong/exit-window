@@ -11,8 +11,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { TokenAvatar } from '@/components/TokenAvatar';
+import { BotPipelineFlow } from '@/components/BotPipelineFlow';
 import {
-  BOT_LOGOS,
   SAMPLE_MARKETS,
   bestHoursFromProfile,
   formatUsd,
@@ -39,6 +39,7 @@ export function LandingPage() {
   const [sampleData, setSampleData] = useState<Record<string, ExitPlanResponse>>({});
   const [proofRows, setProofRows] = useState<LiveProofRow[]>([]);
   const [devOpen, setDevOpen] = useState(false);
+  const [previewMode, setPreviewMode] = useState<'human' | 'json'>('human');
 
   const market = SAMPLE_MARKETS.find((m) => m.symbol === selectedSymbol) ?? SAMPLE_MARKETS[0];
 
@@ -103,8 +104,8 @@ export function LandingPage() {
       <Navbar />
 
       <main className="mx-auto max-w-[1080px] px-4 sm:px-6">
-        {/* Section 1: Minimal Split Hero + Interactive Check Card */}
-        <section className="grid grid-cols-1 items-center gap-10 pt-22 pb-10 lg:grid-cols-12 lg:gap-10 lg:pt-24 lg:pb-12">
+        {/* Section 1: Minimal Split Hero + Animated Data Pipeline */}
+        <section className="grid grid-cols-1 items-center gap-10 pt-20 pb-10 lg:grid-cols-12 lg:gap-10 lg:pt-20 lg:pb-12">
           <div className="lg:col-span-5">
             <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#22c55e]">
               Solana exit planner
@@ -126,158 +127,12 @@ export function LandingPage() {
               </Button>
             </div>
             <p className="mt-4 text-xs text-[#6b7587]">
-              Read-only · Non-custodial · Live CoinGecko &amp; Jupiter quotes
+              Read-only · Non-custodial · Live Solana pools, Jupiter &amp; Helius
             </p>
           </div>
 
           <div className="lg:col-span-7">
-            <div className="rounded-[12px] border border-[#1d2433] bg-[#141a28] p-3 sm:p-4">
-              <Card className="p-4 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#e6ebf2]">
-                    <span className="h-2 w-2 rounded-full bg-[#22c55e]" />
-                    <span>Live check · $5,000 sell</span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1 rounded-[8px] border border-[#1d2433] bg-[#101523] p-1">
-                    {SAMPLE_MARKETS.filter((m) => HERO_SYMBOLS.includes(m.symbol)).map((m) => (
-                      <button
-                        key={m.symbol}
-                        type="button"
-                        onClick={() => setSelectedSymbol(m.symbol)}
-                        className={`inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                          selectedSymbol === m.symbol
-                            ? 'bg-[#1d2534] text-[#e6ebf2]'
-                            : 'text-[#8a93a4] hover:text-[#e6ebf2]'
-                        }`}
-                      >
-                        <TokenAvatar symbol={m.symbol} mint={m.mint} image={m.image} size="xs" />
-                        <span>{m.symbol}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Plain-English Verdict Banner */}
-                <div
-                  className={`mt-4 flex flex-col gap-1 rounded-[8px] border px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between ${
-                    isBlocked
-                      ? 'border-[#ef4444]/30 bg-[#ef4444]/12'
-                      : isSplit
-                        ? 'border-[#f59e0b]/30 bg-[#f59e0b]/12'
-                        : 'border-[#22c55e]/25 bg-[#22c55e]/12'
-                  }`}
-                >
-                  <span
-                    className={`font-mono text-xs font-semibold uppercase tracking-[0.04em] ${
-                      isBlocked ? 'text-[#ef4444]' : isSplit ? 'text-[#f59e0b]' : 'text-[#22c55e]'
-                    }`}
-                  >
-                    {isBlocked ? 'Blocked — high risk' : isSplit ? 'Split or wait' : 'Safe to sell'}
-                  </span>
-                  <p className="text-xs text-[#e6ebf2]">
-                    {isBlocked
-                      ? 'Blocked by safety checks (e.g. active mint authority).'
-                      : displayedLimit === null
-                        ? `Insufficient 28-day pool history to size ${withoutBiggest ? 'outage ' : ''}capacity safely.`
-                        : withoutBiggest
-                          ? isSplit
-                            ? `Slow-day limit (${formatUsd(displayedLimit)}) is tight without ${topPoolName}.`
-                            : `Even if the biggest pool (${topPoolName}) goes offline.`
-                          : `24h slow-day depth covers ${formatUsd(displayedLimit)}.`}
-                  </p>
-                </div>
-
-                {/* 3 Readable Metrics */}
-                <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-[10px] border border-[#1d2433] bg-[#141a28] p-3">
-                    <span className="block text-[11px] text-[#6b7587]">Exit Score</span>
-                    <strong className={`mt-1 block font-mono text-lg font-semibold tracking-tight ${score !== null && score < 50 ? 'text-[#ef4444]' : 'text-[#22c55e]'}`}>
-                      {score !== null ? `${score} / 100` : '—'}
-                    </strong>
-                  </div>
-                  <div className="rounded-[10px] border border-[#1d2433] bg-[#141a28] p-3">
-                    <span className="block text-[11px] text-[#6b7587]">Slow-day limit</span>
-                    <strong className="mt-1 block font-mono text-lg font-semibold tracking-tight text-white">
-                      {displayedLimit !== null ? formatUsd(displayedLimit) : 'Unknown'}
-                    </strong>
-                  </div>
-                  <div className="rounded-[10px] border border-[#1d2433] bg-[#141a28] p-3">
-                    <span className="block text-[11px] text-[#6b7587]">Best hours</span>
-                    <strong className="mt-1 block font-mono text-lg font-semibold tracking-tight text-[#e6ebf2]">
-                      {timing.label}
-                    </strong>
-                  </div>
-                </div>
-
-                {/* Hourly Liquidity Strip */}
-                <div className="mt-3.5 rounded-[10px] border border-[#1d2433] bg-[#121827] p-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#8a93a4]">
-                    <span>Liquidity by hour of day</span>
-                    <strong className="font-mono font-semibold text-[#22c55e]">
-                      Recommended: {slices} orders × {formatUsd(perOrder)}
-                    </strong>
-                  </div>
-                  <div className="mt-2.5 grid h-9 grid-cols-12 items-end gap-1.5" aria-hidden="true">
-                    {timing.bars.map((b) => (
-                      <div
-                        key={b.hour}
-                        style={{ height: `${b.heightPct}%` }}
-                        className={`rounded-[3px] ${
-                          b.kind === 'best'
-                            ? 'bg-[#22c55e]'
-                            : b.kind === 'low'
-                              ? 'bg-[#ef4444]/65'
-                              : 'bg-[#2f3746]'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <div className="mt-2 flex items-center justify-between text-[11px] text-[#6b7587]">
-                    <span>Slow hours (overnight UTC)</span>
-                    <span className="font-mono font-semibold text-[#22c55e]">Deepest ({timing.label})</span>
-                  </div>
-                </div>
-
-                {/* Interactive Switch + Mint */}
-                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[#e6ebf2]">
-                    <Switch
-                      checked={withoutBiggest}
-                      onCheckedChange={setWithoutBiggest}
-                      aria-label={`Without biggest pool (${topPoolName})`}
-                    />
-                    <span>Without biggest pool ({topPoolName})</span>
-                  </label>
-                  <span className="font-mono text-[11px] text-[#6b7587]">
-                    Mint {shortAddr(market.mint, 7, 5)}
-                  </span>
-                </div>
-              </Card>
-            </div>
-          </div>
-        </section>
-
-        {/* Minimal Connected Bots Band */}
-        <section className="rounded-[12px] border border-[#1d2433] bg-[#0e121d] px-4 py-3.5 sm:px-5">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <span className="text-xs font-medium text-[#8a93a4]">
-              Works with your trading bots &amp; AI assistants
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {BOT_LOGOS.map((bot) => (
-                <div
-                  key={bot.name}
-                  className="inline-flex items-center gap-2 rounded-[6px] border border-[#1d2433] bg-[#141a28] px-2.5 py-1 text-xs font-medium text-[#e6ebf2]"
-                >
-                  <img
-                    src={bot.src}
-                    alt={bot.name}
-                    className="h-4 w-4 rounded-[3px] object-contain"
-                  />
-                  <span>{bot.name}</span>
-                </div>
-              ))}
-            </div>
+            <BotPipelineFlow />
           </div>
         </section>
 
@@ -673,35 +528,196 @@ export function LandingPage() {
           </div>
 
           <div className="lg:col-span-7">
-            <div className="space-y-3 rounded-[12px] border border-[#1d2433] bg-[#141a28] p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-3 rounded-[10px] border border-[#1d2433] bg-[#0e121d] px-4 py-3">
-                <div>
-                  <strong className="block text-sm font-semibold text-[#e6ebf2]">Live Solana Pools &amp; Jupiter Prices</strong>
-                  <span className="text-xs text-[#8a93a4]">Tracks real pool depth across Orca, Raydium, Meteora &amp; ZeroFi</span>
-                </div>
-                <Badge variant="emerald">Live</Badge>
-              </div>
-              <div className="text-center font-mono text-xs text-[#6b7587]">↓</div>
-              <div className="flex items-center justify-between gap-3 rounded-[10px] border border-[#22c55e]/30 bg-[#22c55e]/10 px-4 py-3">
-                <div>
-                  <strong className="block text-sm font-semibold text-[#e6ebf2]">Exit Window Verdict</strong>
-                  <span className="text-xs text-[#8a93a4]">Safe to sell · Score 89/100 · Split into 4 × $1,250 orders</span>
-                </div>
-                <Badge variant="emerald">Ready</Badge>
-              </div>
-              <div className="text-center font-mono text-xs text-[#6b7587]">↓</div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {BOT_LOGOS.slice(0, 6).map((bot) => (
-                  <div
-                    key={bot.name}
-                    className="flex items-center gap-2 rounded-[8px] border border-[#1d2433] bg-[#0e121d] px-3 py-2 text-xs font-medium text-[#e6ebf2]"
-                  >
-                    <img src={bot.src} alt={bot.name} className="h-4 w-4 rounded-[3px] object-contain" />
-                    <span className="truncate">{bot.name}</span>
-                    <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-[#22c55e]" />
+            <div className="rounded-[12px] border border-[#1d2433] bg-[#141a28] p-3 sm:p-4">
+              <Card className="p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#e6ebf2]">
+                    <span className="h-2 w-2 rounded-full bg-[#22c55e]" />
+                    <span>Live check · $5,000 sell</span>
                   </div>
-                ))}
-              </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div
+                      role="tablist"
+                      aria-label="Preview format"
+                      className="inline-flex items-center gap-0.5 rounded-[7px] border border-[#1d2433] bg-[#101523] p-0.5"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={previewMode === 'human'}
+                        onClick={() => setPreviewMode('human')}
+                        className={`cursor-pointer rounded-[5px] px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                          previewMode === 'human'
+                            ? 'bg-[#1d2534] text-white'
+                            : 'text-[#8a93a4] hover:text-[#e6ebf2]'
+                        }`}
+                      >
+                        Visual
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={previewMode === 'json'}
+                        onClick={() => setPreviewMode('json')}
+                        className={`cursor-pointer rounded-[5px] px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                          previewMode === 'json'
+                            ? 'bg-[#1d2534] text-white'
+                            : 'text-[#8a93a4] hover:text-[#e6ebf2]'
+                        }`}
+                      >
+                        Bot JSON
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Token Switcher Pills */}
+                <div className="mt-3 flex flex-wrap items-center gap-1 rounded-[8px] border border-[#1d2433] bg-[#101523] p-1">
+                  {SAMPLE_MARKETS.filter((m) => HERO_SYMBOLS.includes(m.symbol)).map((m) => (
+                    <button
+                      key={m.symbol}
+                      type="button"
+                      onClick={() => setSelectedSymbol(m.symbol)}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-xs font-medium transition-colors ${
+                        selectedSymbol === m.symbol
+                          ? 'bg-[#1d2534] text-[#e6ebf2]'
+                          : 'text-[#8a93a4] hover:text-[#e6ebf2]'
+                      }`}
+                    >
+                      <TokenAvatar symbol={m.symbol} mint={m.mint} image={m.image} size="xs" />
+                      <span>{m.symbol}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {previewMode === 'json' ? (
+                  <div className="mt-3.5 overflow-hidden rounded-[10px] border border-[#1d2433] bg-[#0c101b]">
+                    <div className="flex items-center justify-between border-b border-[#1d2433] bg-[#141a28] px-3.5 py-2 font-mono text-[10.5px] text-[#8a93a4]">
+                      <span>GET /api/sample?mint={shortAddr(market.mint, 6, 4)}</span>
+                      <span className="text-[#22c55e]">200 OK</span>
+                    </div>
+                    <pre className="overflow-x-auto p-3.5 font-mono text-[11.5px] leading-relaxed text-[#e6ebf2]">
+                      {JSON.stringify(
+                        {
+                          symbol: market.symbol,
+                          mint: market.mint,
+                          sizeUsd: 5000,
+                          verdict: isBlocked ? 'blocked' : isSplit ? 'split_or_wait' : 'safe_to_sell',
+                          exitScore: score,
+                          slowDayLimitUsd: displayedLimit,
+                          withoutTopPool: withoutBiggest,
+                          topPool: topPoolName,
+                          bestHoursUtc: timing.label,
+                          recommendedPlan: {
+                            orders: slices,
+                            perOrderUsd: perOrder,
+                          },
+                        },
+                        null,
+                        2,
+                      )}
+                    </pre>
+                  </div>
+                ) : (
+                  <>
+                    {/* Plain-English Verdict Banner */}
+                    <div
+                      className={`mt-3.5 flex flex-col gap-1 rounded-[8px] border px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between ${
+                        isBlocked
+                          ? 'border-[#ef4444]/30 bg-[#ef4444]/12'
+                          : isSplit
+                            ? 'border-[#f59e0b]/30 bg-[#f59e0b]/12'
+                            : 'border-[#22c55e]/25 bg-[#22c55e]/12'
+                      }`}
+                    >
+                      <span
+                        className={`font-mono text-xs font-semibold uppercase tracking-[0.04em] ${
+                          isBlocked ? 'text-[#ef4444]' : isSplit ? 'text-[#f59e0b]' : 'text-[#22c55e]'
+                        }`}
+                      >
+                        {isBlocked ? 'Blocked — high risk' : isSplit ? 'Split or wait' : 'Safe to sell'}
+                      </span>
+                      <p className="text-xs text-[#e6ebf2]">
+                        {isBlocked
+                          ? 'Blocked by safety checks (e.g. active mint authority).'
+                          : displayedLimit === null
+                            ? `Insufficient 28-day pool history to size ${withoutBiggest ? 'outage ' : ''}capacity safely.`
+                            : withoutBiggest
+                              ? isSplit
+                                ? `Slow-day limit (${formatUsd(displayedLimit)}) is tight without ${topPoolName}.`
+                                : `Even if the biggest pool (${topPoolName}) goes offline.`
+                              : `24h slow-day depth covers ${formatUsd(displayedLimit)}.`}
+                      </p>
+                    </div>
+
+                    {/* 3 Readable Metrics */}
+                    <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="rounded-[10px] border border-[#1d2433] bg-[#141a28] p-3">
+                        <span className="block text-[11px] text-[#6b7587]">Exit Score</span>
+                        <strong className={`mt-1 block font-mono text-lg font-semibold tracking-tight ${score !== null && score < 50 ? 'text-[#ef4444]' : 'text-[#22c55e]'}`}>
+                          {score !== null ? `${score} / 100` : '—'}
+                        </strong>
+                      </div>
+                      <div className="rounded-[10px] border border-[#1d2433] bg-[#141a28] p-3">
+                        <span className="block text-[11px] text-[#6b7587]">Slow-day limit</span>
+                        <strong className="mt-1 block font-mono text-lg font-semibold tracking-tight text-white">
+                          {displayedLimit !== null ? formatUsd(displayedLimit) : 'Unknown'}
+                        </strong>
+                      </div>
+                      <div className="rounded-[10px] border border-[#1d2433] bg-[#141a28] p-3">
+                        <span className="block text-[11px] text-[#6b7587]">Best hours</span>
+                        <strong className="mt-1 block font-mono text-lg font-semibold tracking-tight text-[#e6ebf2]">
+                          {timing.label}
+                        </strong>
+                      </div>
+                    </div>
+
+                    {/* Hourly Liquidity Strip */}
+                    <div className="mt-3.5 rounded-[10px] border border-[#1d2433] bg-[#121827] p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#8a93a4]">
+                        <span>Liquidity by hour of day</span>
+                        <strong className="font-mono font-semibold text-[#22c55e]">
+                          Recommended: {slices} orders × {formatUsd(perOrder)}
+                        </strong>
+                      </div>
+                      <div className="mt-2.5 grid h-9 grid-cols-12 items-end gap-1.5" aria-hidden="true">
+                        {timing.bars.map((b) => (
+                          <div
+                            key={b.hour}
+                            style={{ height: `${b.heightPct}%` }}
+                            className={`rounded-[3px] ${
+                              b.kind === 'best'
+                                ? 'bg-[#22c55e]'
+                                : b.kind === 'low'
+                                  ? 'bg-[#ef4444]/65'
+                                  : 'bg-[#2f3746]'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <div className="mt-2 flex items-center justify-between text-[11px] text-[#6b7587]">
+                        <span>Slow hours (overnight UTC)</span>
+                        <span className="font-mono font-semibold text-[#22c55e]">Deepest ({timing.label})</span>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {/* Interactive Switch + Mint */}
+                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs font-medium text-[#e6ebf2]">
+                    <Switch
+                      checked={withoutBiggest}
+                      onCheckedChange={setWithoutBiggest}
+                      aria-label={`Without biggest pool (${topPoolName})`}
+                    />
+                    <span>Without biggest pool ({topPoolName})</span>
+                  </label>
+                  <span className="font-mono text-[11px] text-[#6b7587]">
+                    Mint {shortAddr(market.mint, 7, 5)}
+                  </span>
+                </div>
+              </Card>
             </div>
           </div>
         </section>

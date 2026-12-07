@@ -26,6 +26,7 @@ import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { ShareCardDialog } from '@/components/ShareCardDialog';
 import { TokenAvatar } from '@/components/TokenAvatar';
+import type { WhaleSuggestion } from './RadarPage';
 import {
   FlowPressureVisual,
   HoldersTrendChart,
@@ -243,8 +244,26 @@ export default function AppPage() {
   const [watchHorizon, setWatchHorizon] = useState<1 | 6 | 24 | 72>(24);
   const [watchBusy, setWatchBusy] = useState(false);
   const [watchNote, setWatchNote] = useState<string | null>(null);
+  const [tokenWhales, setTokenWhales] = useState<WhaleSuggestion[]>([]);
 
   const loginHref = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/whale-radar?mint=${encodeURIComponent(activeMint)}&limit=6`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && Array.isArray(data?.suggestions)) {
+          setTokenWhales(data.suggestions);
+        }
+      })
+      .catch(() => {
+        if (active) setTokenWhales([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeMint]);
 
   useEffect(() => {
     fetch('/api/discover')
@@ -639,6 +658,28 @@ export default function AppPage() {
     typeof totalOutUsd === 'number' && typeof activeSize === 'number'
       ? Math.max(0, activeSize - totalOutUsd)
       : null;
+  const splitCostUsd =
+    typeof plan?.ladder?.splitCostUsd === 'number' ? plan.ladder.splitCostUsd : estCostUsd;
+  const splitImpactPct =
+    typeof plan?.ladder?.avgImpactPct === 'number'
+      ? Math.max(0, plan.ladder.avgImpactPct)
+      : splitCostUsd !== null && activeSize > 0
+        ? (splitCostUsd / activeSize) * 100
+        : null;
+  const lumpSumCostUsd =
+    typeof plan?.ladder?.lumpSumCostUsd === 'number' ? plan.ladder.lumpSumCostUsd : estCostUsd;
+  const lumpSumImpactPct =
+    typeof plan?.ladder?.lumpSumImpactPct === 'number'
+      ? Math.max(0, plan.ladder.lumpSumImpactPct)
+      : lumpSumCostUsd !== null && activeSize > 0
+        ? (lumpSumCostUsd / activeSize) * 100
+        : null;
+  const savingsUsd =
+    typeof plan?.ladder?.savingsUsd === 'number'
+      ? plan.ladder.savingsUsd
+      : lumpSumCostUsd !== null && splitCostUsd !== null
+        ? Math.max(0, lumpSumCostUsd - splitCostUsd)
+        : null;
 
   const topPool = pools.find((p) => !p.error) ?? null;
 
@@ -939,114 +980,6 @@ export default function AppPage() {
           );
         })()}
 
-        {/* Discovery Bar: Trending Solana & Thin-Liquidity Watch */}
-        {(trendingTokens.length > 0 || discoveredTokens.length > 0) && (
-          <div className="rounded-[12px] border border-[#1d2433] bg-[#0e121d] px-3.5 py-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {trendingTokens.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setDiscoveryTab('trending')}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-[11px] font-medium transition-colors',
-                      discoveryTab === 'trending' || !discoveredTokens.length
-                        ? 'border-[#2f3746] bg-[#1d2534] text-[#e6ebf2]'
-                        : 'border-[#1d2433] bg-[#101523] text-[#8a93a4] hover:text-[#e6ebf2]',
-                    )}
-                  >
-                    <Flame className="h-3 w-3 text-[#f59e0b]" />
-                    Trending Solana
-                  </button>
-                )}
-                {discoveredTokens.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setDiscoveryTab('traps')}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-[11px] font-medium transition-colors',
-                      discoveryTab === 'traps' || !trendingTokens.length
-                        ? 'border-[#2f3746] bg-[#1d2534] text-[#e6ebf2]'
-                        : 'border-[#1d2433] bg-[#101523] text-[#8a93a4] hover:text-[#e6ebf2]',
-                    )}
-                  >
-                    <Radar className="h-3 w-3 text-[#3b82f6]" />
-                    Thin-Liquidity Watch
-                  </button>
-                )}
-                <span className="ml-1 text-[11px] text-[#6b7587]">
-                  {discoveryTab === 'trending' && trendingTokens.length
-                    ? '· Most active Solana pairs right now'
-                    : '· Tokens where one pool holds 70%+ of volume'}
-                </span>
-              </div>
-              <span className="font-mono text-[10.5px] text-[#6b7587]">
-                {discoveryTab === 'trending' && trendingTokens.length
-                  ? `${trendingTokens.length} live coins`
-                  : `${discoveredTokens.length} live traps found`}
-              </span>
-            </div>
-
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {discoveryTab === 'trending' && trendingTokens.length
-                ? trendingTokens.slice(0, 8).map((t) => (
-                    <button
-                      key={t.mint}
-                      type="button"
-                      onClick={() => selectMint(t.mint)}
-                      className={cn(
-                        'inline-flex h-[26px] items-center gap-1.5 rounded-[20px] border px-2.5 text-[11px] transition-colors',
-                        activeMint === t.mint
-                          ? 'border-[#3b82f6] bg-[#1d2534] font-medium text-[#e6ebf2]'
-                          : 'border-[#1d2433] bg-[#101523] text-[#8a93a4] hover:border-[#2f3746] hover:text-[#e6ebf2]',
-                      )}
-                    >
-                      <TokenAvatar symbol={t.symbol} mint={t.mint} image={t.image} size="xs" />
-                      <span>{t.symbol}</span>
-                      {typeof t.priceChange24hPct === 'number' && (
-                        <span
-                          className={cn(
-                            'font-mono text-[10.5px]',
-                            t.priceChange24hPct >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]',
-                          )}
-                        >
-                          {t.priceChange24hPct > 0 ? '+' : ''}
-                          {t.priceChange24hPct.toFixed(1)}%
-                        </span>
-                      )}
-                      <span className="font-mono text-[10.5px] text-[#6b7587]">
-                        {formatCompactUsd(t.tvlUsd)}
-                      </span>
-                    </button>
-                  ))
-                : discoveredTokens.slice(0, 6).map((t) => (
-                    <button
-                      key={t.mint}
-                      type="button"
-                      onClick={() => selectMint(t.mint)}
-                      className={cn(
-                        'inline-flex h-[26px] items-center gap-1.5 rounded-[20px] border px-2.5 text-[11px] transition-colors',
-                        activeMint === t.mint
-                          ? 'border-[#3b82f6] bg-[#1d2534] font-medium text-[#e6ebf2]'
-                          : 'border-[#1d2433] bg-[#101523] text-[#8a93a4] hover:border-[#2f3746] hover:text-[#e6ebf2]',
-                      )}
-                    >
-                      <TokenAvatar symbol={t.symbol} mint={t.mint} image={t.image} size="xs" />
-                      <span>{t.symbol ?? shortAddr(t.mint, 4, 4)}</span>
-                      {typeof t.largestPoolShare === 'number' && (
-                        <span className="font-mono text-[10.5px] text-[#f59e0b]">
-                          {Math.round(t.largestPoolShare * 100)}% 1-pool
-                        </span>
-                      )}
-                      <span className="font-mono text-[10.5px] text-[#6b7587]">
-                        {formatUsd(t.tvlUsd)}
-                      </span>
-                    </button>
-                  ))}
-            </div>
-          </div>
-        )}
-
         {/* Soft Prompt for Custom Mints */}
         {needsSignInForCustom && (
           <Card className="border-[#2f3746] bg-[#0e121d]">
@@ -1103,62 +1036,97 @@ export default function AppPage() {
           </div>
         ) : plan ? (
           <>
-            {/* Main Token Card */}
-            <div className="rounded-[12px] border border-[#1d2433] bg-[#0e121d] p-[18px]">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <TokenAvatar symbol={symbol} mint={activeMint} image={plan.token?.image} size="lg" />
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-base font-semibold tracking-[-0.02em] text-[#e6ebf2]">
-                          {symbol}{tokenName && tokenName !== symbol ? ` (${tokenName})` : ''}
-                        </h2>
-                        <span
-                          className={cn(
-                            'inline-flex items-center gap-1.5 rounded-[6px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.4px]',
-                            verdict.tone,
+            {/* ABOVE-THE-FOLD HERO #1: Exit Decision Hero Card */}
+            <section
+              aria-label="Exit decision summary"
+              className="space-y-3.5 rounded-[12px] border border-[#1d2433] bg-[#0e121d] p-4 sm:px-[18px] sm:py-4"
+            >
+              {/* Top Row: Token Identity + Compact Inline Stats + Safety Score */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <TokenAvatar symbol={symbol} mint={activeMint} image={plan.token?.image} size="lg" />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-semibold tracking-[-0.02em] text-[#e6ebf2]">
+                        {symbol}{tokenName && tokenName !== symbol ? ` (${tokenName})` : ''}
+                      </h2>
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-[6px] border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.4px]',
+                          verdict.tone,
+                        )}
+                      >
+                        <VerdictIcon className="h-3 w-3" />
+                        {verdict.label}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-[#6b7587]">
+                      {plan.marketStats && (
+                        <>
+                          <span className="font-medium text-[#e6ebf2]">
+                            {formatPrice(plan.marketStats.priceUsd)}
+                          </span>
+                          {typeof plan.marketStats.priceChange24hPct === 'number' && (
+                            <span
+                              className={
+                                plan.marketStats.priceChange24hPct >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'
+                              }
+                            >
+                              {plan.marketStats.priceChange24hPct > 0 ? '+' : ''}
+                              {plan.marketStats.priceChange24hPct.toFixed(1)}%
+                            </span>
                           )}
-                        >
-                          <VerdictIcon className="h-3 w-3" />
-                          {verdict.label}
-                        </span>
-                      </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] text-[#6b7587]">
-                        <button
-                          type="button"
-                          onClick={() => handleCopy('mint', activeMint)}
-                          className="inline-flex items-center gap-1 hover:text-[#e6ebf2]"
-                        >
-                          <span>{shortAddr(activeMint, 6, 4)}</span>
-                          {copiedId === 'mint' ? (
-                            <Check className="h-3 w-3 text-[#22c55e]" />
-                          ) : (
-                            <Copy className="h-3 w-3" />
+                          <span>·</span>
+                          <span>
+                            Liq <span className="font-medium text-[#e6ebf2]">{formatCompactUsd(plan.marketStats.tvlUsd)}</span>
+                          </span>
+                          <span>·</span>
+                          <span>
+                            Vol <span className="font-medium text-[#e6ebf2]">{formatCompactUsd(plan.marketStats.volume24hUsd)}</span>
+                          </span>
+                          {typeof plan.insights?.token?.holders === 'number' && (
+                            <>
+                              <span>·</span>
+                              <span>
+                                <span className="font-medium text-[#e6ebf2]">
+                                  {plan.insights.token.holders.toLocaleString()}
+                                </span>{' '}
+                                holders
+                              </span>
+                            </>
                           )}
-                        </button>
-                        <a
-                          href={`https://solscan.io/token/${activeMint}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-[#3b82f6] hover:underline"
-                        >
-                          Solscan <ExternalLink className="h-2.5 w-2.5" />
-                        </a>
-                        <span>Updated {timeAgo(plan.asOf)}</span>
-                      </div>
+                          <span>·</span>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleCopy('mint', activeMint)}
+                        className="inline-flex items-center gap-1 hover:text-[#e6ebf2]"
+                      >
+                        <span>{shortAddr(activeMint, 4, 4)}</span>
+                        {copiedId === 'mint' ? (
+                          <Check className="h-3 w-3 text-[#22c55e]" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </button>
+                      <a
+                        href={`https://solscan.io/token/${activeMint}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-0.5 text-[#3b82f6] hover:underline"
+                      >
+                        Solscan <ExternalLink className="h-2.5 w-2.5" />
+                      </a>
                     </div>
                   </div>
-                  {plan.verdictText && (
-                    <p className="mt-2.5 text-xs leading-relaxed text-[#8a93a4]">{plan.verdictText}</p>
-                  )}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2.5">
+                <div className="flex shrink-0 items-center gap-2">
                   {scoreValue !== null && (
-                    <div className="flex items-center gap-2.5 rounded-[8px] border border-[#1d2433] bg-[#141a28] px-3 py-1.5">
+                    <div className="flex h-8 items-center gap-2 rounded-[8px] border border-[#1d2433] bg-[#141a28] px-3">
                       <span className="text-[11px] text-[#6b7587]">Exit safety score</span>
-                      <span className={cn('font-mono text-[15px] font-semibold', verdict.scoreTone)}>
+                      <span className={cn('font-mono text-[13.5px] font-semibold', verdict.scoreTone)}>
                         {Math.round(scoreValue)}/100
                       </span>
                     </div>
@@ -1169,66 +1137,175 @@ export default function AppPage() {
                 </div>
               </div>
 
-              {plan.marketStats && (
-                <div className="mt-3.5 grid grid-cols-2 gap-3 rounded-[10px] border border-[#1d2433] bg-[#141a28] px-3.5 py-3 sm:grid-cols-5">
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-[11px] text-[#6b7587]">Live price</span>
-                    <div className="flex items-baseline gap-1 font-mono text-[13px] font-medium text-[#e6ebf2]">
-                      <span>{formatPrice(plan.marketStats.priceUsd)}</span>
-                      {typeof plan.marketStats.priceChange24hPct === 'number' && (
-                        <span
-                          className={cn(
-                            'text-[11px]',
-                            plan.marketStats.priceChange24hPct >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]',
-                          )}
-                        >
-                          {plan.marketStats.priceChange24hPct > 0 ? '+' : ''}
-                          {plan.marketStats.priceChange24hPct.toFixed(1)}%
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-[11px] text-[#6b7587]">
-                      {plan.marketStats.marketCapUsd ? 'Market cap' : 'FDV'}
+              {/* Side-by-Side Comparison Strip: Lump-Sum Loss vs Split Plan Savings */}
+              <div className="grid grid-cols-1 gap-3 rounded-[12px] border border-[#1d2433] bg-[#121827] p-3 md:grid-cols-2">
+                <div className="flex flex-col justify-between gap-2 rounded-[10px] border border-[#ef4444]/25 bg-[#ef4444]/[0.06] px-4 py-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#e6ebf2]">
+                      Sell all at once ({formatUsd(activeSize)})
                     </span>
-                    <span className="font-mono text-[13px] font-medium text-[#e6ebf2]">
-                      {formatCompactUsd(plan.marketStats.marketCapUsd ?? plan.marketStats.fdvUsd)}
+                    <span className="rounded-[5px] bg-[#ef4444]/15 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.4px] text-[#ef4444]">
+                      {slices.length > 1 ? 'High impact' : '1-shot quote'}
                     </span>
                   </div>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-[11px] text-[#6b7587]">24h volume</span>
-                    <span className="font-mono text-[13px] font-medium text-[#e6ebf2]">
-                      {formatCompactUsd(plan.marketStats.volume24hUsd)}
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-mono text-[22px] font-semibold tracking-[-0.02em] text-[#ef4444]">
+                      {lumpSumCostUsd !== null ? `-${formatUsd(lumpSumCostUsd)}` : 'Quote unavailable'}
                     </span>
+                    {lumpSumImpactPct !== null && (
+                      <span className="font-mono text-xs font-medium text-[#ef4444]/85">
+                        (-{lumpSumImpactPct.toFixed(2)}%)
+                      </span>
+                    )}
                   </div>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-[11px] text-[#6b7587]">Pool liquidity</span>
-                    <span className="font-mono text-[13px] font-medium text-[#e6ebf2]">
-                      {formatCompactUsd(plan.marketStats.tvlUsd)}
-                    </span>
-                  </div>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-[11px] text-[#6b7587]">Holders</span>
-                    <span className="font-mono text-[13px] font-medium text-[#e6ebf2]">
-                      {typeof plan.insights?.token?.holders === 'number'
-                        ? plan.insights.token.holders.toLocaleString()
-                        : '—'}
-                    </span>
-                  </div>
+                  <p className="text-[11.5px] text-[#8a93a4]">
+                    {slices.length > 1
+                      ? 'Estimated single-swap slippage against current Solana pool depth'
+                      : 'Direct Jupiter quote for selling your entire position in one swap'}
+                  </p>
                 </div>
-              )}
 
-              {Array.isArray(plan.priceHistory) && plan.priceHistory.length >= 2 && (
-                <PriceAreaChart
-                  points={plan.priceHistory}
-                  changePct={plan.marketStats?.priceChange7dPct}
-                  symbol={symbol}
-                />
-              )}
-            </div>
+                <div className="flex flex-col justify-between gap-2 rounded-[10px] border border-[#22c55e]/25 bg-[#22c55e]/[0.06] px-4 py-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#e6ebf2]">
+                      Recommended Split Plan ({slices.length || 1} × {formatUsd(recommendedSlice ?? activeSize)} · {timing.label})
+                    </span>
+                    {savingsUsd !== null && savingsUsd >= 1 && (
+                      <span className="rounded-[6px] border border-[#22c55e]/30 bg-[#22c55e]/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#22c55e]">
+                        Save +{formatUsd(savingsUsd)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="font-mono text-[22px] font-semibold tracking-[-0.02em] text-white">
+                      {splitCostUsd !== null ? `-${formatUsd(splitCostUsd)}` : 'Live quote'}
+                    </span>
+                    {splitImpactPct !== null && (
+                      <span className="font-mono text-xs font-medium text-[#22c55e]">
+                        (-{splitImpactPct.toFixed(2)}%)
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11.5px] text-[#8a93a4]">
+                    {plan.verdictText || 'Staggered Jupiter routes sized for current Solana liquidity depth'}
+                  </p>
+                </div>
+              </div>
 
-            {/* Key Metrics */}
+              {/* Embedded Solana Execution Bar right inside the Decision Hero Card */}
+              {(() => {
+                const blinkCapUsd =
+                  typeof plan?.actions?.blinkCapUsd === 'number' && plan.actions.blinkCapUsd >= 100
+                    ? plan.actions.blinkCapUsd
+                    : 50_000;
+                const rawSliceUsd =
+                  typeof plan?.actions?.blinkUsd === 'number' && plan.actions.blinkUsd >= 100
+                    ? plan.actions.blinkUsd
+                    : Math.max(100, Math.round(recommendedSlice ?? safeHourlyRoom ?? 500));
+                const baseSliceUsd = Math.min(blinkCapUsd, Math.max(100, Math.round(rawSliceUsd)));
+                const halfSliceUsd = Math.max(100, Math.round(baseSliceUsd / 2));
+                const selectedExecUsd = execHalf && halfSliceUsd < baseSliceUsd ? halfSliceUsd : baseSliceUsd;
+                const estOutForSelected =
+                  typeof slices[0]?.outUsd === 'number' && typeof slices[0]?.sizeUsd === 'number' && slices[0].sizeUsd > 0
+                    ? (slices[0].outUsd / slices[0].sizeUsd) * selectedExecUsd
+                    : null;
+                const blinkOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://opensci.space';
+                const useServerBlink = selectedExecUsd === baseSliceUsd && typeof plan?.actions?.blink === 'string';
+                const selectedBlinkUrl = useServerBlink
+                  ? (plan.actions!.blink as string)
+                  : `${blinkOrigin}/actions/exit?mint=${encodeURIComponent(activeMint)}&usd=${selectedExecUsd}`;
+                const selectedDialToUrl =
+                  selectedExecUsd === baseSliceUsd && typeof plan?.actions?.dialTo === 'string'
+                    ? plan.actions.dialTo
+                    : `https://dial.to/?action=${encodeURIComponent(`solana-action:${selectedBlinkUrl}`)}`;
+                const isBlinkBlocked =
+                  plan?.verdict === 'blocked' || blockers.some((b) => b.severity === 'block');
+
+                return (
+                  <div className="space-y-2.5 rounded-[10px] border border-[#2f3746] bg-[#111827] px-3.5 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#2f3746] bg-[#1d2534] px-2.5 py-1 font-mono text-[11px] font-medium text-[#e6ebf2]">
+                          <Zap className="h-3.5 w-3.5 text-[#3b82f6]" />
+                          <span>
+                            Sell 1 safe chunk now · {formatUsd(selectedExecUsd)} {symbol}
+                            {estOutForSelected ? ` → ≈ ${formatUsd(estOutForSelected)} USDC` : ' → USDC'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setExecHalf(false)}
+                            className={cn(
+                              'h-[26px] rounded-[6px] border px-2.5 text-[11px] font-medium transition-colors',
+                              !execHalf || halfSliceUsd >= baseSliceUsd
+                                ? 'border-[#3b82f6] bg-[#1d2534] text-[#e6ebf2]'
+                                : 'border-[#1d2433] bg-[#101625] text-[#8a93a4] hover:text-[#e6ebf2]',
+                            )}
+                          >
+                            Full ({formatUsd(baseSliceUsd)})
+                          </button>
+                          {halfSliceUsd < baseSliceUsd && (
+                            <button
+                              type="button"
+                              onClick={() => setExecHalf(true)}
+                              className={cn(
+                                'h-[26px] rounded-[6px] border px-2.5 text-[11px] font-medium transition-colors',
+                                execHalf
+                                  ? 'border-[#3b82f6] bg-[#1d2534] text-[#e6ebf2]'
+                                  : 'border-[#1d2433] bg-[#101625] text-[#8a93a4] hover:text-[#e6ebf2]',
+                              )}
+                            >
+                              Half ({formatUsd(halfSliceUsd)})
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+                        {isBlinkBlocked ? (
+                          <Button size="sm" disabled>
+                            <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                            Blink paused
+                          </Button>
+                        ) : (
+                          <Button asChild size="sm">
+                            <a href={selectedDialToUrl} target="_blank" rel="noreferrer">
+                              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                              Sell {formatUsd(selectedExecUsd)} via Wallet (Blink)
+                            </a>
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={execBusy || isBlinkBlocked}
+                          onClick={() => handleBuildSolanaTx(selectedExecUsd)}
+                        >
+                          {execBusy ? 'Checking tx…' : 'Verify tx with wallet'}
+                        </Button>
+                      </div>
+                    </div>
+
+                    {execMsg && (
+                      <div
+                        className={cn(
+                          'rounded-[8px] border px-3 py-2 text-xs font-medium',
+                          execMsg.ok
+                            ? 'border-[#22c55e]/30 bg-[#22c55e]/12 text-[#22c55e]'
+                            : 'border-[#f59e0b]/35 bg-[#f59e0b]/12 text-[#f59e0b]',
+                        )}
+                      >
+                        {execMsg.text}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+            </section>
+
+            {/* #2 — Three Decision KPI Cards */}
             <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
               <Card>
                 <CardHeader className="px-4 pt-3.5 pb-1.5">
@@ -1241,7 +1318,7 @@ export default function AppPage() {
                 </CardHeader>
                 <CardContent className="px-4 pb-3.5 text-xs leading-relaxed text-[#8a93a4]">
                   {slices.length > 1
-                    ? `Split ${formatUsd(activeSize)} into ${slices.length} equal chunks so you don't push the price down.`
+                    ? `Split ${formatUsd(activeSize)} into ${slices.length} chunks so you protect your fill.`
                     : `Your ${formatUsd(activeSize)} sell fits comfortably in a single order.`}
                 </CardContent>
               </Card>
@@ -1256,22 +1333,21 @@ export default function AppPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="px-4 pb-3.5 text-xs leading-relaxed text-[#8a93a4]">
-                  Based on the quietest 10% of trading days over the last{' '}
-                  {plan.capacity?.windowDays ?? 28} days.
+                  Quietest 10% of trading days over the last {plan.capacity?.windowDays ?? 28} days.
                 </CardContent>
               </Card>
 
               <Card>
                 <CardHeader className="px-4 pt-3.5 pb-1.5">
-                  <CardDescription>Live Jupiter route estimate</CardDescription>
+                  <CardDescription>Best exit window</CardDescription>
                   <CardTitle className="font-mono text-[22px] font-semibold tracking-[-0.02em] text-white">
-                    {typeof totalOutUsd === 'number' ? formatUsd(totalOutUsd) : 'Live quote'}
+                    {timing.label}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="px-4 pb-3.5 text-xs leading-relaxed text-[#8a93a4]">
-                  {estCostUsd !== null
-                    ? `Estimated slip cost: ~${formatUsd(estCostUsd)} across ${slices.length || 1} order${slices.length > 1 ? 's' : ''}.`
-                    : 'Fetched directly from Jupiter Swap V2.'}
+                  {typeof totalOutUsd === 'number'
+                    ? `Est. Jupiter payout: ${formatUsd(totalOutUsd)} across ${slices.length || 1} order${slices.length > 1 ? 's' : ''}.`
+                    : 'Deepest daily UTC hours on Solana DEX pools.'}
                 </CardContent>
               </Card>
             </div>
@@ -1293,18 +1369,18 @@ export default function AppPage() {
               </Card>
             )}
 
-            {/* Tabbed Workspace */}
+            {/* Tabbed Deep-Dive Workspace */}
             <Tabs defaultValue="ladder" className="overflow-hidden rounded-[12px] border border-[#1d2433] bg-[#0e121d]">
               <div className="border-b border-[#1d2433] bg-[#141a28] px-4 py-2.5">
                 <TabsList className="w-full justify-start overflow-x-auto border-0 bg-transparent p-0 sm:w-auto">
                   <TabsTrigger value="ladder" className="h-7 rounded-[6px] px-3 text-xs">
-                    Sell &amp; Execute ({slices.length || 1})
+                    Split Ladder ({slices.length || 1})
                   </TabsTrigger>
                   <TabsTrigger value="timing" className="h-7 rounded-[6px] px-3 text-xs">
-                    Risk &amp; Timing
+                    Price &amp; Flow
                   </TabsTrigger>
                   <TabsTrigger value="pools" className="h-7 rounded-[6px] px-3 text-xs">
-                    Pools ({pools.length})
+                    Whale Risk &amp; Pools ({pools.length})
                   </TabsTrigger>
                   <TabsTrigger value="watch" className="h-7 rounded-[6px] px-3 text-xs">
                     Alerts ({watches.filter((w) => w.active).length})
@@ -1313,130 +1389,6 @@ export default function AppPage() {
               </div>
 
               <TabsContent value="ladder" className="mt-0 space-y-4 p-4 sm:p-[18px]">
-                {/* Sell 1 Safe Chunk on Solana */}
-                {(() => {
-                  const blinkCapUsd =
-                    typeof plan?.actions?.blinkCapUsd === 'number' && plan.actions.blinkCapUsd >= 100
-                      ? plan.actions.blinkCapUsd
-                      : 50_000;
-                  const rawSliceUsd =
-                    typeof plan?.actions?.blinkUsd === 'number' && plan.actions.blinkUsd >= 100
-                      ? plan.actions.blinkUsd
-                      : Math.max(100, Math.round(recommendedSlice ?? safeHourlyRoom ?? 500));
-                  const baseSliceUsd = Math.min(blinkCapUsd, Math.max(100, Math.round(rawSliceUsd)));
-                  const halfSliceUsd = Math.max(100, Math.round(baseSliceUsd / 2));
-                  const selectedExecUsd = execHalf && halfSliceUsd < baseSliceUsd ? halfSliceUsd : baseSliceUsd;
-                  const estOutForSelected =
-                    typeof slices[0]?.outUsd === 'number' && typeof slices[0]?.sizeUsd === 'number' && slices[0].sizeUsd > 0
-                      ? (slices[0].outUsd / slices[0].sizeUsd) * selectedExecUsd
-                      : null;
-                  const blinkOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://opensci.space';
-                  const useServerBlink = selectedExecUsd === baseSliceUsd && typeof plan?.actions?.blink === 'string';
-                  const selectedBlinkUrl = useServerBlink
-                    ? (plan.actions!.blink as string)
-                    : `${blinkOrigin}/actions/exit?mint=${encodeURIComponent(activeMint)}&usd=${selectedExecUsd}`;
-                  const selectedDialToUrl =
-                    selectedExecUsd === baseSliceUsd && typeof plan?.actions?.dialTo === 'string'
-                      ? plan.actions.dialTo
-                      : `https://dial.to/?action=${encodeURIComponent(`solana-action:${selectedBlinkUrl}`)}`;
-                  const isBlinkBlocked =
-                    plan?.verdict === 'blocked' || blockers.some((b) => b.severity === 'block');
-                  const wasCapped = blinkCapUsd < Math.round(recommendedSlice ?? 0);
-
-                  return (
-                    <div className="rounded-[12px] border border-[#2f3746] bg-[#111827] p-4">
-                      <div className="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
-                        <div className="space-y-2">
-                          <div className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#2f3746] bg-[#1d2534] px-2.5 py-1 font-mono text-[11px] font-medium text-[#e6ebf2]">
-                            <Zap className="h-3.5 w-3.5 text-[#3b82f6]" />
-                            <span>
-                              Sell 1 safe chunk now · {formatUsd(selectedExecUsd)} {symbol}
-                              {estOutForSelected ? ` → ≈ ${formatUsd(estOutForSelected)} USDC` : ' → USDC'}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setExecHalf(false)}
-                              className={cn(
-                                'h-[26px] rounded-[6px] border px-2.5 text-[11px] font-medium transition-colors',
-                                !execHalf || halfSliceUsd >= baseSliceUsd
-                                  ? 'border-[#3b82f6] bg-[#1d2534] text-[#e6ebf2]'
-                                  : 'border-[#1d2433] bg-[#101625] text-[#8a93a4] hover:text-[#e6ebf2]',
-                              )}
-                            >
-                              Full chunk ({formatUsd(baseSliceUsd)})
-                            </button>
-                            {halfSliceUsd < baseSliceUsd && (
-                              <button
-                                type="button"
-                                onClick={() => setExecHalf(true)}
-                                className={cn(
-                                  'h-[26px] rounded-[6px] border px-2.5 text-[11px] font-medium transition-colors',
-                                  execHalf
-                                    ? 'border-[#3b82f6] bg-[#1d2534] text-[#e6ebf2]'
-                                    : 'border-[#1d2433] bg-[#101625] text-[#8a93a4] hover:text-[#e6ebf2]',
-                                )}
-                              >
-                                Half chunk ({formatUsd(halfSliceUsd)})
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex shrink-0 flex-wrap items-center gap-2">
-                          {isBlinkBlocked ? (
-                            <Button size="sm" disabled>
-                              <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                              Blink paused
-                            </Button>
-                          ) : (
-                            <Button asChild size="sm">
-                              <a
-                                href={selectedDialToUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                                Sell {formatUsd(selectedExecUsd)} via Wallet (Blink)
-                              </a>
-                            </Button>
-                          )}
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={execBusy || isBlinkBlocked}
-                            onClick={() => handleBuildSolanaTx(selectedExecUsd)}
-                          >
-                            {execBusy ? 'Checking tx…' : 'Verify tx with wallet'}
-                          </Button>
-                        </div>
-                      </div>
-
-                      <p className="mt-3 border-t border-[#1d2433] pt-2.5 text-[11px] text-[#6b7587]">
-                        {isBlinkBlocked
-                          ? 'Execution paused while a high-risk blocker is active.'
-                          : wasCapped
-                            ? `Capped at ${formatUsd(blinkCapUsd)} per Blink to match current 1h pool depth. Instead of selling ${formatUsd(activeSize)} all at once, swap one safe chunk at a time.`
-                            : '1. Pick chunk → 2. Preview Jupiter USDC payout → 3. Review & sign in Phantom / Solflare (non-custodial).'}
-                      </p>
-
-                      {execMsg && (
-                        <div
-                          className={cn(
-                            'mt-3 rounded-[8px] border px-3 py-2 text-xs font-medium',
-                            execMsg.ok
-                              ? 'border-[#22c55e]/30 bg-[#22c55e]/12 text-[#22c55e]'
-                              : 'border-[#f59e0b]/35 bg-[#f59e0b]/12 text-[#f59e0b]',
-                          )}
-                        >
-                          {execMsg.text}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
 
                 <div>
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -1511,6 +1463,15 @@ export default function AppPage() {
               </TabsContent>
 
               <TabsContent value="timing" className="mt-0 space-y-4 p-4 sm:p-[18px]">
+                {/* 7-day Price Chart moved here so Decision Hero stays above the fold */}
+                {Array.isArray(plan.priceHistory) && plan.priceHistory.length >= 2 && (
+                  <PriceAreaChart
+                    points={plan.priceHistory}
+                    changePct={plan.marketStats?.priceChange7dPct}
+                    symbol={symbol}
+                  />
+                )}
+
                 {/* CoinGecko Onchain Risk & Flow */}
                 {plan.insights && (
                   <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
@@ -1666,7 +1627,68 @@ export default function AppPage() {
                 </Card>
               </TabsContent>
 
-              <TabsContent value="pools" className="mt-0 p-4 sm:p-[18px]">
+              <TabsContent value="pools" className="mt-0 space-y-5 p-4 sm:p-[18px]">
+                {tokenWhales.length > 0 && (
+                  <div>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="flex items-center gap-2 text-sm font-semibold text-[#e6ebf2]">
+                          <Radar className="h-4 w-4 text-[#3b82f6]" />
+                          Top holders at exit risk (Helius live)
+                        </h3>
+                        <p className="mt-0.5 text-xs text-[#6b7587]">
+                          Real SPL wallets holding {symbol} and what they save by splitting sells instead of dumping 1-shot.
+                        </p>
+                      </div>
+                      <Link to="/radar" className="text-xs font-medium text-[#3b82f6] hover:underline">
+                        Open full Whale Radar →
+                      </Link>
+                    </div>
+                    <div className="space-y-2">
+                      {tokenWhales.map((h) => {
+                        const clampedUsd = Math.min(10_000_000, Math.max(100, Math.round(h.positionUsd)));
+                        return (
+                          <div
+                            key={`${h.wallet}-${h.mint}`}
+                            className="flex flex-col gap-2 rounded-[10px] border border-[#1d2433] bg-[#121827] px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                              <Link
+                                to={`/app/wallet?wallet=${encodeURIComponent(h.wallet)}`}
+                                className="font-mono font-medium text-[#e6ebf2] hover:text-[#3b82f6] hover:underline"
+                              >
+                                {shortAddr(h.wallet, 5, 4)}
+                              </Link>
+                              <span className="font-mono font-semibold text-white">
+                                {formatCompactUsd(h.positionUsd)}
+                              </span>
+                              <span className="font-mono text-[11px] text-[#8a93a4]">
+                                → {h.recommendedSlices} × {formatUsd(h.sliceUsd)}
+                              </span>
+                              {h.estSavingsUsd !== null && h.estSavingsUsd > 0 && (
+                                <span className="font-mono text-[11px] font-medium text-[#22c55e]">
+                                  Save +{formatUsd(h.estSavingsUsd)}
+                                </span>
+                              )}
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setSizeInput(String(clampedUsd));
+                                setActiveSize(clampedUsd);
+                              }}
+                            >
+                              Simulate this bag
+                            </Button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <div className="mb-3">
                     <h3 className="text-sm font-semibold text-[#e6ebf2]">Direct USDC liquidity pools</h3>
@@ -1815,6 +1837,114 @@ export default function AppPage() {
                 )}
               </TabsContent>
             </Tabs>
+
+            {/* Discovery Bar placed below workspace so Exit Decision Hero stays above the fold */}
+            {(trendingTokens.length > 0 || discoveredTokens.length > 0) && (
+              <div className="rounded-[12px] border border-[#1d2433] bg-[#0e121d] px-3.5 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {trendingTokens.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDiscoveryTab('trending')}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                          discoveryTab === 'trending' || !discoveredTokens.length
+                            ? 'border-[#2f3746] bg-[#1d2534] text-[#e6ebf2]'
+                            : 'border-[#1d2433] bg-[#101523] text-[#8a93a4] hover:text-[#e6ebf2]',
+                        )}
+                      >
+                        <Flame className="h-3 w-3 text-[#f59e0b]" />
+                        Trending Solana
+                      </button>
+                    )}
+                    {discoveredTokens.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setDiscoveryTab('traps')}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                          discoveryTab === 'traps' || !trendingTokens.length
+                            ? 'border-[#2f3746] bg-[#1d2534] text-[#e6ebf2]'
+                            : 'border-[#1d2433] bg-[#101523] text-[#8a93a4] hover:text-[#e6ebf2]',
+                        )}
+                      >
+                        <Radar className="h-3 w-3 text-[#3b82f6]" />
+                        Thin-Liquidity Watch
+                      </button>
+                    )}
+                    <span className="ml-1 text-[11px] text-[#6b7587]">
+                      {discoveryTab === 'trending' && trendingTokens.length
+                        ? '· Most active Solana pairs right now'
+                        : '· Tokens where one pool holds 70%+ of volume'}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[10.5px] text-[#6b7587]">
+                    {discoveryTab === 'trending' && trendingTokens.length
+                      ? `${trendingTokens.length} live coins`
+                      : `${discoveredTokens.length} live traps found`}
+                  </span>
+                </div>
+
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {discoveryTab === 'trending' && trendingTokens.length
+                    ? trendingTokens.slice(0, 8).map((t) => (
+                        <button
+                          key={t.mint}
+                          type="button"
+                          onClick={() => selectMint(t.mint)}
+                          className={cn(
+                            'inline-flex h-[26px] items-center gap-1.5 rounded-[20px] border px-2.5 text-[11px] transition-colors',
+                            activeMint === t.mint
+                              ? 'border-[#3b82f6] bg-[#1d2534] font-medium text-[#e6ebf2]'
+                              : 'border-[#1d2433] bg-[#101523] text-[#8a93a4] hover:border-[#2f3746] hover:text-[#e6ebf2]',
+                          )}
+                        >
+                          <TokenAvatar symbol={t.symbol} mint={t.mint} image={t.image} size="xs" />
+                          <span>{t.symbol}</span>
+                          {typeof t.priceChange24hPct === 'number' && (
+                            <span
+                              className={cn(
+                                'font-mono text-[10.5px]',
+                                t.priceChange24hPct >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]',
+                              )}
+                            >
+                              {t.priceChange24hPct > 0 ? '+' : ''}
+                              {t.priceChange24hPct.toFixed(1)}%
+                            </span>
+                          )}
+                          <span className="font-mono text-[10.5px] text-[#6b7587]">
+                            {formatCompactUsd(t.tvlUsd)}
+                          </span>
+                        </button>
+                      ))
+                    : discoveredTokens.slice(0, 6).map((t) => (
+                        <button
+                          key={t.mint}
+                          type="button"
+                          onClick={() => selectMint(t.mint)}
+                          className={cn(
+                            'inline-flex h-[26px] items-center gap-1.5 rounded-[20px] border px-2.5 text-[11px] transition-colors',
+                            activeMint === t.mint
+                              ? 'border-[#3b82f6] bg-[#1d2534] font-medium text-[#e6ebf2]'
+                              : 'border-[#1d2433] bg-[#101523] text-[#8a93a4] hover:border-[#2f3746] hover:text-[#e6ebf2]',
+                          )}
+                        >
+                          <TokenAvatar symbol={t.symbol} mint={t.mint} image={t.image} size="xs" />
+                          <span>{t.symbol ?? shortAddr(t.mint, 4, 4)}</span>
+                          {typeof t.largestPoolShare === 'number' && (
+                            <span className="font-mono text-[10.5px] text-[#f59e0b]">
+                              {Math.round(t.largestPoolShare * 100)}% 1-pool
+                            </span>
+                          )}
+                          <span className="font-mono text-[10.5px] text-[#6b7587]">
+                            {formatUsd(t.tvlUsd)}
+                          </span>
+                        </button>
+                      ))}
+                </div>
+              </div>
+            )}
 
             {/* Quick cross-links */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#1d2433] bg-[#0e121d] px-4 py-3 text-xs">
