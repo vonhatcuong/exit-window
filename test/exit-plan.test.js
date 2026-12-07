@@ -224,3 +224,20 @@ test('buildExitPlan clamps actions.blinkUsd to the market Blink cap so /actions/
   });
   assert.equal(meta.label, 'Sell $400');
 });
+
+test('buildExitPlan calculates lump-sum vs split slippage cost and savings when loadQuote is provided', async () => {
+  const plan = await buildExitPlan(
+    jup.mint,
+    { sizeUsd: 50_000, baseUrl: 'https://exit.example', now },
+    deps({
+      loadQuote: async (_mint, size) => ({
+        outputUsdc: size * 0.96, // 4% lump-sum impact vs 0.4% split impact
+        receivedAt: new Date(now).toISOString(),
+      }),
+    }),
+  );
+  assert.equal(plan.ladder.splitCostUsd, 200);
+  assert.equal(plan.ladder.lumpSumCostUsd, 2000);
+  assert.equal(plan.ladder.lumpSumImpactPct, 4);
+  assert.equal(plan.ladder.savingsUsd, 1800);
+});

@@ -9,6 +9,7 @@ export function Footer() {
           <span className="hidden text-[#2f3746] sm:inline">·</span>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#8a93a4]">
             <Link to="/app" className="hover:text-[#e6ebf2]">Markets</Link>
+            <Link to="/radar" className="hover:text-[#e6ebf2]">Whale Radar</Link>
             <Link to="/app/wallet" className="hover:text-[#e6ebf2]">Wallet</Link>
             <Link to="/live-proof" className="hover:text-[#e6ebf2]">Live proof</Link>
             <Link to="/bots" className="hover:text-[#e6ebf2]">For bots</Link>

@@ -9,6 +9,7 @@ import { shortAddr } from '@/lib/markets';
 
 const NAV_LINKS = [
   { to: '/app', label: 'Markets' },
+  { to: '/radar', label: 'Whale Radar' },
   { to: '/app/wallet', label: 'Wallet' },
   { to: '/kols', label: 'KOLs' },
   { to: '/live-proof', label: 'Live Proof' },

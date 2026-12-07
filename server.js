@@ -24,6 +24,7 @@ import { configureWatchAuth } from './lib/watch-auth.js';
 import { evaluateWatch } from './lib/watch-rules.js';
 import { startPoolProof } from './lib/pool-proof.js';
 import { startKolTracker } from './lib/kol-tracker.js';
+import { startWhaleRadar } from './lib/whale-radar.js';
 import { FEATURED_MARKETS, MARKETS, marketRoute, movedPath } from './public/markets.js';
 
 const fileRoot = fileURLToPath(new URL('./public/', import.meta.url));
@@ -34,10 +35,11 @@ const PUBLIC_API = new Set([
   '/api/auth/config', '/api/live-proof', '/api/sample', '/api/discover',
   '/api/trending', '/api/search', '/api/wallet/holdings',
   '/api/kol-tracker', '/api/kol-tracker/history', '/api/execution-report',
+  '/api/whale-radar', '/api/webhooks/helius',
 ]);
 const PAGES = {
   '/': 'landing.html', '/login': 'login.html', '/app': 'app.html', '/app/wallet': 'wallet.html',
-  '/app/settings': 'settings.html', '/bots': 'bots.html', '/live-proof': 'live-proof.html', '/kols': 'landing.html',
+  '/app/settings': 'settings.html', '/bots': 'bots.html', '/live-proof': 'live-proof.html', '/kols': 'landing.html', '/radar': 'landing.html',
 };
 const SPA_MARKET_ROUTE = /^\/app\/markets\/[1-9A-HJ-NP-Za-km-z]{32,44}(?:\/(?:capacity|timing|impact|flow|execute|replay|watch))?\/?$/;
 const SAFE_STATIC_PATH = /^[a-z0-9/_.-]+$/i;
@@ -65,6 +67,9 @@ function injectOgMeta(html, page, url) {
   if (page === '/kols') {
     title = 'Solana KOL Exit & Slippage Tracker · Exit Window';
     description = 'See how much hidden slippage top Solana KOL wallets paid on their exits over 30 days, and what splitting sells would have saved.';
+  } else if (page === '/radar') {
+    title = 'Whale Radar · Live Big Sells & Exit Suggestions · Exit Window';
+    description = 'Live Solana big sells with realized slippage alongside top token holders and proactive split-sell exit recommendations.';
   } else if (page === '/live-proof') {
     title = 'Live Mainnet Exit Proof · Exit Window';
     description = 'Real Solana buys checked every 5 minutes against 28-day pool liquidity and live Jupiter quotes.';
@@ -116,6 +121,7 @@ export function createApp({
   accounts = openAccountStore(),
   poolProof = startPoolProof(),
   kolTracker = startKolTracker({ enabled: false }),
+  whaleRadar = startWhaleRadar({ enabled: false }),
   history = null,
   rateLimit = {},
   loadMarket = getMarket,
@@ -138,7 +144,7 @@ export function createApp({
   // Without Supabase there are no accounts: the gate is off and the account routes answer 503.
   const authenticate = watchAuth ? createAuthenticator({ verifyOwner: watchAuth.verifyOwner, accounts }) : null;
   const proofRows = () => poolProof.read().rows;
-  const planDependencies = { loadMarket, loadLadder, loadInsights, loadProofRows: proofRows };
+  const planDependencies = { loadMarket, loadLadder, loadInsights, loadProofRows: proofRows, loadQuote };
   // The MCP endpoint and the watch worker answer from the same loaders as the routes.
   const mcpOptions = () => ({ loadMarket, loadQuote, loadLadder, loadInsights, loadProofRows: proofRows });
   const watchCheck = plan => evaluateWatch(plan, {
@@ -238,13 +244,33 @@ export function createApp({
           sendJson(response, 200, await exitPlan(request, url, identity));
           return;
         }
+        if (pathname === '/api/webhooks/helius' && request.method === 'POST') {
+          const secret = process.env.HELIUS_WEBHOOK_SECRET?.trim();
+          if (secret) {
+            const auth = request.headers.authorization?.trim() ?? '';
+            if (auth !== secret && auth !== `Bearer ${secret}`) {
+              throw new PublicError('Invalid Helius webhook authorization.', 401);
+            }
+          }
+          const body = await readJsonBody(request, { invalid: 'Send an array of Helius swap events as JSON.' });
+          sendJson(response, 200, await whaleRadar.ingestWebhook(body));
+          return;
+        }
         if (request.method !== 'GET') {
-          response.writeHead(405, { allow: pathname === '/api/exit-plan' ? 'GET, POST' : 'GET' }).end();
+          const allow = pathname === '/api/exit-plan' ? 'GET, POST' : pathname === '/api/webhooks/helius' ? 'POST' : 'GET';
+          response.writeHead(405, { allow }).end();
           return;
         }
         const mint = searchParams.get('mint');
         let payload;
         if (pathname === '/api/exit-plan') payload = await exitPlan(request, url, identity);
+        else if (pathname === '/api/whale-radar') {
+          payload = whaleRadar.read({
+            mint: mint || null,
+            minUsd: searchParams.get('minUsd') ? Number(searchParams.get('minUsd')) : 0,
+            limit: searchParams.get('limit') ? Number(searchParams.get('limit')) : 50,
+          });
+        }
         else if (pathname === '/api/history') {
           if (!history) throw new PublicError('History is not configured on this server.', 503);
           payload = history.summary(checkMint(mint));
@@ -388,17 +414,18 @@ export function createApp({
   }
 
   return {
-    handle, watches, proofRows, mcpOptions, evaluateWatch: watchCheck,
+    handle, watches, proofRows, mcpOptions, evaluateWatch: watchCheck, whaleRadar,
     close: () => {
       watches.close();
       accounts.close();
       kolTracker.close?.();
+      whaleRadar.close?.();
     },
   };
 }
 
 // The app as it runs: every loader reads through the history store. Anything in `options` overrides a default of createApp.
-export function buildRuntime({ history, upstream, now, poolProof, kolTracker, ...options } = {}) {
+export function buildRuntime({ history, upstream, now, poolProof, kolTracker, whaleRadar, ...options } = {}) {
   const loaders = createLoaders(createHistoryData({ store: history, upstream, now }));
   const app = createApp({
     history,
@@ -409,6 +436,7 @@ export function buildRuntime({ history, upstream, now, poolProof, kolTracker, ..
       loadDiscover: () => discoverLongTail(),
     }),
     kolTracker: kolTracker ?? startKolTracker(),
+    whaleRadar: whaleRadar ?? startWhaleRadar(),
   });
   return { app, loaders };
 }
