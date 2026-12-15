@@ -1,46 +1,65 @@
-# Long Tail submission draft
+# Long Tail submission pack
 
-## Entry description
+Text for each field of the Superteam submission form, a three-minute demo script and the state of the checklist. Numbers marked *as of Dec 15, 2026* come from the live app and move with the market.
 
-Exit Window is a Solana exit planner for spot traders and small treasuries sizing long-tail positions. It turns 28 days of CoinGecko hourly pool volume into a P10 exit budget across 1, 6, 24 and 72 hours. Switch off the busiest direct USDC pool to see whether the same size still fits. Every calculation can be reproduced from the downloadable report. An independent Jupiter quote shows the immediate route for the same position.
+## Form fields
 
-## Evidence for judges
+**Link to your submission**
+The live app: https://exit-window.54-255-185-127.sslip.io (landing, `/live-proof`, `/kols`, `/radar`, `/bots` and the public API open without an account).
 
-| Track criterion | Where to look |
-| --- | --- |
-| Usefulness and visible risk | The [JUP baseline](baseline.png) and [pool outage](outage.png) compare the same $5,000 position at 5% volume participation. In the captured session, the shortest window that fit at P10 moved from 6 to 24 hours. |
-| Meaningful use of CoinGecko API | [Data integration](../lib/data.js) pulls direct-pool metadata, hourly volume, and the token mark. [The model](../public/model.js) uses hourly volume to size each window. |
-| Solana integration | The pool table links to specific Solana mainnet pools. [The quote](instant-route.png) uses the same token mint and canonical USDC mint. |
-| Execution | Follow the [setup guide](../README.md#run-locally), run `npm test`, and download the JSON analysis from the app to inspect a result. |
-| Design and demo | See the [walkthrough](walkthrough.md), [mobile screenshot](mobile.png), and recording script below. |
+**Public GitHub repository**
+https://github.com/vonhatcuong/exit-window
 
-For an agent demonstration, call `assess_exit_position` at the same selected horizon as the web app and compare the decision and P10 evidence. A second call to `quote_exit_route` shows the independent immediate estimate. [MCP setup](mcp.md)
+**Project name and one-line pitch**
+Exit Window: know your exit before you enter. It tells Solana bot traders how much of a long-tail token they can actually sell on a slow day, what the exit will cost, and what breaks when the biggest pool disappears.
 
-To demonstrate position sizing, open **Exit Risk Replay** and set a 24-hour deadline, a $100 risk budget, and 30 bps of modeled costs. Lower the budget and compare what each scenario permits. Open the P10 outage window to inspect the observed marks, modeled hourly sales, and when accumulated adverse cost crossed the budget. The `size_exit_position` MCP tool returns the same limits.
+**What role does CoinGecko API play in your project?**
+CoinGecko's on-chain API is the data layer under every number in the app. Hourly and minute pool OHLCV give the 28-day liquidity baseline, the P10 exit capacity per hour and the reference price for each scored sell. Trades by Pool and Past 24 Hour Trades give buy and sell flow, the largest sells and the impact regression. Token Info, Top Token Holders and the holders chart give trust score, holder concentration, mint and freeze authority and the 7-day holder trend. Top Traders, Trades by Wallet and Megafilter give top-trader sell dominance, the wallet execution report and token discovery. Twelve endpoints in total, listed in `docs/data-sources.md`. Nothing is passed through: the capacity model, the impact coefficient, the UTC timing profile, the stampede detector and the 0-100 Exit Score are computed from them with documented formulas. Responses are stored in SQLite first and every page, API route and MCP tool reads from the store, so a repeat view costs no CoinGecko calls and history builds up for later analysis. The footer links to CoinGecko and every API response carries an `attribution` field.
 
-In a live-data capture on Dec 3, 2026 at 03:53 UTC, the model replayed 648 complete 24-hour windows for JUP with 5% participation. Removing ZeroFi left a P10 position size of about $7,584 using volume alone and about $3,210 with the $100 loss budget and 30 bps of costs. The selected historical outage replay sold the full $5,000 position in the model and incurred about $165 in adverse cost, crossing the budget in the third hour.
+**How does your project use Solana?**
+Exit Window analyses real swaps on Solana mainnet pools, checking each side by its SPL mint. Jupiter Swap V2 quotes size the slice ladder and re-check a sell-back for every sampled purchase in Live Proof (every five minutes). `/actions/exit` is a Solana Action (Blink): it builds an unsigned swap for one slice and the user signs it in their own wallet; Exit Window never holds keys or submits transactions. The wallet execution report scores any wallet's real past sells against the pool price at the same minute, and accounts use Sign in with Solana (a wallet signature) through Supabase.
 
-## Demo narration
+**Team members' X handles**
+To be filled in by the team.
 
-| Time | On screen | Narration |
+**Any feedback on building with CoinGecko API?**
+The Analyst endpoints made this project possible: `trades/range`, top traders, holders chart and wallet trades turned a recent-trades view into a 24-hour picture. Things we hit while building:
+- The same swap can come back with a different `volume_in_usd` on a later fetch, and a swap is sometimes indexed twice. In the history store we dedupe on token amount (58 duplicates in about 78,000 trades).
+- The public trades feed covers minutes on busy pools, not a day, so the window it proves complete has to be reported instead of assumed.
+- `trades/range` caps pages per request, so a full 24 hours on a busy pool needs several pages. A documented page limit and a cursor would help.
+- A rate limit answers 429; a `Retry-After` header would let a client back off precisely instead of guessing.
+
+**Anything else?**
+The track lens is "are the numbers right and is the risk handled", so the app prefers saying "unknown" to guessing: a token with under 28 days of hourly history shows no P10 and a "tight" verdict rather than an invented limit. Live Proof checks the forecast against reality: *as of Dec 15, 2026*, 129 of 134 "safe to sell" checks received a Jupiter sell-back quote within 1% of the mark (96%) across 240 live checks on 10 tokens. The landing page marks its worked examples as examples. Everything was built from Dec 3, 2026 (first commit `5c925c1`), with 176 passing tests and CI on every push. Agents can use the same data through the MCP server (`docs/mcp.md`).
+
+## Demo script (about 2:40)
+
+Record the live app at 1080p. Use public pages for most of it and sign in with a wallet once.
+
+| Time | On screen | Say |
 | --- | --- | --- |
-| 0:00–0:07 | Default JUP position | Exit Window gives Solana traders a way to size an exit before committing to a position. |
-| 0:07–0:17 | Position size and initial result | For $5,000 of JUP at 5% participation, the quiet end of the historical sample supports a six-hour window. |
-| 0:17–0:28 | Window cards and chart | Each card uses 28 days of CoinGecko hourly volumes from direct USDC pools. The chart shows the rolling budget over time. |
-| 0:28–0:39 | Turn off the largest pool | The same position now needs a 24-hour window. The six-hour budget falls short. |
-| 0:39–0:48 | Adjust participation and window | Adjust the share assumption or select another window. Gaps stay out of the calculation and coverage appears alongside the chart. |
-| 0:48–0:59 | Request the Jupiter quote | Jupiter returns an independent instant quote. It can route through other liquidity on Solana. |
-| 0:59–1:07 | Download analysis | Download the pool addresses, hourly volumes and assumptions to reproduce the result. |
+| 0:00-0:15 | Landing page hero | Exit Window answers one question before a bot trades a long-tail token: how much can I sell on a slow day, and what does it cost? |
+| 0:15-0:30 | Scroll to the proof section | The first tabs are worked examples with sample numbers. The Live checks tab is real. |
+| 0:30-1:10 | `/app`, sign in with a Solana wallet, open JUP | The verdict comes from 28 days of CoinGecko hourly pool volume. Here is the P10 capacity, the best UTC hours and the Exit Score with each reason. |
+| 1:10-1:35 | Toggle the largest pool off | Same position with the biggest pool removed. If capacity drops below the position, the verdict says so. |
+| 1:35-1:55 | Slice ladder | Live Jupiter quotes size each slice, so the plan shows what splitting saves over one swap. |
+| 1:55-2:15 | `/live-proof` | Every five minutes real purchases are re-checked against a live Jupiter sell-back. This is how the forecast is held to account. |
+| 2:15-2:30 | `/bots` and the Blink | The same plan is an API, an MCP tool and a Solana Action that the user signs. Exit Window never holds keys. |
+| 2:30-2:40 | `/kols` or the footer | Data by CoinGecko and Jupiter. Open source, 176 tests. |
 
-## Organizer dates in Vietnam time
+## Tweet draft
 
-- Request the complimentary Analyst key by 06:59 on Dec 13, 2026. [Access form](https://tally.so/r/4arjxO)
-- Submit by 06:59 on Dec 16, 2026. Results are scheduled for Dec 22. [Track listing](https://superteam.fun/earn/listing/long-tail-trading-and-financial-markets-with-coingecko-data/)
+> Built Exit Window for the @coingecko_api x @superteam Long Tail track: know how much of a Solana long-tail token you can actually sell on a slow day, what it costs, and what happens if the biggest pool leaves. 12 CoinGecko on-chain endpoints, live Jupiter quotes, MCP + Blink for bots. Demo: <video link> Live: https://exit-window.54-255-185-127.sslip.io
 
-## Submission checklist
+## Checklist
 
-- [ ] Add a live app URL accessible to judges.
-- [x] Make the GitHub repository public for judging and add its URL to the entry.
-- [ ] Upload the demo video to YouTube, Loom, or X. Confirm it runs for three minutes or less and is viewable by anyone with the link.
-- [x] Include [local setup and the environment template](../README.md#run-locally), [CoinGecko usage](data-sources.md#how-coingecko-api-is-used), [Solana usage](data-sources.md#how-solana-is-used), and [screenshots](../README.md#screenshots).
-- [x] Display CoinGecko or GeckoTerminal attribution with the market data.
+- [x] Public repository, no keys in the tree or in history (secret scan of all commits)
+- [x] README with setup steps, `.env.example`, "How CoinGecko API is used", "How Solana is used", screenshots and the build period
+- [x] CoinGecko attribution with a link in the footer
+- [x] Live app answering on the sslip origin
+- [ ] Point `exit-window.ahaform.tech` at the server (DNS A record) so Blink links and share cards resolve
+- [ ] Record and upload the demo video (three minutes at most, viewable by anyone)
+- [ ] Post the tweet tagging @coingecko_api and @superteam and copy its link
+- [ ] Fill in the form, tick the confirmation and submit by 06:59 Vietnam time on Dec 16, 2026 (Dec 15, 23:59 UTC)
+
+Results are scheduled for Dec 22. [Track listing](https://superteam.fun/earn/listing/long-tail-trading-and-financial-markets-with-coingecko-data/)
