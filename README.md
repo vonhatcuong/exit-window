@@ -4,18 +4,22 @@
 
 **Know your exit before you enter.** Exit Window tells Solana traders and trading bots how much of a long-tail token they can sell, how fast, and what changes when the largest pool disappears. It turns CoinGecko on-chain pool data and Jupiter quotes into one verdict that you can read in a browser, call over REST, query from an MCP client, or sign as a Solana Blink.
 
-- **Live app:** [exit-window.ahaform.tech](https://exit-window.ahaform.tech). The landing page, `/bots`, `/live-proof`, `/kols`, `/radar` and the Blink are open; `/app` asks you to sign in with a Solana wallet.
+- **Live app:** [exit-window.54-255-185-127.sslip.io](https://exit-window.54-255-185-127.sslip.io). The landing page, `/bots`, `/live-proof`, `/kols`, `/radar` and the Blink are open; `/app` asks you to sign in with a Solana wallet. Judges can reach every public page and the public API routes below without an account.
 - **For agents:** [MCP setup and tool reference](docs/mcp.md)
 - **Built for** the [CoinGecko × Superteam Long Tail Trading & Financial Markets track](https://superteam.fun/earn/listing/long-tail-trading-and-financial-markets-with-coingecko-data/).
 
 ## Screenshots
 
+| Live Proof: real purchases re-checked against Jupiter | KOL exit leaderboard |
+| --- | --- |
+| ![Live Proof page with forecast accuracy and per-token checks](docs/screenshots/live-proof.png) | ![KOL leaderboard with hidden slippage per public wallet](docs/screenshots/kols.png) |
+
+<details>
+<summary>Capacity planner, Jupiter quote and narrow-screen layout</summary>
+
 | Baseline | Largest pool offline |
 | --- | --- |
 | ![JUP with a six-hour fit in the historical baseline](docs/baseline.png) | ![JUP with a 24-hour fit after disabling the largest pool](docs/outage.png) |
-
-<details>
-<summary>Jupiter quote and narrow-screen layout</summary>
 
 | Immediate route | Mobile layout |
 | --- | --- |
@@ -23,7 +27,7 @@
 
 </details>
 
-Numbers change with source data. These screenshots capture one observed session on Dec 3, 2026 UTC. A guided tour of the same scenario is in the [walkthrough](docs/walkthrough.md).
+Numbers change with source data. The Live Proof and KOL screenshots were captured from the live app on Dec 15, 2026 UTC; the capacity-planner images are from an earlier build on Dec 3. A guided tour of the same scenario is in the [walkthrough](docs/walkthrough.md).
 
 ## Features
 
@@ -47,6 +51,35 @@ Helius (optional) ──────┘
 ```
 
 Every request is answered store-first: a fresh stored copy is read, a stale one is refetched, written and read back. If the provider is rate limited or down, the app shows the stored market, dated and marked as a snapshot, for up to 48 hours. On a snapshot the exit plan and the Blink answer `503`, so no verdict or sell is based on old data. The formulas are in [docs/capacity-model.md](docs/capacity-model.md) and [docs/methodology.md](docs/methodology.md).
+
+## How CoinGecko API is used
+
+Every market figure comes from the [CoinGecko on-chain API](https://docs.coingecko.com/reference/introduction) (Pro key with Analyst endpoints, kept on the server). Nothing is a passthrough: the endpoints feed the capacity, impact, timing and risk models.
+
+| Need | CoinGecko endpoints | Used for |
+| --- | --- | --- |
+| Pools and marks | Top Pools by Token, Token Data, Multiple Tokens Data | Which pools to track, TVL and 24h volume, USD mark and decimals |
+| 28-day liquidity baseline | Pool OHLCV (hourly) | P10 exit capacity per hour, the outage stress test, the UTC timing profile |
+| Reference price | Pool OHLCV (minute) | Price at the same minute as each sell in the wallet execution report |
+| Flow and large sells | Trades by Pool, Past 24 Hour Trades | 24h buy/sell flow, the five largest sells, the impact regression, stampede detection |
+| Token risk | Token Info, Top Token Holders, Token Holders Chart | Trust score, top-10 concentration, mint and freeze authority, 7-day holder trend |
+| Who is selling | Top Traders, Trades by Wallet, Megafilter | Top-trader sell dominance, wallet reports, `/api/discover` |
+
+Responses are written to a SQLite history store before any page reads them, so a repeat view costs no extra CoinGecko calls and history accumulates for later analysis. The full endpoint list with parameters is in [docs/data-sources.md](docs/data-sources.md). The footer credits CoinGecko with a link and every API response carries an `attribution` field.
+
+## How Solana is used
+
+- **Swaps and pools on Solana mainnet.** Analysis runs on real swaps indexed by pool account, with each side checked by its SPL mint.
+- **Jupiter Swap V2 quotes.** The slice ladder uses live Jupiter routes, and every Live Proof check re-quotes a sell-back of a real purchase, all without a taker wallet.
+- **Solana Actions (Blink).** `/actions/exit` builds an unsigned swap for one Exit Window slice; the user signs it in their own wallet. Exit Window never holds keys or submits transactions.
+- **Wallet execution report.** Scores a wallet's real past sells against the pool price at the same minute.
+- **Sign in with Solana.** Account features (saved plans, watches, API keys) use a wallet signature through Supabase.
+
+Details and request shapes are in [docs/data-sources.md](docs/data-sources.md#how-solana-is-used).
+
+## Built during the hackathon
+
+The repository starts on Dec 3, 2026 (first commit `5c925c1`) and every commit is dated on or after that day, so all of the work was done inside the hackathon window. The suite has 176 tests and CI runs the build and the tests on every push.
 
 ## Run locally
 

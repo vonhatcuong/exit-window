@@ -143,9 +143,9 @@ export function LandingPage() {
               <Card className="p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <strong className="text-sm font-semibold text-[#e6ebf2]">
-                    Price impact on a $5,000 JUP sell
+                    Example: price impact on a $5,000 JUP sell
                   </strong>
-                  <Badge variant="emerald">Save $394</Badge>
+                  <Badge variant="emerald">Example · $394 saved</Badge>
                 </div>
                 <svg viewBox="0 0 540 210" className="mt-3 block h-auto w-full rounded-[8px] border border-[#1d2433] bg-[#121827] p-2">
                   <rect x="184" y="18" width="232" height="162" rx="8" fill="rgba(34, 197, 94, 0.08)" stroke="rgba(34, 197, 94, 0.3)" strokeDasharray="3 3" />
@@ -228,11 +228,11 @@ export function LandingPage() {
                 Live proof &amp; transparency
               </span>
               <h2 className="mt-2 text-3xl font-medium tracking-[-0.028em] text-[#e6ebf2] sm:text-4xl">
-                See the proof on real wallets &amp; pools.
+                See how each number is checked.
               </h2>
             </div>
             <p className="max-w-[42ch] text-sm leading-relaxed text-[#8a93a4]">
-              Every number links back to real Solana wallets, pools, and transactions—explained in plain language.
+              Live checks use real Solana trades and live Jupiter quotes. The other tabs are worked examples with sample numbers.
             </p>
           </div>
 
@@ -276,7 +276,7 @@ export function LandingPage() {
                     <span className="rounded border border-[#2f3746] bg-[#101523] px-2 py-0.5 font-mono text-xs text-[#e6ebf2]">
                       HJETrR2gYz7k…E2fG4hJ6
                     </span>
-                    <span>Last 30 days · 18 sells</span>
+                    <span>Sample wallet · last 30 days · 18 sells</span>
                   </div>
                   <div>
                     Slippage paid: <strong className="font-mono text-[#ef4444]">−$430</strong> · With 4-order plan:{' '}
@@ -302,9 +302,9 @@ export function LandingPage() {
                       <TableCell className="font-mono text-[#ef4444]">−4.6%</TableCell>
                       <TableCell className="font-mono"><b className="text-[#e6ebf2]">$129</b></TableCell>
                       <TableCell>
-                        <a href="https://solscan.io/tx/3DCgqTXL6bCZ4HkqpDPpajtaEqoYUPZXTGSdn7GJ99CXrc7QsyzCPqHC1AnK4zTAZZxNNHy3icqcdDdLwZaKHJsD" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded border border-[#2f3746] bg-[#1d2534] px-2 py-0.5 font-mono text-xs text-[#3b82f6] hover:border-[#3b82f6]">
-                          3DCgqT…HJsD <ExternalLink className="h-3 w-3" />
-                        </a>
+                        <span className="inline-flex items-center gap-1 rounded border border-[#2f3746] bg-[#1d2534] px-2 py-0.5 font-mono text-xs text-[#6b7587]">
+                          sample
+                        </span>
                       </TableCell>
                     </TableRow>
                     <TableRow>
@@ -315,7 +315,7 @@ export function LandingPage() {
                       <TableCell className="font-mono"><b className="text-[#e6ebf2]">$246</b></TableCell>
                       <TableCell>
                         <span className="inline-flex items-center gap-1 rounded border border-[#2f3746] bg-[#1d2534] px-2 py-0.5 font-mono text-xs text-[#3b82f6]">
-                          7pQmX9…R4Kz ↗
+                          sample
                         </span>
                       </TableCell>
                     </TableRow>
@@ -327,14 +327,14 @@ export function LandingPage() {
                       <TableCell className="font-mono"><b className="text-[#e6ebf2]">$1.50</b></TableCell>
                       <TableCell>
                         <span className="inline-flex items-center gap-1 rounded border border-[#2f3746] bg-[#1d2534] px-2 py-0.5 font-mono text-xs text-[#3b82f6]">
-                          4LYVNv…TzXo ↗
+                          sample
                         </span>
                       </TableCell>
                     </TableRow>
                   </TableBody>
                 </Table>
                 <div className="rounded-[8px] border border-[#1d2433] bg-[#141a28] px-4 py-2.5 text-xs text-[#8a93a4]">
-                  <strong className="text-[#e6ebf2]">How we check:</strong> We compare each past sell against the pool price right before your trade, so you can see exactly how much slippage cost you.
+                  <strong className="text-[#e6ebf2]">How we check:</strong> We compare each past sell against the pool price right before your trade, so you can see exactly how much slippage cost you. These rows are sample numbers; paste your own address under Check my wallet for a real report.
                 </div>
               </TabsContent>
 
@@ -357,25 +357,7 @@ export function LandingPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {(proofRows.length
-                      ? proofRows
-                      : [
-                          {
-                            symbol: 'JUP',
-                            mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',
-                            checkedAt: new Date().toISOString(),
-                            sample: { tx: '3DCgqTXL6bCZ4HkqpDPpajtaEqoYUPZXTGSdn7GJ99CXrc7QsyzCPqHC1AnK4zTAZZxNNHy3icqcdDdLwZaKHJsD', tradedAt: '', inputUsdc: 2808, pool: 'Et6HnPjetV8AzmxN', dex: 'ZeroFi' },
-                            assessment: { verdict: 'fits_under_stress' },
-                          },
-                          {
-                            symbol: 'JitoSOL',
-                            mint: 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn',
-                            checkedAt: new Date().toISOString(),
-                            sample: { tx: '4LYVNvz4gyZ6TzXo', tradedAt: '', inputUsdc: 733, pool: '5hWJUNtEtKmKgDX', dex: 'Orca' },
-                            assessment: { verdict: 'pool_dependent' },
-                          },
-                        ]
-                    ).map((row) => {
+                    {proofRows.map((row) => {
                       const ok = (row.assessment?.status ?? row.assessment?.verdict) === 'fits_under_stress';
                       return (
                         <TableRow key={row.symbol}>
@@ -415,7 +397,7 @@ export function LandingPage() {
 
               <TabsContent value="replay" className="mt-0 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#1d2433] bg-[#141a28] px-4 py-2.5 text-xs text-[#8a93a4]">
-                  <span>28-day hourly history for <strong className="text-[#e6ebf2]">JUP</strong></span>
+                  <span>Example · 28-day hourly history for <strong className="text-[#e6ebf2]">JUP</strong></span>
                   <span><strong className="text-[#22c55e]">96% of hours</strong> cleared $5,000 within a 2% price budget</span>
                 </div>
                 <div className="grid h-16 grid-cols-28 items-end gap-1 rounded-[8px] border border-[#1d2433] bg-[#121827] p-3">
@@ -434,7 +416,7 @@ export function LandingPage() {
 
               <TabsContent value="outage" className="mt-0 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#1d2433] bg-[#141a28] px-4 py-2.5 text-xs text-[#8a93a4]">
-                  <span>Removing the busiest pool (<strong className="text-[#e6ebf2]">ZeroFi · 67%</strong>) to test worst-case safety</span>
+                  <span>Example · removing the busiest pool (<strong className="text-[#e6ebf2]">ZeroFi · 67%</strong>) to test worst-case safety</span>
                   <span>Normal limit: <strong className="font-mono text-[#22c55e]">$31,033</strong> → Without ZeroFi: <strong className="font-mono text-[#f59e0b]">$9,516 (still safe for $5k)</strong></span>
                 </div>
                 <div className="space-y-2.5">

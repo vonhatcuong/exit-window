@@ -148,8 +148,8 @@ export function BotPipelineFlow() {
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#1d2433] bg-[#141a28] px-3.5 py-2.5">
         <div className="inline-flex items-center gap-2 font-mono text-[10.5px] font-medium tracking-[0.03em] text-[#e6ebf2]">
           <span className="ew-live-dot h-2 w-2 shrink-0 rounded-full" aria-hidden="true" />
-          <span>LIVE STREAM</span>
-          <span className="font-normal text-[#6b7587]">· SOLANA MAINNET</span>
+          <span>EXAMPLE FLOW</span>
+          <span className="font-normal text-[#6b7587]">· SAMPLE NUMBERS</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -412,7 +412,7 @@ export function BotPipelineFlow() {
             </span>
             Execute &amp; Alert — Trading Bots &amp; AI Agents
           </span>
-          <span className="shrink-0 whitespace-nowrap font-mono text-[10px] text-[#8a93a4]">6 connected</span>
+          <span className="shrink-0 whitespace-nowrap font-mono text-[10px] text-[#8a93a4]">6 integrations</span>
         </div>
 
         <div className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-2 sm:grid-cols-3">
