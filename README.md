@@ -4,6 +4,10 @@ Exit Window helps Solana spot traders and treasury operators set an exit horizon
 
 Built from scratch for the [CoinGecko × Superteam Long Tail Trading & Financial Markets track](https://superteam.fun/earn/listing/long-tail-trading-and-financial-markets-with-coingecko-data/).
 
+- **Live app:** [opensci.space](https://opensci.space). The landing page, `/bots`, `/live-proof` and the Blink are open; `/app` asks you to sign in with a Solana wallet.
+- **Repository:** [github.com/vonhatcuong/exit-window](https://github.com/vonhatcuong/exit-window)
+- **Agents:** [MCP setup and tool reference](docs/mcp.md)
+
 Read the [product and business specification](docs/product-spec.md) for Market Page, Exit Ladder, and Exit Watch.
 
 ## Run locally
@@ -13,8 +17,11 @@ Requires Node.js 24 or later and outbound HTTPS access.
 ```sh
 npm ci
 cp .env.example .env
+npm run build
 npm start
 ```
+
+`npm run build` compiles the web interface into `dist/`. Skip it and the server falls back to the older static pages in `public/`.
 
 Open `http://localhost:3000`. Without Supabase variables the app runs open: no sign-in, and the settings and API key routes answer `503`. The default JUP scenario uses live public GeckoTerminal data without an API key. For the hackathon's Analyst plan, set `COINGECKO_PRO_API_KEY` in `.env`. A CoinGecko Demo key can be set as `COINGECKO_DEMO_API_KEY` instead. Set `JUPITER_API_KEY` if your environment needs authenticated quote access. In a network with an HTTPS proxy, run `NODE_USE_ENV_PROXY=1 npm start`.
 

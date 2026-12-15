@@ -40,7 +40,7 @@ In a live-data capture on Dec 3, 2026 at 03:53 UTC, the model replayed 648 compl
 ## Submission checklist
 
 - [ ] Add a live app URL accessible to judges.
-- [ ] Make the GitHub repository public for judging and add its URL to the entry.
+- [x] Make the GitHub repository public for judging and add its URL to the entry.
 - [ ] Upload the demo video to YouTube, Loom, or X. Confirm it runs for three minutes or less and is viewable by anyone with the link.
 - [x] Include [local setup and the environment template](../README.md#run-locally), [CoinGecko usage](../README.md#how-coingecko-api-is-used), [Solana usage](../README.md#how-solana-is-used), and [screenshots](../README.md#walkthrough).
 - [x] Display CoinGecko or GeckoTerminal attribution with the market data.
