@@ -1,6 +1,6 @@
 # Methodology: derived exit models
 
-The capacity model (28-day hourly volume, nearest-rank P10, largest-pool outage) and the Exit Risk Replay are unchanged and described in the README. This document covers the four derived models in `lib/exit-model.js` that `GET /api/exit-plan`, `plan_exit`, `insights.impact` and `insights.stampede` return. All four are pure functions over plain data, deterministic for identical inputs, and answer `null` with a reason instead of guessing when inputs are missing.
+The capacity model (28-day hourly volume, nearest-rank P10, largest-pool outage) and the Exit Risk Replay are unchanged and described in [capacity-model.md](capacity-model.md). This document covers the four derived models in `lib/exit-model.js` that `GET /api/exit-plan`, `plan_exit`, `insights.impact` and `insights.stampede` return. All four are pure functions over plain data, deterministic for identical inputs, and answer `null` with a reason instead of guessing when inputs are missing.
 
 Shares are 0–1. Fields ending in `Pct` are 0–100.
 

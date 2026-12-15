@@ -88,8 +88,6 @@ export function describeTourSource(plan, live) {
   };
 }
 
-/* ---------- Code blocks with copy buttons (shared with /bots) ---------- */
-
 export function codeBlock(title, code, { caption = '' } = {}) {
   const wrap = node('div', 'code-wrap');
   if (title) {

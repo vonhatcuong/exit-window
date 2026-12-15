@@ -78,7 +78,7 @@ To review a wallet's past exits:
 
 Use a preset symbol or an SPL mint. Position size accepts $100 to $10 million. Participation accepts 1 to 20 percent. The tested horizons are 1, 6, 24 and 72 hours.
 
-`token_exit_insights` complements the capacity tools. Its `flow24h.windowStart` and `windowEnd` state how much time the public trade feed actually covered; on the public API this is often minutes, not a day, and the `flow_window_short` warning says so. A `block` warning (`mint_authority_active`, `freeze_authority_active`, `honeypot_flagged`) means the exit should not be relied on regardless of capacity. The thresholds are listed in the README under "Exit insights".
+`token_exit_insights` complements the capacity tools. Its `flow24h.windowStart` and `windowEnd` state how much time the public trade feed actually covered; on the public API this is often minutes, not a day, and the `flow_window_short` warning says so. A `block` warning (`mint_authority_active`, `freeze_authority_active`, `honeypot_flagged`) means the exit should not be relied on regardless of capacity. The thresholds are listed under [Exit insights](capacity-model.md#exit-insights).
 
 ```json
 {

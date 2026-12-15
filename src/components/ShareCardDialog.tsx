@@ -129,11 +129,9 @@ function renderCardToCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  // Outer Juice canvas
   ctx.fillStyle = '#0c101b';
   ctx.fillRect(0, 0, W, H);
 
-  // Inner dark execution card
   ctx.fillStyle = '#0e121d';
   roundRect(ctx, 40, 36, W - 80, H - 72, 22);
   ctx.fill();
@@ -141,7 +139,6 @@ function renderCardToCanvas(
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Top header strip
   drawBrandMark(ctx, 78, 71);
   ctx.fillStyle = '#e6ebf2';
   ctx.font = '600 24px Inter, -apple-system, sans-serif';
@@ -167,7 +164,6 @@ function renderCardToCanvas(
   ctx.fillStyle = '#3b82f6';
   ctx.fillText(badgeText, W - 78 - badgeW + 14, 92);
 
-  // Divider line
   ctx.strokeStyle = '#1d2433';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -227,7 +223,6 @@ function renderCardToCanvas(
       '#22c55e',
     );
 
-    // Insight strip
     const hasWorst = Boolean(payload.worstHiddenCostUsd && payload.worstHiddenCostUsd > 0);
     const hasSells = payload.sells > 0;
     ctx.fillStyle = hasWorst ? 'rgba(239, 68, 68, 0.10)' : '#121827';
@@ -326,7 +321,6 @@ function renderCardToCanvas(
       218,
     );
 
-    // Status pill right aligned
     const isWarn = payload.verdictLabel.toLowerCase().includes('caution') || payload.verdictLabel.toLowerCase().includes('block');
     const isSplit = payload.verdictLabel.toLowerCase().includes('split');
     ctx.font = '600 18px Inter, -apple-system, sans-serif';
@@ -386,7 +380,6 @@ function renderCardToCanvas(
     ctx.fillText(planMsg, 102, 467);
   }
 
-  // Footer hairline inside card
   ctx.strokeStyle = '#1d2433';
   ctx.beginPath();
   ctx.moveTo(78, 536);

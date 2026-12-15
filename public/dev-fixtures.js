@@ -95,7 +95,7 @@ export const SAMPLE_PROOF = {
   ],
 };
 
-// ---- Contract v2 fixtures (docs/api-contract-v2.md). Generated from the recorded JSON; keep in sync by copying the files. ----
+// Contract v2 fixtures (docs/api-contract-v2.md). Generated from the recorded JSON; keep in sync by copying the files.
 
 /** Section 1 for JUP with the Analyst key. Mirrors test/fixtures/insights-v2-jup.json. */
 export const SAMPLE_INSIGHTS_V2 = {
@@ -3663,11 +3663,6 @@ export const SAMPLE_EXECUTION_REPORT = {
     "ladderComparison": null
   }
 };
-
-/* ------------------------------------------------------------------------------------------------
- * Contract v2 fixtures (docs/api-contract-v2.md §7). Hand-written to the agreed shapes; the backend
- * replaces them with recorded responses under the same export names.
- * ---------------------------------------------------------------------------------------------- */
 
 const ATTRIBUTION = { text: 'Data by CoinGecko', url: 'https://www.coingecko.com/en/api' };
 const JUP_MINT = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';

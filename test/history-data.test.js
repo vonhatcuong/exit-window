@@ -39,8 +39,6 @@ test('assembleMarket without any candles throws the fetch failure, or a 422', ()
   assert.throws(() => assembleMarket({ token, matches: [], candleMaps: [], provider: 'x', capturedAt: 'y' }), { status: 422 });
 });
 
-// --- store-first loaders ---------------------------------------------------------------------------------
-
 const { createHistoryData } = await import('../lib/history-data.js');
 const { openHistoryStore } = await import('../lib/history-store.js');
 const { createLoaders } = await import('../lib/loaders.js');

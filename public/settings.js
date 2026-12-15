@@ -22,7 +22,6 @@ function status(target, text, tone = '') {
   target.dataset.tone = tone;
 }
 
-/* ---------- Plan defaults ---------- */
 function fill(settings) {
   fields.size.value = formatter.format(settings.defaultSizeUsd);
   fields.loss.value = String(settings.maxLossPct);
@@ -66,7 +65,6 @@ el('settings-form').addEventListener('submit', event => {
 });
 el('settings-reset').addEventListener('click', () => save({ ...BUILT_IN }, 'Built-in defaults restored.'));
 
-/* ---------- API keys ---------- */
 function keyRow(key) {
   const row = node('tr');
   const revoke = node('button', 'button quiet small', 'Revoke');
@@ -149,7 +147,6 @@ curl -s ${location.origin}/api/exit-plan \\
   -H 'content-type: application/json' \\
   -d '{"mint":"JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN","sizeUsd":5000}' | jq .verdict`, { caption: 'bash' }));
 
-/* ---------- Account ---------- */
 el('settings-sign-out').addEventListener('click', async event => {
   event.currentTarget.disabled = true;
   try {

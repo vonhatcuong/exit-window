@@ -382,7 +382,7 @@ export function insightCards(view, { onUseHint } = {}) {
 
 /**
  * Renders the insights panel, the Exit blockers card and the sell-share hint. Passing `undefined`
- * or `null` hides all three, which is the state until the backend ships `market.insights`.
+ * or `null` hides all three.
  */
 export function renderInsights(targets, insights, { onUseHint } = {}) {
   const view = insightsView(insights);

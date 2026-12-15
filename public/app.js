@@ -65,7 +65,6 @@ let planKey = '';
 let planTimer;
 let proofPayload = null;
 
-/* ---------- Markets home / market view switch ---------- */
 function setView(view) {
   document.body.dataset.view = view;
   if (view === 'home') document.title = 'Markets · Exit Window';
@@ -90,7 +89,6 @@ function loadHome() {
   }));
 }
 
-/* ---------- Exit plan (verdict, score, capacity, timing, impact, ladder gap, blink) ---------- */
 function setPlanAvailable(available) {
   for (const section of document.querySelectorAll('[data-needs="exit-plan"]')) section.hidden = !available;
   el('verdict-skeleton').hidden = true;
@@ -672,7 +670,6 @@ el('webhook-open').addEventListener('click', () => {
   setTimeout(() => el('watch-webhook-url').focus({ preventScroll: true }), 0);
 });
 
-/* ---------- Home hero form ---------- */
 const heroMarket = el('hero-market');
 for (const market of MARKETS) heroMarket.add(new Option(`${market.symbol} · ${market.name}`, market.mint));
 heroMarket.add(new Option('Custom token mint', 'custom'));
@@ -782,7 +779,6 @@ function openCurrentMarket() {
   loadMarket(mint);
 }
 
-/* ---------- One page per tool ---------- */
 function updateTitle() {
   if (document.body.dataset.view !== 'market') return;
   const symbol = data?.token.symbol ?? MARKETS.find(market => market.mint === requestedMint)?.symbol ?? 'Market';
@@ -872,7 +868,6 @@ function openCurrentPage() {
 
 window.addEventListener('popstate', openCurrentPage);
 
-/* ---------- Start: the gate first, then the account's defaults, then the page ---------- */
 function applySettings(saved) {
   userSettings = { ...userSettings, ...saved };
   const size = formatter.format(userSettings.defaultSizeUsd);

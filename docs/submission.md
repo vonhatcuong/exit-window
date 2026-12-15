@@ -12,7 +12,7 @@ Exit Window is a Solana exit planner for spot traders and small treasuries sizin
 | Meaningful use of CoinGecko API | [Data integration](../lib/data.js) pulls direct-pool metadata, hourly volume, and the token mark. [The model](../public/model.js) uses hourly volume to size each window. |
 | Solana integration | The pool table links to specific Solana mainnet pools. [The quote](instant-route.png) uses the same token mint and canonical USDC mint. |
 | Execution | Follow the [setup guide](../README.md#run-locally), run `npm test`, and download the JSON analysis from the app to inspect a result. |
-| Design and demo | See the [walkthrough](../README.md#walkthrough), [mobile screenshot](mobile.png), and recording script below. |
+| Design and demo | See the [walkthrough](walkthrough.md), [mobile screenshot](mobile.png), and recording script below. |
 
 For an agent demonstration, call `assess_exit_position` at the same selected horizon as the web app and compare the decision and P10 evidence. A second call to `quote_exit_route` shows the independent immediate estimate. [MCP setup](mcp.md)
 
@@ -42,5 +42,5 @@ In a live-data capture on Dec 3, 2026 at 03:53 UTC, the model replayed 648 compl
 - [ ] Add a live app URL accessible to judges.
 - [x] Make the GitHub repository public for judging and add its URL to the entry.
 - [ ] Upload the demo video to YouTube, Loom, or X. Confirm it runs for three minutes or less and is viewable by anyone with the link.
-- [x] Include [local setup and the environment template](../README.md#run-locally), [CoinGecko usage](../README.md#how-coingecko-api-is-used), [Solana usage](../README.md#how-solana-is-used), and [screenshots](../README.md#walkthrough).
+- [x] Include [local setup and the environment template](../README.md#run-locally), [CoinGecko usage](data-sources.md#how-coingecko-api-is-used), [Solana usage](data-sources.md#how-solana-is-used), and [screenshots](../README.md#screenshots).
 - [x] Display CoinGecko or GeckoTerminal attribution with the market data.

@@ -201,8 +201,6 @@ test('the MCP endpoint tracks requests for an account key or in open mode, never
   assert.deepEqual(seen, [touch, undefined, touch]);
 });
 
-// --- the wired runtime -----------------------------------------------------------------------------------
-
 const { buildRuntime } = await import('../server.js');
 const { assembleMarket, PublicError } = await import('../lib/data.js');
 

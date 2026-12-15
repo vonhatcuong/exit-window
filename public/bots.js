@@ -74,7 +74,6 @@ el('webhook-code').append(
 );
 el('blink-code').append(codeBlock('Actions flow', snippets.blink, { caption: 'Solana Actions 2.4' }));
 
-/* ---------- Try it ---------- */
 let running;
 el('try-form').addEventListener('submit', async event => {
   event.preventDefault();

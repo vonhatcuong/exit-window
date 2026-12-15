@@ -24,8 +24,6 @@ function toneNode(tag, className, text, tone) {
   return element;
 }
 
-/* ---------- Exit Score dial + contributions ---------- */
-
 export function renderScoreDial(view) {
   const wrap = node('div', 'score-dial');
   const graphic = svg('svg', { viewBox: '0 0 120 100', role: 'img', 'aria-label': `Exit Score ${view.value} of 100, band ${view.bandLabel}.`, class: 'score-dial-svg' });
@@ -82,8 +80,6 @@ export function renderScore(target, view, { compactMode = false } = {}) {
   }
 }
 
-/* ---------- Capacity now / P10 / P10 outage ---------- */
-
 export function renderCapacity(target, view) {
   target.replaceChildren();
   if (!view.ok) {
@@ -124,8 +120,6 @@ export function renderCapacity(target, view) {
   target.append(legend);
   if (view.hourlyText) target.append(node('p', 'muted capacity-note', view.hourlyText));
 }
-
-/* ---------- Realized impact curve ---------- */
 
 export function renderImpactCurve(target, view) {
   target.replaceChildren();
@@ -192,8 +186,6 @@ export function metric(label, value, tone) {
   item.append(toneNode('strong', '', value, tone));
   return item;
 }
-
-/* ---------- Timing profile ---------- */
 
 export function renderTiming(target, view) {
   target.replaceChildren();
@@ -262,8 +254,6 @@ export function renderTiming(target, view) {
   if (view.basis) target.append(node('p', 'muted timing-basis', view.basis));
 }
 
-/* ---------- Verdict banner ---------- */
-
 export function renderVerdict(target, view, { sizeInput = null } = {}) {
   target.dataset.tone = view.tone;
   target.querySelector('[data-verdict-label]').textContent = view.label;
@@ -278,8 +268,6 @@ export function renderVerdict(target, view, { sizeInput = null } = {}) {
   if (asOf) asOf.textContent = view.asOf ? `as of ${stampUtc(view.asOf)}` : '';
   if (sizeInput && view.sizeUsd !== null && document.activeElement !== sizeInput) sizeInput.value = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(view.sizeUsd);
 }
-
-/* ---------- Ladder: quoted vs modelled ---------- */
 
 export function renderLadderGap(target, ladder, impact) {
   target.replaceChildren();
