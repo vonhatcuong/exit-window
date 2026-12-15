@@ -11,7 +11,7 @@ import { BOT_LOGOS } from '@/lib/markets';
 const MCP_SNIPPET = `{
   "mcpServers": {
     "exit-window": {
-      "url": "https://opensci.space/mcp",
+      "url": "https://exit-window.ahaform.tech/mcp",
       "headers": {
         "Authorization": "Bearer YOUR_EXIT_WINDOW_KEY"
       }
@@ -19,7 +19,7 @@ const MCP_SNIPPET = `{
   }
 }`;
 
-const REST_SNIPPET = `curl -s -X POST https://opensci.space/api/exit-plan \\
+const REST_SNIPPET = `curl -s -X POST https://exit-window.ahaform.tech/api/exit-plan \\
   -H "Authorization: Bearer YOUR_EXIT_WINDOW_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"mint":"JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN","sizeUsd":5000}'`;

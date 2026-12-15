@@ -4,7 +4,7 @@ Exit Window helps Solana spot traders and treasury operators set an exit horizon
 
 Built from scratch for the [CoinGecko × Superteam Long Tail Trading & Financial Markets track](https://superteam.fun/earn/listing/long-tail-trading-and-financial-markets-with-coingecko-data/).
 
-- **Live app:** [opensci.space](https://opensci.space). The landing page, `/bots`, `/live-proof` and the Blink are open; `/app` asks you to sign in with a Solana wallet.
+- **Live app:** [exit-window.ahaform.tech](https://exit-window.ahaform.tech). The landing page, `/bots`, `/live-proof` and the Blink are open; `/app` asks you to sign in with a Solana wallet.
 - **Repository:** [github.com/vonhatcuong/exit-window](https://github.com/vonhatcuong/exit-window)
 - **Agents:** [MCP setup and tool reference](docs/mcp.md)
 

@@ -70,10 +70,10 @@ jobs:
 
       - name: Verify live HTTPS endpoint
         run: |
-          if curl -fsS --max-time 8 https://opensci.space/ | grep -q "Exit Window"; then
-            curl -fsS https://opensci.space/exit-window-icon.svg | grep -q "<svg"
+          if curl -fsS --max-time 8 https://exit-window.ahaform.tech/ | grep -q "Exit Window"; then
+            curl -fsS https://exit-window.ahaform.tech/exit-window-icon.svg | grep -q "<svg"
           else
-            echo "opensci.space DNS/TLS not active yet; verifying fallback origin..."
+            echo "exit-window.ahaform.tech DNS/TLS not active yet; verifying fallback origin..."
             curl -fsS https://exit-window.54-255-185-127.sslip.io/ | grep -q "Exit Window"
             curl -fsS https://exit-window.54-255-185-127.sslip.io/exit-window-icon.svg | grep -q "<svg"
           fi

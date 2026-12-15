@@ -518,7 +518,7 @@ export function LandingPage() {
               </CollapsibleTrigger>
               <CollapsibleContent className="border-t border-[#1d2433] bg-[#121827] p-4">
                 <pre className="overflow-x-auto font-mono text-xs text-[#e6ebf2]">
-                  {`{ "mcpServers": { "exit-window": { "url": "https://opensci.space/mcp" } } }`}
+                  {`{ "mcpServers": { "exit-window": { "url": "https://exit-window.ahaform.tech/mcp" } } }`}
                 </pre>
                 <Link to="/bots" className="mt-2 inline-block text-xs font-semibold text-[#3b82f6] hover:underline">
                   Open full integration guide →
