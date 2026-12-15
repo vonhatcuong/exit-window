@@ -4,7 +4,7 @@
 
 **Know your exit before you enter.** Exit Window tells Solana traders and trading bots how much of a long-tail token they can sell, how fast, and what changes when the largest pool disappears. It turns CoinGecko on-chain pool data and Jupiter quotes into one verdict that you can read in a browser, call over REST, query from an MCP client, or sign as a Solana Blink.
 
-- **Live app:** [exit-window.54-255-185-127.sslip.io](https://exit-window.54-255-185-127.sslip.io). The landing page, `/bots`, `/live-proof`, `/kols`, `/radar` and the Blink are open; `/app` asks you to sign in with a Solana wallet. Judges can reach every public page and the public API routes below without an account.
+- **Live app:** [exit-window.ahaform.tech](https://exit-window.ahaform.tech). The landing page, `/bots`, `/live-proof`, `/kols`, `/radar` and the Blink are open; `/app` asks you to sign in with a Solana wallet. Judges can reach every public page and the public API routes below without an account.
 - **For agents:** [MCP setup and tool reference](docs/mcp.md)
 - **Built for** the [CoinGecko × Superteam Long Tail Trading & Financial Markets track](https://superteam.fun/earn/listing/long-tail-trading-and-financial-markets-with-coingecko-data/).
 

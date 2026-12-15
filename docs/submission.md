@@ -5,7 +5,7 @@ Text for each field of the Superteam submission form, a three-minute demo script
 ## Form fields
 
 **Link to your submission**
-The live app: https://exit-window.54-255-185-127.sslip.io (landing, `/live-proof`, `/kols`, `/radar`, `/bots` and the public API open without an account).
+The live app: https://exit-window.ahaform.tech (landing, `/live-proof`, `/kols`, `/radar`, `/bots` and the public API open without an account).
 
 **Public GitHub repository**
 https://github.com/vonhatcuong/exit-window
@@ -49,15 +49,15 @@ Record the live app at 1080p. Use public pages for most of it and sign in with a
 
 ## Tweet draft
 
-> Built Exit Window for the @coingecko_api x @superteam Long Tail track: know how much of a Solana long-tail token you can actually sell on a slow day, what it costs, and what happens if the biggest pool leaves. 12 CoinGecko on-chain endpoints, live Jupiter quotes, MCP + Blink for bots. Demo: <video link> Live: https://exit-window.54-255-185-127.sslip.io
+> Built Exit Window for the @coingecko_api x @superteam Long Tail track: know how much of a Solana long-tail token you can actually sell on a slow day, what it costs, and what happens if the biggest pool leaves. 12 CoinGecko on-chain endpoints, live Jupiter quotes, MCP + Blink for bots. Demo: <video link> Live: https://exit-window.ahaform.tech
 
 ## Checklist
 
 - [x] Public repository, no keys in the tree or in history (secret scan of all commits)
 - [x] README with setup steps, `.env.example`, "How CoinGecko API is used", "How Solana is used", screenshots and the build period
 - [x] CoinGecko attribution with a link in the footer
-- [x] Live app answering on the sslip origin
-- [ ] Point `exit-window.ahaform.tech` at the server (DNS A record) so Blink links and share cards resolve
+- [x] Live app answering on `https://exit-window.ahaform.tech`
+- [x] `exit-window.ahaform.tech` points at the server with a valid certificate, so Blink links and share cards resolve
 - [ ] Record and upload the demo video (three minutes at most, viewable by anyone)
 - [ ] Post the tweet tagging @coingecko_api and @superteam and copy its link
 - [ ] Fill in the form, tick the confirmation and submit by 06:59 Vietnam time on Dec 16, 2026 (Dec 15, 23:59 UTC)
